@@ -10,6 +10,14 @@ export const forget = () => seen.clear();
 export const viewingAsTeam = () => { try { return sessionStorage.getItem('fm_view_as') === 'team'; } catch { return false; } };
 export const viewAsTeam = (on) => { on ? sessionStorage.setItem('fm_view_as', 'team') : sessionStorage.removeItem('fm_view_as'); forget(); location.reload(); };
 
+// Which version of the server is answering: 'ready', 'old' or 'down'
+export const serverState = async () => {
+  try {
+    const r = await fetch(`${BASE.replace(/\/api\/?$/, '')}/health`, { cache: 'no-store' });
+    return r.ok && (await r.json()).build === 'v5-studio' ? 'ready' : 'old';
+  } catch { return 'down'; }
+};
+
 const request = async (method, path, body) => {
   const token = getToken();
   const opts = {
