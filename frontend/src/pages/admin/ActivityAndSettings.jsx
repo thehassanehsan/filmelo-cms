@@ -42,7 +42,7 @@ export const ActivityPage = () => {
                     <span style={{ color: ACTION_COLOR[a.action] || 'var(--text2)', fontWeight: 500 }}>{a.action?.replace(/_/g, ' ')}</span>
                     {a.details?.title && <span style={{ color: 'var(--text3)' }}> — {a.details.title || a.details.name || a.details.company_name}</span>}
                   </div>
-                  <div style={{ fontSize: '0.72rem', color: 'var(--text3)', marginTop: '0.15rem' }}>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text3)', marginTop: '0.15rem' }}>
                     {a.entity_type && <span style={{ marginRight: '0.5rem', textTransform: 'capitalize' }}>{a.entity_type}</span>}
                     {timeAgo(a.created_at)}
                   </div>
@@ -98,8 +98,8 @@ export const SettingsPage = () => {
             <Avatar initials={user?.avatar_initials || user?.name?.[0] || '?'} size="xl" />
             <div>
               <div style={{ fontWeight: 600, color: 'var(--text)', marginBottom: '0.15rem' }}>{user?.name}</div>
-              <div style={{ fontSize: '0.8rem', color: 'var(--text3)' }}>{user?.email}</div>
-              <div style={{ fontSize: '0.75rem', color: 'var(--accent)', marginTop: '0.15rem', textTransform: 'capitalize' }}>{user?.role}</div>
+              <div style={{ fontSize: '0.8125rem', color: 'var(--text3)' }}>{user?.email}</div>
+              <div style={{ fontSize: '0.8125rem', color: 'var(--accent)', marginTop: '0.15rem', textTransform: 'capitalize' }}>{user?.role}</div>
             </div>
           </div>
           <form onSubmit={handleSubmit}>

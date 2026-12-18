@@ -60,7 +60,16 @@ const CLIENT_NAV = [
   { label:'Settings',      icon:Settings,        to:'/client/settings' },
 ];
 
-const roleLabels = { admin:'Admin Portal', professional:'Professional', client:'Client Portal' };
+export const roleLabels = { admin:'Admin portal', professional:'Team portal', client:'Client portal' };
+
+export const navSections = (role) =>
+  role === 'admin' ? [
+    { label:'Work',     items:ADMIN_MAIN },
+    { label:'Reports',  items:ADMIN_REPORTS },
+    { label:'Talk',     items:ADMIN_COMMS },
+    { label:'Business', items:ADMIN_BUSINESS },
+    { label:'Manage',   items:ADMIN_MANAGE },
+  ] : [{ label:'', items: role === 'professional' ? PROF_NAV : CLIENT_NAV }];
 
 export const Sidebar = () => {
   const { user, logout } = useAuth();
@@ -68,16 +77,7 @@ export const Sidebar = () => {
   const navigate = useNavigate();
   const role = user?.role;
 
-  const sections =
-    role === 'admin' ? [
-      { label:'Main',          items:ADMIN_MAIN },
-      { label:'Reports',       items:ADMIN_REPORTS },
-      { label:'Communication', items:ADMIN_COMMS },
-      { label:'Business',      items:ADMIN_BUSINESS },
-      { label:'Management',    items:ADMIN_MANAGE },
-    ] :
-    role === 'professional' ? [{ label:'Navigation', items:PROF_NAV }] :
-    [{ label:'Navigation', items:CLIENT_NAV }];
+  const sections = navSections(role);
 
   const isActive = (to) => {
     if (to.split('/').length === 2) return loc.pathname === to;
@@ -90,19 +90,19 @@ export const Sidebar = () => {
   return (
     <div style={{ display:'flex', flexDirection:'column', height:'100%' }}>
       {/* Logo */}
-      <div className="sidebar-logo" style={{ cursor:'pointer' }} onClick={() => navigate(dashLink)}>
+      <button type="button" className="sidebar-logo" style={{ cursor:'pointer' }} onClick={() => navigate(dashLink)} aria-label="Go to dashboard">
         <div className="fm-logo-mark" />
         <div>
           <div className="sidebar-logo-text">Filmelo</div>
-          <span className={`sidebar-logo-role role-${role}`}>{roleLabels[role]}</span>
+          <span className="sidebar-logo-role">{roleLabels[role]}</span>
         </div>
-      </div>
+      </button>
 
       {/* Nav */}
       <nav className="sidebar-nav" style={{ flex:1 }}>
         {sections.map(sec => (
           <div key={sec.label}>
-            <div className="sidebar-section-label">{sec.label}</div>
+            {sec.label && <div className="sidebar-section-label">{sec.label}</div>}
             {sec.items.map(item => (
               <NavLink
                 key={item.to}
@@ -110,7 +110,7 @@ export const Sidebar = () => {
                 className={`nav-item ${isActive(item.to) ? 'active' : ''}`}
                 end={item.to.split('/').length === 2}
               >
-                <item.icon size={15} />
+                <item.icon size={17} />
                 {item.label}
               </NavLink>
             ))}
@@ -125,8 +125,8 @@ export const Sidebar = () => {
           <div className="sidebar-user-name">{user?.name}</div>
           <div className="sidebar-user-role">{role}</div>
         </div>
-        <button className="sidebar-logout" onClick={logout} title="Sign out">
-          <LogOut size={13} />
+        <button className="sidebar-logout" onClick={logout} title="Sign out" aria-label="Sign out">
+          <LogOut size={16} />
         </button>
       </div>
     </div>

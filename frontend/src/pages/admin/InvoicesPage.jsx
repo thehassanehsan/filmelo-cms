@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Plus, Search, Edit2, Trash2, Receipt, CheckCircle } from 'lucide-react';
 import { api } from '../../utils/api';
-import { Modal, Confirm, Badge, EmptyState, Spinner, fmtDate, fmtCurrency, toast } from '../../components/ui';
+import { Modal, Confirm, Badge, EmptyState, Spinner, fmtDate, fmtCurrency, toast, Roll } from '../../components/ui';
 
 const InvoiceForm = ({ initial, clients, projects, onSave, onClose }) => {
   const [form, setForm] = useState(initial || { client_id: '', project_id: '', amount: '', due_date: '', notes: '' });
@@ -108,7 +108,7 @@ export const InvoicesPage = ({ readOnly = false }) => {
       <div className="page-header">
         <div className="page-header-left">
           <h1>Invoices</h1>
-          <p className="text-sm text-muted">{invoices.length} invoices</p>
+          <p className="text-sm text-muted">{invoices.length} invoice{invoices.length === 1 ? '' : 's'}</p>
         </div>
         {!readOnly && <button className="btn btn-primary" onClick={() => setModal('add')}><Plus size={15}/> New Invoice</button>}
       </div>
@@ -117,15 +117,15 @@ export const InvoicesPage = ({ readOnly = false }) => {
         <div className="stats-grid" style={{ marginBottom: '1.5rem' }}>
           <div className="stat-card">
             <div className="stat-icon green"><Receipt size={18}/></div>
-            <div className="stat-info"><div className="stat-value">{fmtCurrency(totalPaid)}</div><div className="stat-label">Total Paid</div></div>
+            <div className="stat-info"><div className="stat-value"><Roll value={fmtCurrency(totalPaid)}/></div><div className="stat-label">Total Paid</div></div>
           </div>
           <div className="stat-card">
             <div className="stat-icon yellow"><Receipt size={18}/></div>
-            <div className="stat-info"><div className="stat-value">{fmtCurrency(totalPending)}</div><div className="stat-label">Pending</div></div>
+            <div className="stat-info"><div className="stat-value"><Roll value={fmtCurrency(totalPending)}/></div><div className="stat-label">Pending</div></div>
           </div>
           <div className="stat-card">
             <div className="stat-icon blue"><Receipt size={18}/></div>
-            <div className="stat-info"><div className="stat-value">{invoices.length}</div><div className="stat-label">Total Invoices</div></div>
+            <div className="stat-info"><div className="stat-value"><Roll value={invoices.length}/></div><div className="stat-label">Total Invoices</div></div>
           </div>
         </div>
       )}
@@ -148,11 +148,11 @@ export const InvoicesPage = ({ readOnly = false }) => {
                   <tr key={i.id}>
                     <td><span style={{ fontFamily: 'var(--font-display)', fontSize: '0.85rem', color: 'var(--text)' }}>{i.invoice_number}</span></td>
                     <td style={{ fontSize: '0.82rem' }}>{i.client_name || '—'}</td>
-                    <td style={{ fontSize: '0.78rem', color: 'var(--text3)' }}>{i.project_title || '—'}</td>
+                    <td style={{ fontSize: '0.8125rem', color: 'var(--text3)' }}>{i.project_title || '—'}</td>
                     <td><span style={{ fontWeight: 600, color: 'var(--text)' }}>{fmtCurrency(i.amount)}</span></td>
                     <td><Badge status={i.status} /></td>
-                    <td style={{ fontSize: '0.8rem' }}>{fmtDate(i.due_date)}</td>
-                    <td style={{ fontSize: '0.8rem' }}>{fmtDate(i.paid_date)}</td>
+                    <td style={{ fontSize: '0.8125rem' }}>{fmtDate(i.due_date)}</td>
+                    <td style={{ fontSize: '0.8125rem' }}>{fmtDate(i.paid_date)}</td>
                     {!readOnly && (
                       <td>
                         <div style={{ display: 'flex', gap: '0.35rem' }}>

@@ -66,7 +66,7 @@ const ClientForm = ({ initial, users, onSave, onClose }) => {
           <input type="color" value={form.color} onChange={e=>setForm(f=>({...f,color:e.target.value}))}
             style={{ width:28, height:28, borderRadius:6, border:'none', padding:0, cursor:'pointer' }} title="Custom colour" />
         </div>
-        <div style={{ display:'flex', alignItems:'center', gap:'0.5rem', fontSize:'0.78rem', color:'var(--text3)' }}>
+        <div style={{ display:'flex', alignItems:'center', gap:'0.5rem', fontSize:'0.8125rem', color:'var(--text3)' }}>
           <div style={{ width:16, height:16, borderRadius:4, background:form.color }} />
           Selected: {form.color}
         </div>
@@ -159,7 +159,7 @@ export const ClientsPage = () => {
   return (
     <>
       <div className="page-header">
-        <div className="page-header-left"><h1>Clients</h1><p className="text-sm text-muted">{clients.length} clients</p></div>
+        <div className="page-header-left"><h1>Clients</h1><p className="text-sm text-muted">{clients.length} client{clients.length === 1 ? '' : 's'}</p></div>
         <button className="btn btn-primary" onClick={() => setModal('add')}><Plus size={15}/> Add Client</button>
       </div>
 
@@ -197,7 +197,7 @@ export const ClientsPage = () => {
                   </div>
                   <div style={{ flex:1, minWidth:0 }}>
                     <div style={{ fontWeight:700, color:'var(--text)', fontSize:'0.95rem', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{c.company_name}</div>
-                    <div style={{ fontSize:'0.75rem', color:'var(--text3)' }}>{c.contact_name||'—'}</div>
+                    <div style={{ fontSize:'0.8125rem', color:'var(--text3)' }}>{c.contact_name||'—'}</div>
                   </div>
                   <div style={{ display:'flex', gap:'0.3rem', flexShrink:0 }}>
                     <button className="btn btn-ghost btn-icon" onClick={()=>setModal({client:c})} title="Edit"><Edit2 size={13}/></button>
@@ -206,11 +206,11 @@ export const ClientsPage = () => {
                 </div>
                 <div style={{ display:'flex', gap:'0.4rem', flexWrap:'wrap', marginBottom:'0.6rem' }}>
                   <Badge status={c.status}/>
-                  {c.industry && <span style={{ fontSize:'0.72rem', color:'var(--text3)', background:'var(--surface2)', padding:'2px 7px', borderRadius:99, border:'1px solid var(--border)' }}>{c.industry}</span>}
+                  {c.industry && <span style={{ fontSize:'0.75rem', color:'var(--text3)', background:'var(--surface2)', padding:'2px 7px', borderRadius:99, border:'1px solid var(--border)' }}>{c.industry}</span>}
                 </div>
-                {c.email && <div style={{ fontSize:'0.75rem', color:'var(--text3)', marginBottom:'0.2rem' }}>✉ {c.email}</div>}
-                {c.location && <div style={{ fontSize:'0.75rem', color:'var(--text3)' }}>📍 {c.location}</div>}
-                {c.portal_email && <div style={{ fontSize:'0.72rem', color:'#059669', marginTop:'0.4rem' }}>● Portal active</div>}
+                {c.email && <div style={{ fontSize:'0.8125rem', color:'var(--text3)', marginBottom:'0.2rem' }}>✉ {c.email}</div>}
+                {c.location && <div style={{ fontSize:'0.8125rem', color:'var(--text3)' }}>📍 {c.location}</div>}
+                {c.portal_email && <div style={{ fontSize:'0.75rem', color:'var(--ok)', marginTop:'0.4rem' }}>● Portal active</div>}
               </div>
             </div>
           ))}

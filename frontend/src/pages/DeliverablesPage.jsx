@@ -22,9 +22,9 @@ const toEmbedUrl = (link) => {
 };
 
 const StatusBadge = ({ status }) => {
-  const cls = { draft: 'del-status-draft', revision: 'del-status-revision', final: 'del-status-final' };
+  const cls = { draft: 'badge-draft', revision: 'badge-revision', final: 'badge-final' };
   return (
-    <span className={`badge ${cls[status] || 'del-status-draft'}`} style={{ borderRadius: 99 }}>
+    <span className={`badge ${cls[status] || 'badge-draft'}`} style={{ borderRadius: 99 }}>
       {status}
     </span>
   );
@@ -124,8 +124,8 @@ const DeliverableDetail = ({ deliverable, onClose, currentUser, onUpdate }) => {
       <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center', marginBottom: '1rem' }}>
         <StatusBadge status={deliverable.status} />
         <span className="revision-badge">Rev {deliverable.revision_number}</span>
-        {deliverable.client_name && <span style={{ fontSize: '0.78rem', color: 'var(--text3)' }}>Client: <strong style={{ color: 'var(--text2)' }}>{deliverable.client_name}</strong></span>}
-        {deliverable.project_title && <span style={{ fontSize: '0.78rem', color: 'var(--text3)' }}>Project: <strong style={{ color: 'var(--text2)' }}>{deliverable.project_title}</strong></span>}
+        {deliverable.client_name && <span style={{ fontSize: '0.8125rem', color: 'var(--text3)' }}>Client: <strong style={{ color: 'var(--text2)' }}>{deliverable.client_name}</strong></span>}
+        {deliverable.project_title && <span style={{ fontSize: '0.8125rem', color: 'var(--text3)' }}>Project: <strong style={{ color: 'var(--text2)' }}>{deliverable.project_title}</strong></span>}
       </div>
 
       {/* Description */}
@@ -162,7 +162,7 @@ const DeliverableDetail = ({ deliverable, onClose, currentUser, onUpdate }) => {
               <div className="remark-header">
                 <Avatar initials={r.avatar_initials || r.user_name?.[0] || '?'} size="sm" />
                 <strong style={{ color: 'var(--text2)' }}>{r.user_name}</strong>
-                <span style={{ textTransform: 'capitalize', background: 'var(--surface3)', padding: '1px 6px', borderRadius: 99, fontSize: '0.65rem' }}>{r.user_role}</span>
+                <span style={{ textTransform: 'capitalize', background: 'var(--surface3)', padding: '1px 6px', borderRadius: 99, fontSize: '0.75rem' }}>{r.user_role}</span>
                 <span style={{ marginLeft: 'auto' }}>{timeAgo(r.created_at)}</span>
               </div>
               {r.content}
@@ -305,7 +305,7 @@ export const DeliverablesPage = ({ readOnly = false }) => {
                   ) : (
                     <div style={{ color: 'var(--text4)', textAlign: 'center' }}>
                       <Film size={32} strokeWidth={1}/>
-                      <div style={{ fontSize: '0.75rem', marginTop: '0.4rem' }}>No preview</div>
+                      <div style={{ fontSize: '0.8125rem', marginTop: '0.4rem' }}>No preview</div>
                     </div>
                   )}
                 </div>

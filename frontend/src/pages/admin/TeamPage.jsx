@@ -3,7 +3,7 @@ import { Plus, Search, Edit2, UserX, UserCheck, Users } from 'lucide-react';
 import { api } from '../../utils/api';
 import { Modal, Confirm, Badge, EmptyState, Spinner, Avatar, fmtDate, toast } from '../../components/ui';
 
-const roleColors = { admin: '#7c5cfc', professional: '#3b82f6', client: '#22c55e' };
+const roleColors = { admin: 'var(--accent)', professional: 'var(--info)', client: 'var(--ok)' };
 
 const UserForm = ({ initial, onSave, onClose }) => {
   const [form, setForm] = useState(initial || { name: '', email: '', password: '', role: 'professional', backup_email: '', is_active: true });
@@ -151,16 +151,16 @@ export const TeamPage = () => {
                     </td>
                     <td style={{ fontSize: '0.82rem' }}>{u.email}</td>
                     <td>
-                      <span style={{ fontSize: '0.78rem', fontWeight: 600, color: roleColors[u.role], background: `${roleColors[u.role]}22`, padding: '2px 8px', borderRadius: 99, textTransform: 'capitalize' }}>
+                      <span style={{ fontSize: '0.8125rem', fontWeight: 600, color: roleColors[u.role], background: `color-mix(in srgb, ${roleColors[u.role]} 13%, transparent)`, padding: '2px 8px', borderRadius: 99, textTransform: 'capitalize' }}>
                         {u.role}
                       </span>
                     </td>
                     <td>
                       {u.is_active !== false
-                        ? <span style={{ fontSize: '0.78rem', color: 'var(--green)', display: 'flex', alignItems: 'center', gap: 4 }}><span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--green)', display: 'inline-block' }} />Active</span>
-                        : <span style={{ fontSize: '0.78rem', color: 'var(--text3)' }}>Inactive</span>}
+                        ? <span style={{ fontSize: '0.8125rem', color: 'var(--green)', display: 'flex', alignItems: 'center', gap: 4 }}><span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--green)', display: 'inline-block' }} />Active</span>
+                        : <span style={{ fontSize: '0.8125rem', color: 'var(--text3)' }}>Inactive</span>}
                     </td>
-                    <td style={{ fontSize: '0.78rem', color: 'var(--text3)' }}>{fmtDate(u.created_at)}</td>
+                    <td style={{ fontSize: '0.8125rem', color: 'var(--text3)' }}>{fmtDate(u.created_at)}</td>
                     <td>
                       <div style={{ display: 'flex', gap: '0.35rem' }}>
                         <button className="btn btn-ghost btn-icon" onClick={() => setModal({ user: u })} title="Edit"><Edit2 size={13}/></button>

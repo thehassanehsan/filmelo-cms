@@ -58,16 +58,16 @@ export const TeamChatPage = () => {
   }, []);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: 'calc(100vh - var(--header-h) - 3.5rem)' }}>
+    <div className="chat-shell" style={{ display: 'flex', flexDirection: 'column' }}>
 
       {/* Header */}
-      <div className="card" style={{ borderRadius: 'var(--radius-lg) var(--radius-lg) 0 0', padding: '0.85rem 1.25rem', display: 'flex', alignItems: 'center', gap: '0.75rem', flexShrink: 0 }}>
-        <div style={{ width: 38, height: 38, background: 'rgba(13,79,85,0.1)', borderRadius: 10, display: 'grid', placeItems: 'center', color: 'var(--teal)' }}>
+      <div className="card" style={{ borderRadius: 'var(--radius-xl) var(--radius-xl) 0 0', padding: '0.85rem 1.25rem', display: 'flex', alignItems: 'center', gap: '0.75rem', flexShrink: 0 }}>
+        <div style={{ width: 38, height: 38, background: 'var(--surface3)', borderRadius: 10, display: 'grid', placeItems: 'center', color: 'var(--accent)' }}>
           <Users size={18} />
         </div>
         <div>
           <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '0.95rem' }}>Team Channel</div>
-          <div style={{ fontSize: '0.72rem', color: 'var(--text3)' }}>Messages visible to the entire team</div>
+          <div style={{ fontSize: '0.75rem', color: 'var(--text3)' }}>Messages visible to the entire team</div>
         </div>
       </div>
 
@@ -98,7 +98,7 @@ export const TeamChatPage = () => {
 
               <div style={{ maxWidth: '70%', display: 'flex', flexDirection: 'column', alignItems: isMe ? 'flex-end' : 'flex-start' }}>
                 {m.showAvatar && !isMe && (
-                  <div style={{ fontSize: '0.68rem', fontWeight: 700, color: 'var(--text3)', marginBottom: '0.2rem', paddingLeft: '0.2rem' }}>
+                  <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text3)', marginBottom: '0.2rem', paddingLeft: '0.2rem' }}>
                     {m.sender_name} <span style={{ fontWeight: 400, textTransform: 'capitalize' }}>· {m.sender_role}</span>
                   </div>
                 )}
@@ -114,7 +114,7 @@ export const TeamChatPage = () => {
                 }}>
                   {m.content}
                 </div>
-                <div style={{ fontSize: '0.62rem', color: 'var(--text4)', marginTop: '0.18rem', paddingLeft: '0.2rem', paddingRight: '0.2rem' }}>
+                <div style={{ fontSize: '0.75rem', color: 'var(--text4)', marginTop: '0.18rem', paddingLeft: '0.2rem', paddingRight: '0.2rem' }}>
                   {timeAgo(m.created_at)}
                 </div>
               </div>
@@ -125,13 +125,13 @@ export const TeamChatPage = () => {
       </div>
 
       {/* Input */}
-      <div className="card" style={{ borderRadius: '0 0 var(--radius-lg) var(--radius-lg)', padding: '0.85rem 1.25rem', display: 'flex', gap: '0.65rem', alignItems: 'flex-end', flexShrink: 0, borderTop: 'none' }}>
+      <div className="card" style={{ borderRadius: '0 0 var(--radius-xl) var(--radius-xl)', padding: '0.85rem 1.25rem', display: 'flex', gap: '0.65rem', alignItems: 'flex-end', flexShrink: 0, borderTop: 'none' }}>
         <textarea
           className="form-textarea"
           value={text}
           onChange={e => setText(e.target.value)}
           onKeyDown={handleKey}
-          placeholder="Message the whole team… (Enter to send)"
+          placeholder="Message the team…"
           rows={1}
           style={{ flex: 1, minHeight: 42, maxHeight: 120, resize: 'none', borderRadius: 12, padding: '0.6rem 0.9rem' }}
         />

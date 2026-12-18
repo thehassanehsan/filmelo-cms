@@ -63,13 +63,13 @@ export const MorePage = () => {
         </div>
         <div style={{ flex:1 }}>
           <div style={{ fontWeight:700, color:'var(--text)' }}>{user?.name}</div>
-          <div style={{ fontSize:'0.75rem', color:'var(--text3)' }}>{user?.email}</div>
+          <div style={{ fontSize:'0.8125rem', color:'var(--text3)' }}>{user?.email}</div>
         </div>
       </div>
 
       {SECTIONS.map(sec => (
         <div key={sec.label} style={{ marginBottom:'1.1rem' }}>
-          <div style={{ fontSize:'0.68rem', fontWeight:700, textTransform:'uppercase', letterSpacing:'0.1em', color:'var(--text3)', marginBottom:'0.5rem', paddingLeft:'0.1rem' }}>
+          <div style={{ fontSize:'0.75rem', fontWeight:700, color:'var(--text3)', marginBottom:'0.5rem', paddingLeft:'0.1rem' }}>
             {sec.label}
           </div>
           <div className="card" style={{ padding:0, overflow:'hidden' }}>
@@ -78,7 +78,7 @@ export const MorePage = () => {
                 style={{ display:'flex', alignItems:'center', gap:'0.85rem', padding:'0.85rem 1rem', color:'var(--text)', textDecoration:'none', borderBottom: i < sec.items.length - 1 ? '1px solid var(--border)' : 'none', transition:'background 0.15s' }}
                 onTouchStart={e => e.currentTarget.style.background = 'var(--surface2)'}
                 onTouchEnd={e => e.currentTarget.style.background = 'transparent'}>
-                <div style={{ width:36, height:36, borderRadius:'var(--radius)', background:'var(--surface2)', display:'grid', placeItems:'center', color:'var(--teal)', flexShrink:0 }}>
+                <div style={{ width:36, height:36, borderRadius:'var(--radius)', background:'var(--surface2)', display:'grid', placeItems:'center', color:'var(--accent)', flexShrink:0 }}>
                   <item.icon size={16} />
                 </div>
                 <span style={{ fontWeight:500, fontSize:'0.875rem' }}>{item.label}</span>
@@ -91,7 +91,7 @@ export const MorePage = () => {
 
       {/* Sign out */}
       <button onClick={logout}
-        style={{ width:'100%', marginTop:'0.5rem', display:'flex', alignItems:'center', gap:'0.85rem', padding:'0.9rem 1rem', background:'rgba(232,0,138,0.08)', border:'1.5px solid rgba(232,0,138,0.2)', borderRadius:'var(--radius-lg)', color:'var(--pink)', fontWeight:600, cursor:'pointer', fontSize:'0.875rem' }}>
+        style={{ width:'100%', marginTop:'0.5rem', display:'flex', alignItems:'center', gap:'0.85rem', padding:'0.9rem 1rem', background:'var(--danger-bg)', border:'1.5px solid rgba(232,0,138,0.2)', borderRadius:'var(--radius-lg)', color:'var(--pink)', fontWeight:600, cursor:'pointer', fontSize:'0.875rem' }}>
         <LogOut size={16} /> Sign Out
       </button>
     </>

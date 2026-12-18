@@ -18,7 +18,7 @@ const DriveEmbed = ({ link }) => {
   }
   return (
     <div style={{ marginTop: '1rem' }}>
-      <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: 6 }}>
+      <div style={{ fontSize: '0.8125rem', fontWeight: 700, color: 'var(--text3)', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: 6 }}>
         <FolderOpen size={13}/> Google Drive
       </div>
       <div style={{ border: '1.5px solid var(--border)', borderRadius: 'var(--radius-lg)', overflow: 'hidden' }}>
@@ -120,7 +120,7 @@ const ReportForm = ({ initial, clients, projects, onSave, onClose }) => {
 
       {/* Metrics */}
       <div style={{ background: 'var(--surface2)', border: '1.5px solid var(--border)', borderRadius: 'var(--radius)', padding: '1rem', marginBottom: '1rem' }}>
-        <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '0.75rem' }}>Performance Metrics</div>
+        <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text3)', marginBottom: '0.75rem' }}>Performance Metrics</div>
         <div className="form-row">
           <div className="form-group">
             <label className="form-label">Impressions</label>
@@ -183,8 +183,8 @@ const ReportView = ({ report }) => {
     <div>
       <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
         <Badge status={report.status} />
-        <span style={{ fontSize: '0.75rem', color: 'var(--text3)', textTransform: 'capitalize' }}>{report.type} report</span>
-        {report.period_start && <span style={{ fontSize: '0.75rem', color: 'var(--text3)' }}>{fmtDate(report.period_start)} – {fmtDate(report.period_end)}</span>}
+        <span style={{ fontSize: '0.8125rem', color: 'var(--text3)', textTransform: 'capitalize' }}>{report.type} report</span>
+        {report.period_start && <span style={{ fontSize: '0.8125rem', color: 'var(--text3)' }}>{fmtDate(report.period_start)} – {fmtDate(report.period_end)}</span>}
       </div>
       <div style={{ fontSize: '0.82rem', color: 'var(--text3)', marginBottom: '1rem' }}>
         {report.client_name && <span>Client: <strong style={{ color: 'var(--text2)' }}>{report.client_name}</strong></span>}
@@ -195,20 +195,20 @@ const ReportView = ({ report }) => {
           {metrics.map(m => (
             <div key={m.label} style={{ background: 'var(--surface2)', border: '1.5px solid var(--border)', borderRadius: 'var(--radius)', padding: '0.85rem' }}>
               <div style={{ fontSize: '1.3rem', fontWeight: 800, color: 'var(--text)', fontFamily: 'var(--font-display)' }}>{m.value}</div>
-              <div style={{ fontSize: '0.7rem', color: 'var(--text3)', marginTop: '0.15rem' }}>{m.label}</div>
+              <div style={{ fontSize: '0.75rem', color: 'var(--text3)', marginTop: '0.15rem' }}>{m.label}</div>
             </div>
           ))}
         </div>
       )}
       {c.notes && (
         <div style={{ background: 'var(--surface2)', border: '1.5px solid var(--border)', borderRadius: 'var(--radius)', padding: '1rem', marginBottom: '1rem' }}>
-          <div style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '0.4rem' }}>Campaign Notes</div>
+          <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text3)', marginBottom: '0.4rem' }}>Campaign Notes</div>
           <p style={{ fontSize: '0.875rem', color: 'var(--text2)', lineHeight: 1.7 }}>{c.notes}</p>
         </div>
       )}
       {report.summary && (
         <div style={{ marginBottom: '1rem' }}>
-          <div style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '0.4rem' }}>Executive Summary</div>
+          <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text3)', marginBottom: '0.4rem' }}>Executive Summary</div>
           <p style={{ fontSize: '0.875rem', color: 'var(--text2)', lineHeight: 1.7 }}>{report.summary}</p>
         </div>
       )}
@@ -272,7 +272,7 @@ export const ReportsPage = ({ readOnly = false }) => {
       <div className="page-header">
         <div className="page-header-left">
           <h1>Reports</h1>
-          <p className="text-sm text-muted">{reports.length} reports</p>
+          <p className="text-sm text-muted">{reports.length} report{reports.length === 1 ? '' : 's'}</p>
         </div>
         {!readOnly && <button className="btn btn-primary" onClick={() => setModal('add')}><Plus size={15}/> New Report</button>}
       </div>
@@ -303,19 +303,19 @@ export const ReportsPage = ({ readOnly = false }) => {
                     <td><div style={{ fontWeight: 600, color: 'var(--text)' }}>{r.title}</div></td>
                     <td style={{ fontSize: '0.82rem' }}>{r.client_name || '—'}</td>
                     <td style={{ fontSize: '0.82rem', textTransform: 'capitalize' }}>{r.type}</td>
-                    <td style={{ fontSize: '0.78rem', color: 'var(--text3)' }}>{r.period_start ? `${fmtDate(r.period_start)} – ${fmtDate(r.period_end)}` : '—'}</td>
+                    <td style={{ fontSize: '0.8125rem', color: 'var(--text3)' }}>{r.period_start ? `${fmtDate(r.period_start)} – ${fmtDate(r.period_end)}` : '—'}</td>
                     <td>
                       {r.drive_link
-                        ? <a href={r.drive_link} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--teal)', display: 'flex', alignItems: 'center', gap: 4, fontSize: '0.78rem' }}><FolderOpen size={12}/> Drive</a>
-                        : <span style={{ color: 'var(--text4)', fontSize: '0.75rem' }}>—</span>}
+                        ? <a href={r.drive_link} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent)', display: 'flex', alignItems: 'center', gap: 4, fontSize: '0.8125rem' }}><FolderOpen size={12}/> Drive</a>
+                        : <span style={{ color: 'var(--text4)', fontSize: '0.8125rem' }}>—</span>}
                     </td>
                     <td><Badge status={r.status} /></td>
-                    <td style={{ fontSize: '0.78rem', color: 'var(--text3)' }}>{fmtDate(r.created_at)}</td>
+                    <td style={{ fontSize: '0.8125rem', color: 'var(--text3)' }}>{fmtDate(r.created_at)}</td>
                     <td>
                       <div style={{ display: 'flex', gap: '0.35rem' }}>
                         <button className="btn btn-ghost btn-icon" onClick={() => setView(r)} title="View"><Eye size={13}/></button>
                         {!readOnly && <button className="btn btn-ghost btn-icon" onClick={() => setModal({ report: r })} title="Edit"><Edit2 size={13}/></button>}
-                        {!readOnly && r.status === 'draft' && <button className="btn btn-ghost btn-icon" style={{ color: 'var(--teal)' }} onClick={() => publish(r)} title="Publish to client"><Send size={13}/></button>}
+                        {!readOnly && r.status === 'draft' && <button className="btn btn-ghost btn-icon" style={{ color: 'var(--accent)' }} onClick={() => publish(r)} title="Publish to client"><Send size={13}/></button>}
                         {!readOnly && <button className="btn btn-danger btn-icon" onClick={() => setDel(r)} title="Delete"><Trash2 size={13}/></button>}
                       </div>
                     </td>

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Plus, Edit2, Trash2, TrendingUp, TrendingDown, DollarSign, BarChart2 } from 'lucide-react';
 import { api } from '../utils/api';
-import { Modal, Confirm, EmptyState, Spinner, fmtDate, fmtCurrency, toast } from '../components/ui';
+import { Modal, Confirm, EmptyState, Spinner, fmtDate, fmtCurrency, toast, Roll } from '../components/ui';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 
 const INCOME_CATS  = ['Client Payment','Retainer','Project Fee','Consultation','Other Income'];
@@ -48,7 +48,7 @@ const EntryForm = ({ initial, onSave, onClose }) => {
   );
 };
 
-const COLORS = ['#059669','#E8008A','#3b82f6','#f97316','#8b5cf6','#D4E800'];
+const COLORS = ['var(--accent)','var(--info)','var(--ok)','var(--warn)','var(--purple)','var(--text4)'];
 
 export const AccountingPage = () => {
   const [data, setData] = useState({ entries:[], summary:{}, by_category:[] });
@@ -88,20 +88,20 @@ export const AccountingPage = () => {
       {/* Summary stat cards */}
       {!loading && (
         <div className="stats-grid" style={{marginBottom:'1.5rem'}}>
-          <div className="stat-card" style={{borderTop:'3px solid #059669'}}>
+          <div className="stat-card" style={{borderTop:'3px solid var(--ok)'}}>
             <div className="stat-icon green"><TrendingUp size={18}/></div>
-            <div className="stat-info"><div className="stat-value">{fmtCurrency(summary.total_income||0)}</div><div className="stat-label">Total Income</div></div>
+            <div className="stat-info"><div className="stat-value"><Roll value={fmtCurrency(summary.total_income||0)}/></div><div className="stat-label">Total Income</div></div>
           </div>
           <div className="stat-card" style={{borderTop:'3px solid var(--pink)'}}>
             <div className="stat-icon pink"><TrendingDown size={18}/></div>
-            <div className="stat-info"><div className="stat-value">{fmtCurrency(summary.total_expense||0)}</div><div className="stat-label">Total Expenses</div></div>
+            <div className="stat-info"><div className="stat-value"><Roll value={fmtCurrency(summary.total_expense||0)}/></div><div className="stat-label">Total Expenses</div></div>
           </div>
-          <div className="stat-card" style={{borderTop:`3px solid ${Number(summary.balance||0)>=0?'#059669':'var(--pink)'}`}}>
-            <div className="stat-icon" style={{background:`${Number(summary.balance||0)>=0?'rgba(5,150,105,0.1)':'rgba(232,0,138,0.1)'}`,color:Number(summary.balance||0)>=0?'#059669':'var(--pink)'}}>
+          <div className="stat-card" style={{borderTop:`3px solid ${Number(summary.balance||0)>=0?'var(--ok)':'var(--pink)'}`}}>
+            <div className="stat-icon" style={{background:`${Number(summary.balance||0)>=0?'var(--ok-bg)':'rgba(232,0,138,0.1)'}`,color:Number(summary.balance||0)>=0?'var(--ok)':'var(--pink)'}}>
               <DollarSign size={18}/>
             </div>
             <div className="stat-info">
-              <div className="stat-value" style={{color:Number(summary.balance||0)>=0?'#059669':'var(--pink)'}}>{fmtCurrency(Math.abs(summary.balance||0))}</div>
+              <div className="stat-value" style={{color:Number(summary.balance||0)>=0?'var(--ok)':'var(--pink)'}}>{fmtCurrency(Math.abs(summary.balance||0))}</div>
               <div className="stat-label">{Number(summary.balance||0)>=0?'Net Profit':'Net Loss'}</div>
             </div>
           </div>
@@ -132,7 +132,7 @@ export const AccountingPage = () => {
             </ResponsiveContainer>}
             <div style={{display:'flex',flexWrap:'wrap',gap:'0.5rem',marginTop:'0.5rem'}}>
               {chartData.map((d,i)=>(
-                <div key={d.name} style={{display:'flex',alignItems:'center',gap:5,fontSize:'0.72rem',color:'var(--text2)'}}>
+                <div key={d.name} style={{display:'flex',alignItems:'center',gap:5,fontSize:'0.75rem',color:'var(--text2)'}}>
                   <div style={{width:8,height:8,borderRadius:2,background:COLORS[i%COLORS.length]}}/>
                   {d.name} ({fmtCurrency(d.value)})
                 </div>
@@ -172,14 +172,14 @@ export const AccountingPage = () => {
                  <tbody>
                    {filtered.map(e=>(
                      <tr key={e.id}>
-                       <td style={{fontSize:'0.78rem',color:'var(--text3)'}}>{fmtDate(e.entry_date)}</td>
+                       <td style={{fontSize:'0.8125rem',color:'var(--text3)'}}>{fmtDate(e.entry_date)}</td>
                        <td>
-                         <span style={{background:e.type==='income'?'rgba(5,150,105,0.1)':'rgba(232,0,138,0.1)',color:e.type==='income'?'#059669':'var(--pink)',padding:'2px 8px',borderRadius:99,fontSize:'0.7rem',fontWeight:700,textTransform:'capitalize'}}>{e.type}</span>
+                         <span style={{background:e.type==='income'?'var(--ok-bg)':'rgba(232,0,138,0.1)',color:e.type==='income'?'var(--ok)':'var(--pink)',padding:'2px 8px',borderRadius:99,fontSize:'0.75rem',fontWeight:700,textTransform:'capitalize'}}>{e.type}</span>
                        </td>
                        <td style={{fontSize:'0.82rem'}}>{e.category||'—'}</td>
                        <td style={{fontSize:'0.82rem',color:'var(--text2)',maxWidth:200}}>{e.description||'—'}</td>
-                       <td style={{fontSize:'0.78rem',color:'var(--text3)'}}>{e.reference||'—'}</td>
-                       <td style={{fontWeight:700,color:e.type==='income'?'#059669':'var(--pink)'}}>{fmtCurrency(e.amount)}</td>
+                       <td style={{fontSize:'0.8125rem',color:'var(--text3)'}}>{e.reference||'—'}</td>
+                       <td style={{fontWeight:700,color:e.type==='income'?'var(--ok)':'var(--pink)'}}>{fmtCurrency(e.amount)}</td>
                        <td><div style={{display:'flex',gap:'0.35rem'}}>
                          <button className="btn btn-ghost btn-icon" onClick={()=>setModal({entry:e})}><Edit2 size={13}/></button>
                          <button className="btn btn-danger btn-icon" onClick={()=>setDel(e)}><Trash2 size={13}/></button>

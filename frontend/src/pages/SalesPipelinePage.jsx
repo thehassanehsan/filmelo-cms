@@ -1,21 +1,21 @@
 import { useState, useEffect } from 'react';
 import { Plus, Edit2, Trash2, Search, TrendingUp, DollarSign } from 'lucide-react';
 import { api } from '../utils/api';
-import { Modal, Confirm, EmptyState, Spinner, Avatar, fmtDate, fmtCurrency, toast } from '../components/ui';
+import { Modal, Confirm, EmptyState, Spinner, Avatar, fmtDate, fmtCurrency, toast, Roll } from '../components/ui';
 
 const STAGES = [
-  { key:'prospect',    label:'Prospect',    color:'#9CA3AF' },
-  { key:'pitching',    label:'Pitching',    color:'#3b82f6' },
-  { key:'in_process',  label:'In Process',  color:'#f97316' },
-  { key:'negotiation', label:'Negotiation', color:'#8b5cf6' },
+  { key:'prospect',    label:'Prospect',    color:'var(--text3)' },
+  { key:'pitching',    label:'Pitching',    color:'var(--info)' },
+  { key:'in_process',  label:'In Process',  color:'var(--warn)' },
+  { key:'negotiation', label:'Negotiation', color:'var(--purple)' },
   { key:'closing',     label:'Closing',     color:'var(--pink)' },
-  { key:'won',         label:'Won',         color:'#059669' },
-  { key:'lost',        label:'Lost',        color:'#ef4444' },
+  { key:'won',         label:'Won',         color:'var(--ok)' },
+  { key:'lost',        label:'Lost',        color:'var(--red)' },
 ];
 
 const StageBadge = ({ stage }) => {
   const s = STAGES.find(x=>x.key===stage) || STAGES[0];
-  return <span style={{background:`${s.color}18`,color:s.color,border:`1px solid ${s.color}40`,borderRadius:99,padding:'2px 9px',fontSize:'0.7rem',fontWeight:700}}>{s.label}</span>;
+  return <span style={{background:`color-mix(in srgb, ${s.color} 13%, transparent)`,color:s.color,borderRadius:99,padding:'4px 10px',fontSize:'0.8125rem',fontWeight:600,whiteSpace:'nowrap'}}>{s.label}</span>;
 };
 
 const PipelineForm = ({ initial, users, onSave, onClose }) => {
@@ -101,15 +101,15 @@ export const SalesPipelinePage = () => {
   return (
     <>
       <div className="page-header">
-        <div className="page-header-left"><h1>Sales Pipeline</h1><p className="text-sm text-muted">{deals.length} deals</p></div>
+        <div className="page-header-left"><h1>Sales Pipeline</h1><p className="text-sm text-muted">{deals.length} deal{deals.length === 1 ? '' : 's'}</p></div>
         <button className="btn btn-primary" onClick={()=>setModal('add')}><Plus size={15}/> Add Deal</button>
       </div>
 
       {/* Summary cards */}
       <div className="stats-grid" style={{marginBottom:'1.5rem'}}>
-        <div className="stat-card"><div className="stat-icon blue"><TrendingUp size={18}/></div><div className="stat-info"><div className="stat-value">{fmtCurrency(totalPipeline)}</div><div className="stat-label">Pipeline Value</div></div></div>
-        <div className="stat-card"><div className="stat-icon green"><DollarSign size={18}/></div><div className="stat-info"><div className="stat-value">{fmtCurrency(totalWon)}</div><div className="stat-label">Won This Period</div></div></div>
-        <div className="stat-card"><div className="stat-icon teal"><TrendingUp size={18}/></div><div className="stat-info"><div className="stat-value">{deals.filter(d=>d.stage==='closing').length}</div><div className="stat-label">Closing Soon</div></div></div>
+        <div className="stat-card"><div className="stat-icon blue"><TrendingUp size={18}/></div><div className="stat-info"><div className="stat-value"><Roll value={fmtCurrency(totalPipeline)}/></div><div className="stat-label">Pipeline Value</div></div></div>
+        <div className="stat-card"><div className="stat-icon green"><DollarSign size={18}/></div><div className="stat-info"><div className="stat-value"><Roll value={fmtCurrency(totalWon)}/></div><div className="stat-label">Won This Period</div></div></div>
+        <div className="stat-card"><div className="stat-icon teal"><TrendingUp size={18}/></div><div className="stat-info"><div className="stat-value"><Roll value={deals.filter(d=>d.stage==='closing').length}/></div><div className="stat-label">Closing Soon</div></div></div>
       </div>
 
       {/* Filters */}
@@ -131,12 +131,12 @@ export const SalesPipelinePage = () => {
                {filtered.map(d=>(
                  <tr key={d.id}>
                    <td><div style={{fontWeight:600,color:'var(--text)',fontSize:'0.875rem'}}>{d.company_name}</div></td>
-                   <td style={{fontSize:'0.82rem'}}>{d.contact_name||'—'}<br/><span style={{color:'var(--text3)',fontSize:'0.72rem'}}>{d.contact_email||''}</span></td>
+                   <td style={{fontSize:'0.82rem'}}>{d.contact_name||'—'}<br/><span style={{color:'var(--text3)',fontSize:'0.75rem'}}>{d.contact_email||''}</span></td>
                    <td><StageBadge stage={d.stage}/></td>
                    <td style={{fontSize:'0.82rem',color:'var(--text2)'}}>{d.package||'—'}</td>
                    <td style={{fontWeight:600}}>{d.value?fmtCurrency(d.value):'—'}</td>
-                   <td>{d.assigned_name?<div style={{display:'flex',alignItems:'center',gap:6}}><Avatar initials={d.avatar_initials||d.assigned_name[0]} size="sm"/><span style={{fontSize:'0.8rem'}}>{d.assigned_name}</span></div>:'—'}</td>
-                   <td style={{fontSize:'0.78rem',color:'var(--text3)'}}>{fmtDate(d.deadline)}</td>
+                   <td>{d.assigned_name?<div style={{display:'flex',alignItems:'center',gap:6}}><Avatar initials={d.avatar_initials||d.assigned_name[0]} size="sm"/><span style={{fontSize:'0.8125rem'}}>{d.assigned_name}</span></div>:'—'}</td>
+                   <td style={{fontSize:'0.8125rem',color:'var(--text3)'}}>{fmtDate(d.deadline)}</td>
                    <td><div style={{display:'flex',gap:'0.35rem'}}>
                      <button className="btn btn-ghost btn-icon" onClick={()=>setModal({deal:d})}><Edit2 size={13}/></button>
                      <button className="btn btn-danger btn-icon" onClick={()=>setDel(d)}><Trash2 size={13}/></button>

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Send, Search, MessageSquare, Edit2, Trash2, CornerUpRight, Check, CheckCheck, X } from 'lucide-react';
+import { ArrowLeft, Send, Search, MessageSquare, Edit2, Trash2, CornerUpRight, Check, CheckCheck, X } from 'lucide-react';
 import { api } from '../utils/api';
 import { Avatar, Spinner, timeAgo, toast } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
@@ -123,29 +123,29 @@ export const MessagesPage = () => {
       <div onClick={() => openConversation(id)} style={{
         display:'flex', alignItems:'center', gap:'0.65rem',
         padding:'0.75rem 1rem', cursor:'pointer',
-        background: active ? 'rgba(13,79,85,0.1)' : 'transparent',
+        background: active ? 'var(--surface3)' : 'transparent',
         borderLeft: active ? '3px solid var(--teal)' : '3px solid transparent',
         transition:'background 0.15s',
       }}>
         <div style={{ position:'relative' }}>
           <Avatar initials={initials || name?.[0] || '?'} size="md"/>
           {Number(unread) > 0 && (
-            <div style={{ position:'absolute', top:-2, right:-2, width:16, height:16, background:'var(--pink)', borderRadius:'50%', fontSize:'0.6rem', color:'#fff', display:'grid', placeItems:'center', fontWeight:700, border:'2px solid var(--surface)' }}>
+            <div style={{ position:'absolute', top:-2, right:-2, minWidth:18, height:18, padding:'0 4px', background:'var(--pink)', borderRadius:99, fontSize:'0.75rem', color:'#fff', display:'grid', placeItems:'center', fontWeight:700, border:'2px solid var(--surface)' }}>
               {unread}
             </div>
           )}
         </div>
         <div style={{ flex:1, minWidth:0 }}>
           <div style={{ fontWeight:600, fontSize:'0.84rem', color:'var(--text)' }}>{name}</div>
-          {lastMsg && <div style={{ fontSize:'0.72rem', color:'var(--text3)', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{lastMsg}</div>}
+          {lastMsg && <div style={{ fontSize:'0.75rem', color:'var(--text3)', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{lastMsg}</div>}
         </div>
-        {lastAt && <div style={{ fontSize:'0.65rem', color:'var(--text4)', flexShrink:0 }}>{timeAgo(lastAt)}</div>}
+        {lastAt && <div style={{ fontSize:'0.75rem', color:'var(--text4)', flexShrink:0 }}>{timeAgo(lastAt)}</div>}
       </div>
     );
   };
 
   return (
-    <div style={{ display:'flex', height:'calc(100vh - var(--header-h) - 3.5rem)', gap:'1rem' }}>
+    <div className={`chat-shell msg-layout ${selected ? 'open' : ''}`} style={{ display:'flex', gap:'var(--gut)' }}>
 
       {/* Sidebar */}
       <div className="card" style={{ width:265, flexShrink:0, padding:0, display:'flex', flexDirection:'column', overflow:'hidden' }}>
@@ -158,14 +158,14 @@ export const MessagesPage = () => {
         </div>
         <div style={{ flex:1, overflowY:'auto' }}>
           {filteredConvos.length > 0 && (
-            <div style={{ padding:'0.4rem 0.75rem 0.15rem', fontSize:'0.62rem', fontWeight:700, textTransform:'uppercase', letterSpacing:'0.1em', color:'var(--text3)' }}>Recent</div>
+            <div style={{ padding:'0.4rem 0.75rem 0.15rem', fontSize:'0.75rem', fontWeight:700, color:'var(--text3)' }}>Recent</div>
           )}
           {filteredConvos.map(c => (
             <SidebarItem key={c.other_user} id={c.other_user} name={c.other_name} initials={c.other_initials}
               unread={c.unread} lastMsg={c.last_message} lastAt={c.last_at}/>
           ))}
           {filteredNew.length > 0 && (
-            <div style={{ padding:'0.4rem 0.75rem 0.15rem', fontSize:'0.62rem', fontWeight:700, textTransform:'uppercase', letterSpacing:'0.1em', color:'var(--text3)', marginTop:'0.5rem' }}>New</div>
+            <div style={{ padding:'0.4rem 0.75rem 0.15rem', fontSize:'0.75rem', fontWeight:700, color:'var(--text3)', marginTop:'0.5rem' }}>New</div>
           )}
           {filteredNew.map(u => (
             <SidebarItem key={u.id} id={u.id} name={u.name} initials={u.avatar_initials}/>
@@ -189,6 +189,7 @@ export const MessagesPage = () => {
           <>
             {/* Chat header */}
             <div style={{ padding:'0.9rem 1.25rem', borderBottom:'1.5px solid var(--border)', display:'flex', alignItems:'center', gap:'0.75rem', flexShrink:0 }}>
+              <button className="topbar-icon-btn chat-back" onClick={() => setSelected(null)} aria-label="Back to conversations"><ArrowLeft size={18}/></button>
               <Avatar initials={selectedInit} size="md"/>
               <div style={{ fontWeight:700, fontFamily:'var(--font-display)', fontSize:'0.95rem' }}>{selectedName}</div>
             </div>
@@ -210,7 +211,7 @@ export const MessagesPage = () => {
 
                     {/* Forwarded label */}
                     {m.forwarded_content && (
-                      <div style={{ background:'var(--surface2)', borderLeft:'3px solid var(--teal)', borderRadius:'var(--radius)', padding:'0.35rem 0.65rem', fontSize:'0.72rem', color:'var(--text3)', marginBottom:'0.25rem', maxWidth:'70%' }}>
+                      <div style={{ background:'var(--surface2)', borderLeft:'3px solid var(--teal)', borderRadius:'var(--radius)', padding:'0.35rem 0.65rem', fontSize:'0.75rem', color:'var(--text3)', marginBottom:'0.25rem', maxWidth:'70%' }}>
                         ↩ {m.forwarded_from_name}: {m.forwarded_content}
                       </div>
                     )}
@@ -246,7 +247,7 @@ export const MessagesPage = () => {
                           }}>
                             {m.content}
                             {m.is_edited && !isDeleted && (
-                              <span style={{ fontSize:'0.62rem', opacity:0.6, marginLeft:6 }}>(edited)</span>
+                              <span style={{ fontSize:'0.75rem', opacity:0.6, marginLeft:6 }}>(edited)</span>
                             )}
                           </div>
                         )}
@@ -254,38 +255,38 @@ export const MessagesPage = () => {
                         {/* Time + read receipt + action buttons */}
                         {!isEditing && (
                           <div style={{ display:'flex', alignItems:'center', gap:6, marginTop:'0.2rem', flexDirection: isMe ? 'row-reverse' : 'row' }}>
-                            <span style={{ fontSize:'0.65rem', color:'var(--text4)' }}>{timeAgo(m.created_at)}</span>
+                            <span style={{ fontSize:'0.75rem', color:'var(--text4)' }}>{timeAgo(m.created_at)}</span>
 
                             {/* Read receipt — always visible for sent messages */}
                             {isMe && !isDeleted && (
                               m.is_read
-                                ? <CheckCheck size={12} style={{ color:'var(--teal)' }} title="Seen"/>
+                                ? <CheckCheck size={12} style={{ color:'var(--accent)' }} title="Seen"/>
                                 : <Check size={12} style={{ color:'var(--text3)' }} title="Sent"/>
                             )}
 
                             {/* Action buttons — always visible (not hover-only), small */}
                             {!isDeleted && (
-                              <div style={{ display:'flex', gap:2 }}>
+                              <div className="msg-act" style={{ display:'flex', gap:2 }}>
                                 {isMe && (
                                   <button
                                     onClick={() => { setEditingId(m.id); setEditText(m.content); }}
                                     title="Edit"
                                     style={{ width:22, height:22, borderRadius:6, border:'1px solid var(--border)', background:'var(--surface)', color:'var(--text3)', display:'grid', placeItems:'center', cursor:'pointer', fontSize:10 }}>
-                                    <Edit2 size={10}/>
+                                    <Edit2 size={14}/>
                                   </button>
                                 )}
                                 <button
                                   onClick={() => { setForwardingMsg(m); }}
                                   title="Forward"
                                   style={{ width:22, height:22, borderRadius:6, border:'1px solid var(--border)', background:'var(--surface)', color:'var(--text3)', display:'grid', placeItems:'center', cursor:'pointer' }}>
-                                  <CornerUpRight size={10}/>
+                                  <CornerUpRight size={14}/>
                                 </button>
                                 {(isMe || user?.role === 'admin') && (
                                   <button
                                     onClick={() => deleteMsg(m.id)}
                                     title="Delete"
                                     style={{ width:22, height:22, borderRadius:6, border:'1px solid rgba(232,0,138,0.3)', background:'rgba(232,0,138,0.07)', color:'var(--pink)', display:'grid', placeItems:'center', cursor:'pointer' }}>
-                                    <Trash2 size={10}/>
+                                    <Trash2 size={14}/>
                                   </button>
                                 )}
                               </div>
@@ -307,7 +308,7 @@ export const MessagesPage = () => {
                 value={text}
                 onChange={e=>setText(e.target.value)}
                 onKeyDown={e=>{ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); sendMessage(); }}}
-                placeholder="Type a message… (Enter to send)"
+                placeholder="Type a message…"
                 rows={1}
                 style={{ flex:1, minHeight:42, maxHeight:120, resize:'none', borderRadius:12, padding:'0.6rem 0.9rem' }}
               />
@@ -315,7 +316,7 @@ export const MessagesPage = () => {
                 className="btn btn-primary"
                 onClick={sendMessage}
                 disabled={sending || !text.trim()}
-                style={{ height:42, width:42, padding:0, display:'grid', placeItems:'center', borderRadius:12, flexShrink:0 }}>
+                aria-label="Send message" style={{ height:48, width:48, padding:0, display:'grid', placeItems:'center', flexShrink:0 }}>
                 {sending ? <Spinner/> : <Send size={15}/>}
               </button>
             </div>

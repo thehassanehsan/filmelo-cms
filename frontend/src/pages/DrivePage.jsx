@@ -111,7 +111,7 @@ export const DrivePage = () => {
                 : 'The admin has not linked a Google Drive folder yet.'}
             </p>
             {user?.role === 'admin' && (
-              <div style={{ background: 'var(--surface2)', borderRadius: 'var(--radius)', padding: '1rem', fontSize: '0.8rem', color: 'var(--text2)', textAlign: 'left', maxWidth: 440, margin: '0 auto' }}>
+              <div style={{ background: 'var(--surface2)', borderRadius: 'var(--radius)', padding: '1rem', fontSize: '0.8125rem', color: 'var(--text2)', textAlign: 'left', maxWidth: 440, margin: '0 auto' }}>
                 <strong>Steps to get the folder link:</strong>
                 <ol style={{ paddingLeft: '1.2rem', marginTop: '0.4rem', lineHeight: 2.2 }}>
                   <li>Open Google Drive in your browser</li>

@@ -10,15 +10,19 @@ export const AuthProvider = ({ children }) => {
   // Theme management
   const [theme, setTheme] = useState(() => {
     const saved = localStorage.getItem('fm_theme');
-    return saved || 'light';
+    return saved || (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
   });
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem('fm_theme', theme);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#020F11' : '#EBF1F1');
   }, [theme]);
 
-  const toggleTheme = () => setTheme(t => t === 'light' ? 'dark' : 'light');
+  const toggleTheme = () => {
+    const next = theme === 'light' ? 'dark' : 'light';
+    localStorage.setItem('fm_theme', next);
+    setTheme(next);
+  };
 
   const loadUser = useCallback(async () => {
     const token = localStorage.getItem('fm_token');

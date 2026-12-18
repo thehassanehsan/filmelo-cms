@@ -1,74 +1,45 @@
-import { useState } from 'react';
+import { useState, useId } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../utils/api';
 import { Spinner } from '../components/ui';
-import { Eye, EyeOff, Mail, Lock, User, ArrowLeft, CheckCircle } from 'lucide-react';
+import { Eye, EyeOff, Mail, Lock, User, ArrowLeft } from 'lucide-react';
 
-// Animated floating dots for brand panel
-const FloatingDots = () => {
-  const dots = Array.from({ length: 12 }, (_, i) => ({
-    size: Math.random() * 14 + 6,
-    left: Math.random() * 90 + 5,
-    delay: Math.random() * 8,
-    duration: Math.random() * 6 + 8,
-  }));
-  return (
-    <div className="auth-floating-dots">
-      {dots.map((d, i) => (
-        <div key={i} className="auth-dot" style={{
-          width: d.size, height: d.size,
-          left: `${d.left}%`, bottom: '-20px',
-          animationDelay: `${d.delay}s`,
-          animationDuration: `${d.duration}s`,
-        }} />
-      ))}
-    </div>
-  );
-};
-
+// Signature moment: three word screens wipe in once, then settle on the promise
 const BrandPanel = () => (
-  <div className="auth-brand">
-    <FloatingDots />
-    <div className="auth-brand-orb o1" />
-    <div className="auth-brand-orb o2" />
-    <div className="auth-brand-content">
-      <div className="auth-brand-logo">
-        <span className="auth-brand-logo-text">FM</span>
-      </div>
-      <h2>Filmelo Media</h2>
-      <p>Your all-in-one agency management system — clients, projects, tasks and reports in one place.</p>
-      <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', marginTop: '2rem', flexWrap: 'wrap' }}>
-        {['Client Portals', 'Kanban Tasks', 'Reports', 'Invoices'].map(f => (
-          <div key={f} style={{ background: 'rgba(212,232,0,0.12)', border: '1px solid rgba(212,232,0,0.25)', borderRadius: 99, padding: '4px 14px', fontSize: '0.75rem', color: 'rgba(255,255,255,0.85)', display: 'flex', alignItems: 'center', gap: 5 }}>
-            <CheckCircle size={11} style={{ color: '#D4E800' }} /> {f}
-          </div>
-        ))}
-      </div>
+  <div className="words">
+    <div className="word-screen w1" aria-hidden="true"><span>Plan.</span></div>
+    <div className="word-screen w2" aria-hidden="true"><span>Make.</span></div>
+    <div className="word-screen w3" aria-hidden="true"><span>Deliver.</span></div>
+    <div className="words-end">
+      <h2>All your work, in <em>one place.</em></h2>
+      <p>Clients, projects, tasks and reports for Filmelo Media.</p>
     </div>
   </div>
 );
 
 const InputField = ({ label, type = 'text', value, onChange, placeholder, icon: Icon, required, hint }) => {
+  const id = useId();
   const [show, setShow] = useState(false);
   const isPassword = type === 'password';
   return (
     <div className="form-group">
-      <label className="form-label">{label}</label>
+      <label className="form-label" htmlFor={id}>{label}</label>
       <div style={{ position: 'relative' }}>
         {Icon && <Icon size={14} style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text3)', pointerEvents: 'none' }} />}
         <input
+          id={id}
           className="form-input"
           type={isPassword && show ? 'text' : type}
           value={value}
           onChange={e => onChange(e.target.value)}
           placeholder={placeholder}
           required={required}
-          style={{ paddingLeft: Icon ? '2.25rem' : '0.9rem', paddingRight: isPassword ? '2.5rem' : '0.9rem' }}
+          style={{ paddingLeft: Icon ? '2.25rem' : '0.9rem', paddingRight: isPassword ? '3rem' : '0.9rem' }}
         />
         {isPassword && (
-          <button type="button" onClick={() => setShow(s => !s)}
-            style={{ position: 'absolute', right: '0.75rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'var(--text3)', cursor: 'pointer', display: 'grid', placeItems: 'center' }}>
+          <button type="button" aria-label={show ? 'Hide password' : 'Show password'} onClick={() => setShow(s => !s)}
+            style={{ position: 'absolute', right: '0.25rem', width: 44, height: 44, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'var(--text3)', cursor: 'pointer', display: 'grid', placeItems: 'center' }}>
             {show ? <EyeOff size={14}/> : <Eye size={14}/>}
           </button>
         )}
@@ -106,7 +77,7 @@ export const LoginPage = () => {
             <div className="fm-logo-mark lg" />
             <div className="auth-logo-text-block">
               <div className="auth-logo-name">Filmelo Media</div>
-              <div className="auth-logo-sub">Agency Management System</div>
+              <div className="auth-logo-sub">Agency workspace</div>
             </div>
           </div>
           <h2 style={{ marginBottom: '0.25rem' }}>Welcome back</h2>
@@ -116,14 +87,14 @@ export const LoginPage = () => {
             <InputField label="Password" type="password" value={password} onChange={setPassword} placeholder="••••••••" icon={Lock} required />
             {error && <div className="form-error" style={{ marginBottom: '1rem' }}>{error}</div>}
             <div style={{ textAlign: 'right', marginBottom: '1.1rem' }}>
-              <Link to="/forgot-password" style={{ fontSize: '0.82rem', color: 'var(--teal)', fontWeight: 600 }}>Forgot password?</Link>
+              <Link to="/forgot-password" style={{ fontSize: '0.82rem', color: 'var(--accent)', fontWeight: 600 }}>Forgot password?</Link>
             </div>
             <button type="submit" className="btn btn-primary btn-lg" disabled={loading}>
-              {loading ? <><Spinner />&nbsp;Signing in…</> : 'Sign In'}
+              {loading ? <><Spinner />&nbsp;Signing in…</> : 'Sign in'}
             </button>
           </form>
           <div style={{ marginTop: '1.5rem', textAlign: 'center', fontSize: '0.84rem', color: 'var(--text3)' }}>
-            New to Filmelo? <Link to="/register" style={{ color: 'var(--teal)', fontWeight: 600 }}>Create account</Link>
+            New to Filmelo? <Link to="/register" style={{ color: 'var(--accent)', fontWeight: 600 }}>Create account</Link>
           </div>
         </div>
       </div>
@@ -163,7 +134,7 @@ export const RegisterPage = () => {
             <div className="fm-logo-mark lg" />
             <div className="auth-logo-text-block">
               <div className="auth-logo-name">Filmelo Media</div>
-              <div className="auth-logo-sub">Agency Management System</div>
+              <div className="auth-logo-sub">Agency workspace</div>
             </div>
           </div>
           <h2 style={{ marginBottom: '0.25rem' }}>Create account</h2>
@@ -176,11 +147,11 @@ export const RegisterPage = () => {
             <InputField label="Confirm Password" type="password" value={form.confirm} onChange={set('confirm')} placeholder="Repeat password" icon={Lock} required />
             {error && <div className="form-error" style={{ marginBottom: '1rem' }}>{error}</div>}
             <button type="submit" className="btn btn-primary btn-lg" disabled={loading}>
-              {loading ? <><Spinner />&nbsp;Creating account…</> : 'Create Account'}
+              {loading ? <><Spinner />&nbsp;Creating account…</> : 'Create account'}
             </button>
           </form>
           <div style={{ marginTop: '1.5rem', textAlign: 'center', fontSize: '0.84rem', color: 'var(--text3)' }}>
-            Already have an account? <Link to="/login" style={{ color: 'var(--teal)', fontWeight: 600 }}>Sign in</Link>
+            Already have an account? <Link to="/login" style={{ color: 'var(--accent)', fontWeight: 600 }}>Sign in</Link>
           </div>
         </div>
       </div>
@@ -209,12 +180,12 @@ export const ForgotPasswordPage = () => {
             <div className="fm-logo-mark lg" />
             <div className="auth-logo-text-block">
               <div className="auth-logo-name">Filmelo Media</div>
-              <div className="auth-logo-sub">Agency Management System</div>
+              <div className="auth-logo-sub">Agency workspace</div>
             </div>
           </div>
           {sent ? (
             <div style={{ textAlign: 'center', padding: '1rem 0' }}>
-              <div style={{ width: 56, height: 56, background: 'rgba(5,150,105,0.1)', borderRadius: '50%', display: 'grid', placeItems: 'center', margin: '0 auto 1rem', color: '#059669' }}>
+              <div style={{ width: 56, height: 56, background: 'var(--ok-bg)', borderRadius: '50%', display: 'grid', placeItems: 'center', margin: '0 auto 1rem', color: 'var(--ok)' }}>
                 <Mail size={24} />
               </div>
               <h2 style={{ marginBottom: '0.5rem' }}>Check your email</h2>
@@ -232,7 +203,7 @@ export const ForgotPasswordPage = () => {
                 </button>
               </form>
               <div style={{ marginTop: '1.5rem', textAlign: 'center' }}>
-                <Link to="/login" style={{ fontSize: '0.84rem', color: 'var(--teal)', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                <Link to="/login" style={{ fontSize: '0.84rem', color: 'var(--accent)', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                   <ArrowLeft size={13}/> Back to login
                 </Link>
               </div>
@@ -273,7 +244,7 @@ export const ResetPasswordPage = () => {
             <div className="fm-logo-mark lg" />
             <div className="auth-logo-text-block">
               <div className="auth-logo-name">Filmelo Media</div>
-              <div className="auth-logo-sub">Agency Management System</div>
+              <div className="auth-logo-sub">Agency workspace</div>
             </div>
           </div>
           {success ? (

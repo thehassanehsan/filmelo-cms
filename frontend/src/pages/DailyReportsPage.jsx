@@ -74,19 +74,19 @@ const ReportCard = ({ report, isAdmin, onDelete, onEdit }) => {
         <div style={{ flex:1, minWidth:0 }}>
           <div style={{ fontWeight:600, color:'var(--text)', fontSize:'0.875rem' }}>
             {isAdmin ? report.author_name : fmtDate(report.report_date)}
-            {isAdmin && <span style={{ color:'var(--text3)', fontWeight:400, fontSize:'0.78rem', marginLeft:'0.5rem' }}>
+            {isAdmin && <span style={{ color:'var(--text3)', fontWeight:400, fontSize:'0.8125rem', marginLeft:'0.5rem' }}>
               {fmtDate(report.report_date)}
             </span>}
           </div>
           {report.tasks_completed && (
-            <div style={{ fontSize:'0.72rem', color:'var(--text3)', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap', maxWidth:400 }}>
+            <div style={{ fontSize:'0.75rem', color:'var(--text3)', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap', maxWidth:400 }}>
               {report.tasks_completed.split('\n')[0]}
               {report.tasks_completed.split('\n').length > 1 ? ` +${report.tasks_completed.split('\n').length - 1} more` : ''}
             </div>
           )}
         </div>
         <div style={{ display:'flex', alignItems:'center', gap:'0.4rem' }}>
-          <span style={{ fontSize:'0.68rem', color:'var(--text3)' }}>{timeAgo(report.created_at)}</span>
+          <span style={{ fontSize:'0.75rem', color:'var(--text3)' }}>{timeAgo(report.created_at)}</span>
           <button className="btn btn-ghost btn-icon" onClick={e => { e.stopPropagation(); onEdit(report); }} title="Edit"><Edit2 size={13}/></button>
           <button className="btn btn-danger btn-icon" onClick={e => { e.stopPropagation(); onDelete(report); }} title="Delete"><Trash2 size={13}/></button>
           {expanded ? <ChevronDown size={14}/> : <ChevronRight size={14}/>}
@@ -97,25 +97,25 @@ const ReportCard = ({ report, isAdmin, onDelete, onEdit }) => {
         <div style={{ borderTop:'1.5px solid var(--border)', padding:'1rem 1.1rem', display:'flex', flexDirection:'column', gap:'0.85rem' }}>
           {report.tasks_completed && (
             <div>
-              <div style={{ fontSize:'0.68rem', fontWeight:700, color:'var(--text3)', textTransform:'uppercase', letterSpacing:'0.08em', marginBottom:'0.4rem' }}>✅ Tasks Completed</div>
+              <div style={{ fontSize:'0.75rem', fontWeight:700, color:'var(--text3)', marginBottom:'0.4rem' }}>✅ Tasks Completed</div>
               <div style={{ fontSize:'0.84rem', color:'var(--text2)', lineHeight:1.8, whiteSpace:'pre-line' }}>{report.tasks_completed}</div>
             </div>
           )}
           {report.projects_worked && (
             <div>
-              <div style={{ fontSize:'0.68rem', fontWeight:700, color:'var(--text3)', textTransform:'uppercase', letterSpacing:'0.08em', marginBottom:'0.4rem' }}>📁 Projects Worked On</div>
+              <div style={{ fontSize:'0.75rem', fontWeight:700, color:'var(--text3)', marginBottom:'0.4rem' }}>📁 Projects Worked On</div>
               <div style={{ fontSize:'0.84rem', color:'var(--text2)', lineHeight:1.8, whiteSpace:'pre-line' }}>{report.projects_worked}</div>
             </div>
           )}
           {report.notes && (
             <div>
-              <div style={{ fontSize:'0.68rem', fontWeight:700, color:'var(--text3)', textTransform:'uppercase', letterSpacing:'0.08em', marginBottom:'0.4rem' }}>📝 Notes</div>
+              <div style={{ fontSize:'0.75rem', fontWeight:700, color:'var(--text3)', marginBottom:'0.4rem' }}>📝 Notes</div>
               <div style={{ fontSize:'0.84rem', color:'var(--text2)', lineHeight:1.8, whiteSpace:'pre-line' }}>{report.notes}</div>
             </div>
           )}
           {links.length > 0 && (
             <div>
-              <div style={{ fontSize:'0.68rem', fontWeight:700, color:'var(--text3)', textTransform:'uppercase', letterSpacing:'0.08em', marginBottom:'0.5rem' }}>🔗 Drive Links</div>
+              <div style={{ fontSize:'0.75rem', fontWeight:700, color:'var(--text3)', marginBottom:'0.5rem' }}>🔗 Drive Links</div>
               {links.map((link, i) => (
                 <a key={i} href={link} target="_blank" rel="noopener noreferrer"
                   className="btn btn-secondary btn-sm" style={{ display:'inline-flex', marginRight:'0.4rem', marginBottom:'0.4rem' }}>
@@ -186,7 +186,7 @@ export const DailyReportsPage = () => {
       <div className="page-header">
         <div className="page-header-left">
           <h1>Daily Reports</h1>
-          <p className="text-sm text-muted">{reports.length} reports</p>
+          <p className="text-sm text-muted">{reports.length} report{reports.length === 1 ? '' : 's'}</p>
         </div>
         {!isAdmin && (
           <button className="btn btn-primary" onClick={() => setModal('add')}>
@@ -223,7 +223,7 @@ export const DailyReportsPage = () => {
               <Avatar initials={g.initials || g.name?.[0] || '?'} size="md"/>
               <div>
                 <div style={{ fontFamily:'var(--font-display)', fontWeight:700, color:'var(--text)' }}>{g.name}</div>
-                <div style={{ fontSize:'0.72rem', color:'var(--text3)' }}>{g.reports.length} report{g.reports.length !== 1 ? 's' : ''}</div>
+                <div style={{ fontSize:'0.75rem', color:'var(--text3)' }}>{g.reports.length} report{g.reports.length !== 1 ? 's' : ''}</div>
               </div>
             </div>
             {g.reports.map(r => (

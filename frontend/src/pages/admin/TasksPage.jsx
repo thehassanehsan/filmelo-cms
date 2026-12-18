@@ -94,20 +94,20 @@ const TaskDetail = ({ task, onClose, onStatusChange }) => {
     <div>
       <div style={{ display:'flex', gap:'0.5rem', flexWrap:'wrap', marginBottom:'1rem' }}>
         <Badge status={task.status}/><PriorityBadge priority={task.priority}/>
-        {task.due_date && <span style={{ fontSize:'0.75rem', color:'var(--text3)', display:'flex', alignItems:'center', gap:4 }}><Calendar size={11}/>{fmtDate(task.due_date)}</span>}
-        {task.client_name && <span style={{ fontSize:'0.75rem', color:'var(--text3)' }}>Client: <strong style={{ color:'var(--text2)' }}>{task.client_name}</strong></span>}
+        {task.due_date && <span style={{ fontSize:'0.8125rem', color:'var(--text3)', display:'flex', alignItems:'center', gap:4 }}><Calendar size={11}/>{fmtDate(task.due_date)}</span>}
+        {task.client_name && <span style={{ fontSize:'0.8125rem', color:'var(--text3)' }}>Client: <strong style={{ color:'var(--text2)' }}>{task.client_name}</strong></span>}
       </div>
       {task.description && <p style={{ fontSize:'0.875rem', color:'var(--text2)', marginBottom:'0.75rem', lineHeight:1.7 }}>{task.description}</p>}
       {task.notes && <div style={{ background:'var(--surface2)', border:'1.5px solid var(--border)', borderRadius:'var(--radius)', padding:'0.75rem', marginBottom:'0.75rem', fontSize:'0.82rem', color:'var(--text2)' }}>
-        <div style={{ fontSize:'0.68rem', fontWeight:700, color:'var(--text3)', textTransform:'uppercase', marginBottom:'0.25rem' }}>Notes</div>
+        <div style={{ fontSize:'0.75rem', fontWeight:700, color:'var(--text3)', marginBottom:'0.25rem' }}>Notes</div>
         {task.notes}
       </div>}
       {task.tags?.length>0 && <div style={{ display:'flex', gap:'0.3rem', flexWrap:'wrap', marginBottom:'0.75rem' }}>
-        {task.tags.map(tag=><span key={tag} style={{ background:'var(--surface2)', border:'1px solid var(--border)', borderRadius:99, padding:'1px 8px', fontSize:'0.7rem', color:'var(--text3)' }}>{tag}</span>)}
+        {task.tags.map(tag=><span key={tag} style={{ background:'var(--surface2)', border:'1px solid var(--border)', borderRadius:99, padding:'1px 8px', fontSize:'0.75rem', color:'var(--text3)' }}>{tag}</span>)}
       </div>}
       {task.monetary_value>0 && <div style={{ fontSize:'0.82rem', color:'var(--text2)', marginBottom:'0.75rem' }}>💰 Task value: <strong>{task.monetary_value}</strong></div>}
       <div style={{ display:'flex', gap:'0.4rem', flexWrap:'wrap', marginBottom:'1.25rem' }}>
-        <span style={{ fontSize:'0.75rem', color:'var(--text3)' }}>Move to:</span>
+        <span style={{ fontSize:'0.8125rem', color:'var(--text3)' }}>Move to:</span>
         {COLS.filter(c=>c.key!==task.status).map(c=>(
           <button key={c.key} className="btn btn-secondary btn-sm" onClick={()=>onStatusChange(c.key)}>{c.label}</button>
         ))}
@@ -122,7 +122,7 @@ const TaskDetail = ({ task, onClose, onStatusChange }) => {
             <div key={c.id} style={{ marginBottom:'0.75rem' }}>
               <div style={{ display:'flex', alignItems:'center', gap:'0.5rem', marginBottom:'0.25rem' }}>
                 <Avatar initials={c.avatar_initials||c.user_name?.[0]||'?'} size="sm"/>
-                <span style={{ fontSize:'0.8rem', fontWeight:600 }}>{c.user_name}</span>
+                <span style={{ fontSize:'0.8125rem', fontWeight:600 }}>{c.user_name}</span>
               </div>
               <div style={{ fontSize:'0.82rem', color:'var(--text2)', paddingLeft:'2rem', lineHeight:1.6 }}>{c.content}</div>
             </div>
@@ -163,12 +163,12 @@ const ProfessionalGroupedView = ({ tasks, onOpenTask, users }) => {
           <Avatar initials={initials||name?.[0]||'?'} size="sm"/>
           <div style={{ flex:1 }}>
             <div style={{ fontWeight:700, fontSize:'0.88rem', color:'var(--text)' }}>{name}</div>
-            <div style={{ fontSize:'0.72rem', color:'var(--text3)' }}>{done}/{groupTasks.length} done · {fmtCurrency(totalVal)} potential</div>
+            <div style={{ fontSize:'0.75rem', color:'var(--text3)' }}>{done}/{groupTasks.length} done · {fmtCurrency(totalVal)} potential</div>
           </div>
           <div style={{ display:'flex', gap:'0.4rem', flexWrap:'wrap', marginRight:'0.5rem' }}>
             {COLS.map(col=>{
               const cnt = groupTasks.filter(t=>t.status===col.key).length;
-              return cnt>0 ? <span key={col.key} style={{ fontSize:'0.65rem', background:'var(--surface)', border:'1px solid var(--border)', borderRadius:99, padding:'1px 6px' }}>{col.label}: {cnt}</span> : null;
+              return cnt>0 ? <span key={col.key} style={{ fontSize:'0.75rem', background:'var(--surface)', border:'1px solid var(--border)', borderRadius:99, padding:'1px 6px' }}>{col.label}: {cnt}</span> : null;
             })}
           </div>
           {isOpen ? <ChevronDown size={14}/> : <ChevronRight size={14}/>}
@@ -182,12 +182,12 @@ const ProfessionalGroupedView = ({ tasks, onOpenTask, users }) => {
                 onMouseLeave={e=>e.currentTarget.style.background='transparent'}>
                 <div style={{ flex:1, minWidth:0 }}>
                   <div style={{ fontWeight:500, color:'var(--text)', fontSize:'0.84rem', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{t.title}</div>
-                  <div style={{ fontSize:'0.72rem', color:'var(--text3)' }}>{t.project_title||'No project'}{t.client_name?` · ${t.client_name}`:''}</div>
+                  <div style={{ fontSize:'0.75rem', color:'var(--text3)' }}>{t.project_title||'No project'}{t.client_name?` · ${t.client_name}`:''}</div>
                 </div>
                 <PriorityBadge priority={t.priority}/>
                 <Badge status={t.status}/>
-                {t.due_date && <span style={{ fontSize:'0.72rem', color:'var(--text3)', whiteSpace:'nowrap' }}>{fmtDate(t.due_date)}</span>}
-                {t.monetary_value>0 && <span style={{ fontSize:'0.72rem', color:'#059669', fontWeight:600, whiteSpace:'nowrap' }}>{fmtCurrency(t.monetary_value)}</span>}
+                {t.due_date && <span style={{ fontSize:'0.75rem', color:'var(--text3)', whiteSpace:'nowrap' }}>{fmtDate(t.due_date)}</span>}
+                {t.monetary_value>0 && <span style={{ fontSize:'0.75rem', color:'var(--ok)', fontWeight:600, whiteSpace:'nowrap' }}>{fmtCurrency(t.monetary_value)}</span>}
               </div>
             ))}
           </div>
@@ -267,7 +267,7 @@ export const TasksPage = ({ role = 'admin' }) => {
       <div className="page-header">
         <div className="page-header-left">
           <h1>{role==='professional'?'My Tasks':'Tasks'}</h1>
-          <p className="text-sm text-muted">{tasks.length} tasks</p>
+          <p className="text-sm text-muted">{tasks.length} task{tasks.length === 1 ? '' : 's'}</p>
         </div>
         {isAdmin && <button className="btn btn-primary" onClick={()=>setModal('add')}><Plus size={15}/> New Task</button>}
       </div>
@@ -301,17 +301,17 @@ export const TasksPage = ({ role = 'admin' }) => {
                   {colTasks.map(t=>(
                     <div key={t.id} className="kanban-card" onClick={()=>openDetail(t)}>
                       <div className="kanban-card-title">{t.title}</div>
-                      {t.project_title && <div style={{ fontSize:'0.7rem', color:'var(--text3)', marginBottom:'0.4rem' }}>{t.project_title}{t.client_name?` · ${t.client_name}`:''}</div>}
+                      {t.project_title && <div style={{ fontSize:'0.75rem', color:'var(--text3)', marginBottom:'0.4rem' }}>{t.project_title}{t.client_name?` · ${t.client_name}`:''}</div>}
                       <div className="kanban-card-meta">
                         <PriorityBadge priority={t.priority}/>
                         {t.assignee_initials
                           ? <Avatar initials={t.assignee_initials} size="sm"/>
-                          : <span style={{ fontSize:'0.7rem', color:'var(--text3)' }}>Unassigned</span>}
+                          : <span style={{ fontSize:'0.75rem', color:'var(--text3)' }}>Unassigned</span>}
                       </div>
-                      {t.due_date && <div style={{ fontSize:'0.68rem', color:'var(--text3)', marginTop:'0.35rem', display:'flex', alignItems:'center', gap:3 }}><Calendar size={10}/>{fmtDate(t.due_date)}</div>}
+                      {t.due_date && <div style={{ fontSize:'0.75rem', color:'var(--text3)', marginTop:'0.35rem', display:'flex', alignItems:'center', gap:3 }}><Calendar size={10}/>{fmtDate(t.due_date)}</div>}
                     </div>
                   ))}
-                  {colTasks.length===0 && <div style={{ fontSize:'0.75rem', color:'var(--text3)', textAlign:'center', padding:'0.5rem' }}>No tasks</div>}
+                  {colTasks.length===0 && <div style={{ fontSize:'0.8125rem', color:'var(--text3)', textAlign:'center', padding:'0.5rem' }}>No tasks</div>}
                 </div>
               </div>
             );
@@ -331,14 +331,14 @@ export const TasksPage = ({ role = 'admin' }) => {
                     <tr key={t.id}>
                       <td style={{ cursor:'pointer' }} onClick={()=>openDetail(t)}>
                         <div style={{ fontWeight:500, color:'var(--text)' }}>{t.title}</div>
-                        {t.notes&&<div style={{ fontSize:'0.72rem', color:'var(--text3)', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap', maxWidth:180 }}>{t.notes}</div>}
+                        {t.notes&&<div style={{ fontSize:'0.75rem', color:'var(--text3)', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap', maxWidth:180 }}>{t.notes}</div>}
                       </td>
-                      <td style={{ fontSize:'0.8rem' }}>{t.project_title||'—'}{t.client_name&&<><br/><span style={{ color:'var(--text3)', fontSize:'0.72rem' }}>{t.client_name}</span></>}</td>
-                      <td>{t.assignee_name?<div style={{ display:'flex', alignItems:'center', gap:6 }}><Avatar initials={t.assignee_initials||t.assignee_name[0]} size="sm"/><span style={{ fontSize:'0.82rem' }}>{t.assignee_name}</span></div>:<span style={{ color:'var(--text3)', fontSize:'0.8rem' }}>Unassigned</span>}</td>
+                      <td style={{ fontSize:'0.8125rem' }}>{t.project_title||'—'}{t.client_name&&<><br/><span style={{ color:'var(--text3)', fontSize:'0.75rem' }}>{t.client_name}</span></>}</td>
+                      <td>{t.assignee_name?<div style={{ display:'flex', alignItems:'center', gap:6 }}><Avatar initials={t.assignee_initials||t.assignee_name[0]} size="sm"/><span style={{ fontSize:'0.82rem' }}>{t.assignee_name}</span></div>:<span style={{ color:'var(--text3)', fontSize:'0.8125rem' }}>Unassigned</span>}</td>
                       <td><PriorityBadge priority={t.priority}/></td>
                       <td><Badge status={t.status}/></td>
-                      <td style={{ fontSize:'0.8rem' }}>{fmtDate(t.due_date)}</td>
-                      <td style={{ fontSize:'0.8rem', color:'#059669', fontWeight:600 }}>{t.monetary_value>0?`${t.monetary_value}`:'—'}</td>
+                      <td style={{ fontSize:'0.8125rem' }}>{fmtDate(t.due_date)}</td>
+                      <td style={{ fontSize:'0.8125rem', color:'var(--ok)', fontWeight:600 }}>{t.monetary_value>0?`${t.monetary_value}`:'—'}</td>
                       {isAdmin&&<td><div style={{ display:'flex', gap:'0.35rem' }}>
                         <button className="btn btn-ghost btn-icon" onClick={()=>setModal({task:t})}><Edit2 size={13}/></button>
                         <button className="btn btn-danger btn-icon" onClick={()=>setDel(t)}><Trash2 size={13}/></button>

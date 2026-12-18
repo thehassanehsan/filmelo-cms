@@ -12,10 +12,10 @@ const penaltyPct = (daysLate) => {
 };
 
 const penaltyColor = (pct) => {
-  if (pct === 100) return '#059669';
-  if (pct === 50)  return '#f97316';
+  if (pct === 100) return 'var(--ok)';
+  if (pct === 50)  return 'var(--warn)';
   if (pct === 25)  return 'var(--pink)';
-  return '#ef4444';
+  return 'var(--red)';
 };
 
 export const ProfessionalEarningsDashboard = () => {
@@ -88,26 +88,26 @@ export const ProfessionalEarningsDashboard = () => {
             <div onClick={() => toggle(prof.id)}
               style={{ display:'flex', alignItems:'center', gap:'1rem', padding:'1rem 1.25rem', background:'var(--surface)', cursor:'pointer', flexWrap:'wrap' }}>
               <Avatar initials={prof.avatar_initials || prof.name?.[0] || '?'} size="md"/>
-              <div style={{ flex:1, minWidth:0 }}>
+              <div style={{ flex:'1 1 200px', minWidth:0 }}>
                 <div style={{ fontFamily:'var(--font-display)', fontWeight:700, color:'var(--text)', fontSize:'0.95rem' }}>{prof.name}</div>
-                <div style={{ fontSize:'0.75rem', color:'var(--text3)' }}>{prof.email}</div>
+                <div style={{ fontSize:'0.8125rem', color:'var(--text3)' }}>{prof.email}</div>
               </div>
               <div style={{ display:'flex', gap:'1.5rem', flexWrap:'wrap' }}>
                 <div style={{ textAlign:'center' }}>
-                  <div style={{ fontFamily:'var(--font-display)', fontWeight:700, fontSize:'1.2rem', color:'#059669' }}>{fmtCurrency(summary.earned)}</div>
-                  <div style={{ fontSize:'0.68rem', color:'var(--text3)' }}>Earned</div>
+                  <div style={{ fontFamily:'var(--font-display)', fontWeight:700, fontSize:'1.2rem', color:'var(--ok)' }}>{fmtCurrency(summary.earned)}</div>
+                  <div style={{ fontSize:'0.75rem', color:'var(--text3)' }}>Earned</div>
                 </div>
                 <div style={{ textAlign:'center' }}>
                   <div style={{ fontFamily:'var(--font-display)', fontWeight:700, fontSize:'1.2rem', color:'var(--text)' }}>{summary.done}</div>
-                  <div style={{ fontSize:'0.68rem', color:'var(--text3)' }}>Done</div>
+                  <div style={{ fontSize:'0.75rem', color:'var(--text3)' }}>Done</div>
                 </div>
                 <div style={{ textAlign:'center' }}>
-                  <div style={{ fontFamily:'var(--font-display)', fontWeight:700, fontSize:'1.2rem', color:'#f97316' }}>{summary.pending}</div>
-                  <div style={{ fontSize:'0.68rem', color:'var(--text3)' }}>Pending</div>
+                  <div style={{ fontFamily:'var(--font-display)', fontWeight:700, fontSize:'1.2rem', color:'var(--warn)' }}>{summary.pending}</div>
+                  <div style={{ fontSize:'0.75rem', color:'var(--text3)' }}>Pending</div>
                 </div>
                 <div style={{ textAlign:'center' }}>
                   <div style={{ fontFamily:'var(--font-display)', fontWeight:700, fontSize:'1.1rem', color:'var(--text3)' }}>{fmtCurrency(summary.potential)}</div>
-                  <div style={{ fontSize:'0.68rem', color:'var(--text3)' }}>Potential</div>
+                  <div style={{ fontSize:'0.75rem', color:'var(--text3)' }}>Potential</div>
                 </div>
               </div>
               <div style={{ color:'var(--text3)', flexShrink:0 }}>
@@ -138,26 +138,26 @@ export const ProfessionalEarningsDashboard = () => {
                           return (
                             <tr key={t.id}>
                               <td style={{ fontWeight:500, color:'var(--text)', fontSize:'0.84rem' }}>{t.title}</td>
-                              <td style={{ fontSize:'0.78rem', color:'var(--text3)' }}>
+                              <td style={{ fontSize:'0.8125rem', color:'var(--text3)' }}>
                                 {t.project_title||'—'}
-                                {t.client_name && <><br/><span style={{ fontSize:'0.7rem' }}>{t.client_name}</span></>}
+                                {t.client_name && <><br/><span style={{ fontSize:'0.75rem' }}>{t.client_name}</span></>}
                               </td>
                               <td><Badge status={t.status}/></td>
-                              <td style={{ fontSize:'0.78rem' }}>{fmtDate(t.due_date)}</td>
-                              <td style={{ fontSize:'0.78rem' }}>{t.completed_at ? fmtDate(t.completed_at) : '—'}</td>
+                              <td style={{ fontSize:'0.8125rem' }}>{fmtDate(t.due_date)}</td>
+                              <td style={{ fontSize:'0.8125rem' }}>{t.completed_at ? fmtDate(t.completed_at) : '—'}</td>
                               <td>
                                 {pct !== null
-                                  ? <span style={{ color:penaltyColor(pct), fontWeight:700, fontSize:'0.78rem' }}>
+                                  ? <span style={{ color:penaltyColor(pct), fontWeight:700, fontSize:'0.8125rem' }}>
                                       {daysLate <= 0 ? 'On time' : `${daysLate}d late`}
                                     </span>
-                                  : <span style={{ color:'var(--text3)', fontSize:'0.78rem' }}>Open</span>}
+                                  : <span style={{ color:'var(--text3)', fontSize:'0.8125rem' }}>Open</span>}
                               </td>
                               <td style={{ fontWeight:600 }}>{fmtCurrency(t.monetary_value || 0)}</td>
                               <td style={{ fontWeight:700 }}>
                                 {t.status === 'done'
                                   ? <span style={{ color:penaltyColor(pct || 0) }}>
                                       {fmtCurrency(t.earned || 0)}
-                                      {pct !== null && pct < 100 && <span style={{ fontSize:'0.65rem', marginLeft:4 }}>({pct}%)</span>}
+                                      {pct !== null && pct < 100 && <span style={{ fontSize:'0.75rem', marginLeft:4 }}>({pct}%)</span>}
                                     </span>
                                   : <span style={{ color:'var(--text3)' }}>—</span>}
                               </td>
@@ -167,9 +167,9 @@ export const ProfessionalEarningsDashboard = () => {
                       </tbody>
                       <tfoot>
                         <tr style={{ background:'var(--surface2)' }}>
-                          <td colSpan={6} style={{ fontSize:'0.8rem', fontWeight:700, color:'var(--text)', padding:'0.75rem 1rem' }}>Total for {prof.name}</td>
+                          <td colSpan={6} style={{ fontSize:'0.8125rem', fontWeight:700, color:'var(--text)', padding:'0.75rem 1rem' }}>Total for {prof.name}</td>
                           <td style={{ fontWeight:700, fontSize:'0.875rem', padding:'0.75rem 1rem' }}>{fmtCurrency(tasks.reduce((s,t)=>s+Number(t.monetary_value||0),0))}</td>
-                          <td style={{ fontWeight:700, fontSize:'0.875rem', color:'#059669', padding:'0.75rem 1rem' }}>{fmtCurrency(summary.earned)}</td>
+                          <td style={{ fontWeight:700, fontSize:'0.875rem', color:'var(--ok)', padding:'0.75rem 1rem' }}>{fmtCurrency(summary.earned)}</td>
                         </tr>
                       </tfoot>
                     </table>

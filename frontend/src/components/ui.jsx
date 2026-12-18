@@ -44,15 +44,44 @@ export const Modal = ({ open, onClose, title, children, size = '', footer }) => 
   if (!open) return null;
   return (
     <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={`modal ${size}`}>
+      <div className={`modal ${size}`} role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : undefined}>
         <div className="modal-header">
           <h3 className="modal-title">{title}</h3>
-          <button className="modal-close" onClick={onClose}><X size={14}/></button>
+          <button className="modal-close" onClick={onClose} aria-label="Close"><X size={18}/></button>
         </div>
         <div className="modal-body">{children}</div>
         {footer && <div className="modal-footer">{footer}</div>}
       </div>
     </div>
+  );
+};
+
+// ── HERO SCREEN ── one idea, one highlighted phrase, one or two actions
+export const Hero = ({ eyebrow, children, text, actions }) => (
+  <section className="hero">
+    {eyebrow && <div className="hero-eyebrow">{eyebrow}</div>}
+    <h1>{children}</h1>
+    {text && <p>{text}</p>}
+    {actions && <div className="hero-actions">{actions}</div>}
+  </section>
+);
+
+export const greeting = (name) => {
+  const h = new Date().getHours();
+  const part = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  const first = name?.split(' ')[0];
+  return first ? `${part}, ${first}` : part;
+};
+
+export const plural = (n, one, many = `${one}s`) => `${n} ${Number(n) === 1 ? one : many}`;
+
+// ── ROLLING NUMBER ── digits roll up once
+export const Roll = ({ value }) => {
+  const s = String(value ?? '—');
+  return (
+    <span className="roll" role="text" aria-label={s}>
+      {[...s].map((c, i) => <span key={`${i}${c}`} aria-hidden="true" style={{ '--i': i }}>{c}</span>)}
+    </span>
   );
 };
 
