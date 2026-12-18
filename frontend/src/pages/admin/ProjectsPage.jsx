@@ -123,7 +123,7 @@ const ProjectDetail = ({ project, users, onClose, onTaskCreated }) => {
 
       {project.notes && (
         <div style={{background:'var(--surface2)',border:'1.5px solid var(--border)',borderRadius:'var(--radius)',padding:'0.85rem',marginBottom:'1rem',fontSize:'0.84rem',color:'var(--text2)'}}>
-          <div style={{fontSize:'0.75rem',fontWeight:700,color:'var(--text3)',marginBottom:'0.3rem'}}>Internal Notes</div>
+          <div style={{fontSize:'0.8125rem',fontWeight:700,color:'var(--text3)',marginBottom:'0.3rem'}}>Internal Notes</div>
           {project.notes}
         </div>
       )}
@@ -131,7 +131,7 @@ const ProjectDetail = ({ project, users, onClose, onTaskCreated }) => {
       {project.tags?.length > 0 && (
         <div style={{display:'flex',gap:'0.35rem',flexWrap:'wrap',marginBottom:'1rem'}}>
           {project.tags.map(tag=>(
-            <span key={tag} style={{background:'var(--surface2)',border:'1px solid var(--border)',borderRadius:99,padding:'2px 9px',fontSize:'0.75rem',color:'var(--text3)',display:'flex',alignItems:'center',gap:3}}>
+            <span key={tag} style={{background:'var(--surface2)',border:'1px solid var(--border)',borderRadius:99,padding:'2px 9px',fontSize:'0.8125rem',color:'var(--text3)',display:'flex',alignItems:'center',gap:3}}>
               <Tag size={9}/> {tag}
             </span>
           ))}
@@ -140,7 +140,7 @@ const ProjectDetail = ({ project, users, onClose, onTaskCreated }) => {
 
       {project.budget && (
         <div style={{marginBottom:'1rem'}}>
-          <div style={{display:'flex',justifyContent:'space-between',fontSize:'0.75rem',color:'var(--text3)',marginBottom:'0.3rem'}}>
+          <div style={{display:'flex',justifyContent:'space-between',fontSize:'0.8125rem',color:'var(--text3)',marginBottom:'0.3rem'}}>
             <span>Budget</span><span>{fmtCurrency(project.spent||0)} / {fmtCurrency(project.budget)}</span>
           </div>
           <ProgressBar value={project.spent||0} max={project.budget} />
@@ -191,7 +191,7 @@ const ProjectDetail = ({ project, users, onClose, onTaskCreated }) => {
           <input type="checkbox" checked={t.status==='done'} onChange={()=>markDone(t)} style={{accentColor:'var(--teal)',width:20,height:20,cursor:'pointer'}} aria-label={`Mark ${t.title} done`} />
           <div style={{flex:1,minWidth:0}}>
             <div style={{fontWeight:500,fontSize:'0.84rem',color:t.status==='done'?'var(--text3)':'var(--text)',textDecoration:t.status==='done'?'line-through':'none',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{t.title}</div>
-            <div style={{fontSize:'0.75rem',color:'var(--text3)'}}>
+            <div style={{fontSize:'0.8125rem',color:'var(--text3)'}}>
               {t.assignee_name||'Unassigned'} {t.due_date?`· Due ${fmtDate(t.due_date)}`:''} {t.monetary_value>0?`· ${fmtCurrency(t.monetary_value)}`:''}
             </div>
           </div>
@@ -260,11 +260,13 @@ export const ProjectsPage = ({ adminView = true }) => {
         {adminView && <button className="btn btn-primary" onClick={()=>setModal('add')}><Plus size={15}/> New Project</button>}
       </div>
 
-      <div style={{display:'flex',gap:'0.75rem',marginBottom:'1.25rem',flexWrap:'wrap'}}>
+      <div className="filters">
         <div className="search-bar"><Search size={14}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search projects…" /></div>
+        <div className="chips">
         {['all','active','paused','completed','cancelled'].map(s=>(
           <button key={s} className={`btn btn-sm ${filter===s?'btn-primary':'btn-secondary'}`} onClick={()=>setFilter(s)}>{s.charAt(0).toUpperCase()+s.slice(1)}</button>
         ))}
+        </div>
       </div>
 
       {loading ? <div style={{display:'flex',justifyContent:'center',padding:'3rem'}}><Spinner /></div> :
@@ -292,11 +294,11 @@ export const ProjectsPage = ({ adminView = true }) => {
             {p.description && <p style={{fontSize:'0.8125rem',color:'var(--text3)',marginBottom:'0.65rem',overflow:'hidden',display:'-webkit-box',WebkitLineClamp:2,WebkitBoxOrient:'vertical'}}>{p.description}</p>}
             {p.tags?.length>0 && (
               <div style={{display:'flex',gap:'0.3rem',flexWrap:'wrap',marginBottom:'0.65rem'}}>
-                {p.tags.slice(0,4).map(tag=><span key={tag} style={{background:'var(--surface2)',border:'1px solid var(--border)',borderRadius:99,padding:'1px 7px',fontSize:'0.75rem',color:'var(--text3)'}}>{tag}</span>)}
+                {p.tags.slice(0,4).map(tag=><span key={tag} style={{background:'var(--surface2)',border:'1px solid var(--border)',borderRadius:99,padding:'1px 7px',fontSize:'0.8125rem',color:'var(--text3)'}}>{tag}</span>)}
               </div>
             )}
-            {p.budget && <div style={{fontSize:'0.75rem',color:'var(--text3)',marginBottom:'0.5rem'}}>Budget: {fmtCurrency(p.budget)}</div>}
-            <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',fontSize:'0.75rem',color:'var(--text3)'}}>
+            {p.budget && <div style={{fontSize:'0.8125rem',color:'var(--text3)',marginBottom:'0.5rem'}}>Budget: {fmtCurrency(p.budget)}</div>}
+            <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',fontSize:'0.8125rem',color:'var(--text3)'}}>
               <span style={{display:'flex',alignItems:'center',gap:3}}><Calendar size={10}/>{p.due_date?fmtDate(p.due_date):'No deadline'}</span>
               <span style={{display:'flex',alignItems:'center',gap:4,color:'var(--accent)',fontWeight:600}}>Open <ChevronRight size={12}/></span>
             </div>

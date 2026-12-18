@@ -145,7 +145,7 @@ export const AccountingPage = () => {
                      <tr key={e.id}>
                        <td style={{fontSize:'0.8125rem',color:'var(--text3)'}}>{fmtDate(e.entry_date)}</td>
                        <td>
-                         <span style={{background:e.type==='income'?'var(--ok-bg)':'rgba(232,0,138,0.1)',color:e.type==='income'?'var(--ok)':'var(--pink)',padding:'2px 8px',borderRadius:99,fontSize:'0.75rem',fontWeight:700,textTransform:'capitalize'}}>{e.type}</span>
+                         <span style={{background:e.type==='income'?'var(--ok-bg)':'rgba(232,0,138,0.1)',color:e.type==='income'?'var(--ok)':'var(--pink)',padding:'2px 8px',borderRadius:99,fontSize:'0.8125rem',fontWeight:700,textTransform:'capitalize'}}>{e.type}</span>
                        </td>
                        <td style={{fontSize:'0.82rem'}}>{e.category||'—'}</td>
                        <td style={{fontSize:'0.82rem',color:'var(--text2)',maxWidth:200}}>{e.description||'—'}</td>

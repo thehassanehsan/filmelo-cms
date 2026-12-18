@@ -74,7 +74,7 @@ export const ClientDashboard = () => {
                 <div style={{ flex:1, minWidth:0 }}>
                   <div style={{ fontWeight:500, color:'var(--text)', fontSize:'0.875rem', marginBottom:'0.15rem' }}>{p.title}</div>
                   {p.description && <div style={{ fontSize:'0.8125rem', color:'var(--text3)', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{p.description}</div>}
-                  {p.due_date && <div style={{ fontSize:'0.75rem', color:'var(--text3)' }}>Due: {fmtDate(p.due_date)}</div>}
+                  {p.due_date && <div style={{ fontSize:'0.8125rem', color:'var(--text3)' }}>Due: {fmtDate(p.due_date)}</div>}
                 </div>
                 <Badge status={p.status}/>
               </div>
@@ -90,7 +90,7 @@ export const ClientDashboard = () => {
               <div key={r.id} style={{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'0.65rem 0', borderBottom:'1px solid var(--border)' }}>
                 <div>
                   <div style={{ fontWeight:500, color:'var(--text)', fontSize:'0.875rem' }}>{r.title}</div>
-                  <div style={{ fontSize:'0.75rem', color:'var(--text3)', textTransform:'capitalize' }}>{r.type} · {fmtDate(r.created_at)}</div>
+                  <div style={{ fontSize:'0.8125rem', color:'var(--text3)', textTransform:'capitalize' }}>{r.type} · {fmtDate(r.created_at)}</div>
                 </div>
                 <Badge status={r.status}/>
               </div>
@@ -136,11 +136,11 @@ export const ClientProjectsPage = () => {
                   <Badge status={p.status}/>
                   <PriorityBadge priority={p.priority}/>
                 </div>
-                {p.due_date && <div style={{ fontSize:'0.75rem', color:'var(--text3)' }}>Due: {fmtDate(p.due_date)}</div>}
+                {p.due_date && <div style={{ fontSize:'0.8125rem', color:'var(--text3)' }}>Due: {fmtDate(p.due_date)}</div>}
                 {p.tags?.length > 0 && (
                   <div style={{ display:'flex', gap:'0.3rem', flexWrap:'wrap', marginTop:'0.5rem' }}>
                     {p.tags.map(tag => (
-                      <span key={tag} style={{ background:'var(--surface2)', border:'1px solid var(--border)', borderRadius:99, padding:'1px 7px', fontSize:'0.75rem', color:'var(--text3)' }}>{tag}</span>
+                      <span key={tag} style={{ background:'var(--surface2)', border:'1px solid var(--border)', borderRadius:99, padding:'1px 7px', fontSize:'0.8125rem', color:'var(--text3)' }}>{tag}</span>
                     ))}
                   </div>
                 )}

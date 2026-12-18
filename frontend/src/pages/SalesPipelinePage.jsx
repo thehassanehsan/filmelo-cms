@@ -115,12 +115,14 @@ export const SalesPipelinePage = () => {
       </div>
 
       {/* Filters */}
-      <div style={{display:'flex',gap:'0.75rem',marginBottom:'1.25rem',flexWrap:'wrap'}}>
+      <div className="filters">
         <div className="search-bar"><Search size={14}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search deals…" /></div>
+        <div className="chips">
         <button className={`btn btn-sm ${stageFilter==='all'?'btn-primary':'btn-secondary'}`} onClick={()=>setStageFilter('all')}>All</button>
         {STAGES.map(s=>(
           <button key={s.key} className={`btn btn-sm ${stageFilter===s.key?'btn-primary':'btn-secondary'}`} onClick={()=>setStageFilter(s.key)} style={stageFilter===s.key?{}:{}}>{s.label}</button>
         ))}
+        </div>
       </div>
 
       <div className="card" style={{padding:0}}>
@@ -133,7 +135,7 @@ export const SalesPipelinePage = () => {
                {filtered.map(d=>(
                  <tr key={d.id}>
                    <td><div style={{fontWeight:600,color:'var(--text)',fontSize:'0.875rem'}}>{d.company_name}</div><PrivateTag on={d.is_hidden}/></td>
-                   <td style={{fontSize:'0.82rem'}}>{d.contact_name||'—'}<br/><span style={{color:'var(--text3)',fontSize:'0.75rem'}}>{d.contact_email||''}</span></td>
+                   <td style={{fontSize:'0.82rem'}}>{d.contact_name||'—'}<br/><span style={{color:'var(--text3)',fontSize:'0.8125rem'}}>{d.contact_email||''}</span></td>
                    <td><StageBadge stage={d.stage}/></td>
                    <td style={{fontSize:'0.82rem',color:'var(--text2)'}}>{d.package||'—'}</td>
                    <td style={{fontWeight:600}}>{d.value?fmtCurrency(d.value):'—'}</td>

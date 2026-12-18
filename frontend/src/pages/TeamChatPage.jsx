@@ -67,7 +67,7 @@ export const TeamChatPage = () => {
         </div>
         <div>
           <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '0.95rem' }}>Team Channel</div>
-          <div style={{ fontSize: '0.75rem', color: 'var(--text3)' }}>Messages visible to the entire team</div>
+          <div style={{ fontSize: '0.8125rem', color: 'var(--text3)' }}>Messages visible to the entire team</div>
         </div>
       </div>
 
@@ -98,7 +98,7 @@ export const TeamChatPage = () => {
 
               <div style={{ maxWidth: '70%', display: 'flex', flexDirection: 'column', alignItems: isMe ? 'flex-end' : 'flex-start' }}>
                 {m.showAvatar && !isMe && (
-                  <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text3)', marginBottom: '0.2rem', paddingLeft: '0.2rem' }}>
+                  <div style={{ fontSize: '0.8125rem', fontWeight: 700, color: 'var(--text3)', marginBottom: '0.2rem', paddingLeft: '0.2rem' }}>
                     {m.sender_name} <span style={{ fontWeight: 400, textTransform: 'capitalize' }}>· {m.sender_role}</span>
                   </div>
                 )}
@@ -114,7 +114,7 @@ export const TeamChatPage = () => {
                 }}>
                   {m.content}
                 </div>
-                <div style={{ fontSize: '0.75rem', color: 'var(--text4)', marginTop: '0.18rem', paddingLeft: '0.2rem', paddingRight: '0.2rem' }}>
+                <div style={{ fontSize: '0.8125rem', color: 'var(--text4)', marginTop: '0.18rem', paddingLeft: '0.2rem', paddingRight: '0.2rem' }}>
                   {timeAgo(m.created_at)}
                 </div>
               </div>

@@ -373,7 +373,7 @@ export const ExportPage = () => {
           </button>
         </div>
 
-        <div style={{ background: 'var(--surface2)', border: '1.5px solid var(--border)', borderRadius: 'var(--radius)', padding: '0.85rem 1rem', marginTop: '1.25rem', fontSize: '0.78rem', color: 'var(--text3)' }}>
+        <div style={{ background: 'var(--surface2)', border: '1.5px solid var(--border)', borderRadius: 'var(--radius)', padding: '0.85rem 1rem', marginTop: '1.25rem', fontSize: '0.875rem', color: 'var(--text3)' }}>
           <strong style={{ color: 'var(--text2)' }}>How to save as PDF:</strong>
           <ol style={{ paddingLeft: '1.2rem', marginTop: '0.4rem', lineHeight: 2 }}>
             <li>Click <strong>"Preview & Print"</strong> — a new tab opens with the full report</li>

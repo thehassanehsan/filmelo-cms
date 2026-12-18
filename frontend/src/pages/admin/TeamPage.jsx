@@ -140,13 +140,15 @@ export const TeamPage = () => {
         <button className="btn btn-primary" onClick={() => setModal('add')}><Plus size={15}/> Add User</button>
       </div>
 
-      <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '1.25rem', flexWrap: 'wrap' }}>
+      <div className="filters">
         <div className="search-bar"><Search size={14}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search users…" /></div>
+        <div className="chips">
         {['all','admin','professional','client'].map(r => (
           <button key={r} className={`btn btn-sm ${roleFilter === r ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setRoleFilter(r)}>
             {r.charAt(0).toUpperCase() + r.slice(1)} ({counts[r]})
           </button>
         ))}
+        </div>
       </div>
 
       <div className="card" style={{ padding: 0 }}>

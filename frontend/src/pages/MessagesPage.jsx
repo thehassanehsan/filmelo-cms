@@ -131,16 +131,16 @@ export const MessagesPage = () => {
         <div style={{ position:'relative' }}>
           <Avatar initials={initials || name?.[0] || '?'} size="md"/>
           {Number(unread) > 0 && (
-            <div style={{ position:'absolute', top:-2, right:-2, minWidth:18, height:18, padding:'0 4px', background:'var(--pink)', borderRadius:99, fontSize:'0.75rem', color:'#fff', display:'grid', placeItems:'center', fontWeight:700, border:'2px solid var(--surface)' }}>
+            <div style={{ position:'absolute', top:-2, right:-2, minWidth:18, height:18, padding:'0 4px', background:'var(--pink)', borderRadius:99, fontSize:'0.8125rem', color:'#fff', display:'grid', placeItems:'center', fontWeight:700, border:'2px solid var(--surface)' }}>
               {unread}
             </div>
           )}
         </div>
         <div style={{ flex:1, minWidth:0 }}>
           <div style={{ fontWeight:600, fontSize:'0.84rem', color:'var(--text)' }}>{name}</div>
-          {lastMsg && <div style={{ fontSize:'0.75rem', color:'var(--text3)', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{lastMsg}</div>}
+          {lastMsg && <div style={{ fontSize:'0.8125rem', color:'var(--text3)', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{lastMsg}</div>}
         </div>
-        {lastAt && <div style={{ fontSize:'0.75rem', color:'var(--text4)', flexShrink:0 }}>{timeAgo(lastAt)}</div>}
+        {lastAt && <div style={{ fontSize:'0.8125rem', color:'var(--text4)', flexShrink:0 }}>{timeAgo(lastAt)}</div>}
       </div>
     );
   };
@@ -151,7 +151,7 @@ export const MessagesPage = () => {
       {/* Sidebar */}
       <div className="card" style={{ width:265, flexShrink:0, padding:0, display:'flex', flexDirection:'column', overflow:'hidden' }}>
         <div style={{ padding:'1rem', borderBottom:'1.5px solid var(--border)' }}>
-          <div style={{ fontFamily:'var(--font-display)', fontWeight:700, fontSize:'1rem', marginBottom:'0.75rem' }}>Messages</div>
+          <div className="msg-title" style={{ fontFamily:'var(--font-display)', fontWeight:700, fontSize:'1rem', marginBottom:'0.75rem' }}>Messages</div>
           <div className="search-bar" style={{ width:'100%' }}>
             <Search size={13}/>
             <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search…" style={{ width:'100%' }}/>
@@ -159,14 +159,14 @@ export const MessagesPage = () => {
         </div>
         <div style={{ flex:1, overflowY:'auto' }}>
           {filteredConvos.length > 0 && (
-            <div style={{ padding:'0.4rem 0.75rem 0.15rem', fontSize:'0.75rem', fontWeight:700, color:'var(--text3)' }}>Recent</div>
+            <div style={{ padding:'0.4rem 0.75rem 0.15rem', fontSize:'0.8125rem', fontWeight:700, color:'var(--text3)' }}>Recent</div>
           )}
           {filteredConvos.map(c => (
             <SidebarItem key={c.other_user} id={c.other_user} name={c.other_name} initials={c.other_initials}
               unread={c.unread} lastMsg={c.last_message} lastAt={c.last_at}/>
           ))}
           {filteredNew.length > 0 && (
-            <div style={{ padding:'0.4rem 0.75rem 0.15rem', fontSize:'0.75rem', fontWeight:700, color:'var(--text3)', marginTop:'0.5rem' }}>New</div>
+            <div style={{ padding:'0.4rem 0.75rem 0.15rem', fontSize:'0.8125rem', fontWeight:700, color:'var(--text3)', marginTop:'0.5rem' }}>New</div>
           )}
           {filteredNew.map(u => (
             <SidebarItem key={u.id} id={u.id} name={u.name} initials={u.avatar_initials}/>
@@ -212,7 +212,7 @@ export const MessagesPage = () => {
 
                     {/* Forwarded label */}
                     {m.forwarded_from_name && !isDeleted && (
-                      <div style={{ background:'var(--surface2)', borderLeft:'3px solid var(--teal)', borderRadius:'var(--radius)', padding:'0.35rem 0.65rem', fontSize:'0.75rem', color:'var(--text3)', marginBottom:'0.25rem', maxWidth:'70%' }}>
+                      <div style={{ background:'var(--surface2)', borderLeft:'3px solid var(--teal)', borderRadius:'var(--radius)', padding:'0.35rem 0.65rem', fontSize:'0.8125rem', color:'var(--text3)', marginBottom:'0.25rem', maxWidth:'70%' }}>
                         Forwarded from {m.forwarded_from_name}
                       </div>
                     )}
@@ -248,7 +248,7 @@ export const MessagesPage = () => {
                           }}>
                             {m.content}
                             {m.is_edited && !isDeleted && (
-                              <span style={{ fontSize:'0.75rem', opacity:0.6, marginLeft:6 }}>(edited)</span>
+                              <span style={{ fontSize:'0.8125rem', opacity:0.6, marginLeft:6 }}>(edited)</span>
                             )}
                           </div>
                         )}
@@ -256,7 +256,7 @@ export const MessagesPage = () => {
                         {/* Time + read receipt + action buttons */}
                         {!isEditing && (
                           <div style={{ display:'flex', alignItems:'center', gap:6, marginTop:'0.2rem', flexDirection: isMe ? 'row-reverse' : 'row' }}>
-                            <span style={{ fontSize:'0.75rem', color:'var(--text4)' }}>{timeAgo(m.created_at)}</span>
+                            <span style={{ fontSize:'0.8125rem', color:'var(--text4)' }}>{timeAgo(m.created_at)}</span>
 
                             {/* Read receipt — always visible for sent messages */}
                             {isMe && !isDeleted && (

@@ -122,7 +122,7 @@ const ReportForm = ({ initial, clients, projects, onSave, onClose }) => {
 
       {/* Metrics */}
       <div style={{ background: 'var(--surface2)', border: '1.5px solid var(--border)', borderRadius: 'var(--radius)', padding: '1rem', marginBottom: '1rem' }}>
-        <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text3)', marginBottom: '0.75rem' }}>Performance Metrics</div>
+        <div style={{ fontSize: '0.8125rem', fontWeight: 700, color: 'var(--text3)', marginBottom: '0.75rem' }}>Performance Metrics</div>
         <div className="form-row">
           <div className="form-group">
             <label className="form-label">Impressions</label>
@@ -197,20 +197,20 @@ const ReportView = ({ report }) => {
           {metrics.map(m => (
             <div key={m.label} style={{ background: 'var(--surface2)', border: '1.5px solid var(--border)', borderRadius: 'var(--radius)', padding: '0.85rem' }}>
               <div style={{ fontSize: '1.3rem', fontWeight: 800, color: 'var(--text)', fontFamily: 'var(--font-display)' }}>{m.value}</div>
-              <div style={{ fontSize: '0.75rem', color: 'var(--text3)', marginTop: '0.15rem' }}>{m.label}</div>
+              <div style={{ fontSize: '0.8125rem', color: 'var(--text3)', marginTop: '0.15rem' }}>{m.label}</div>
             </div>
           ))}
         </div>
       )}
       {c.notes && (
         <div style={{ background: 'var(--surface2)', border: '1.5px solid var(--border)', borderRadius: 'var(--radius)', padding: '1rem', marginBottom: '1rem' }}>
-          <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text3)', marginBottom: '0.4rem' }}>Campaign Notes</div>
+          <div style={{ fontSize: '0.8125rem', fontWeight: 700, color: 'var(--text3)', marginBottom: '0.4rem' }}>Campaign Notes</div>
           <p style={{ fontSize: '0.875rem', color: 'var(--text2)', lineHeight: 1.7 }}>{c.notes}</p>
         </div>
       )}
       {report.summary && (
         <div style={{ marginBottom: '1rem' }}>
-          <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text3)', marginBottom: '0.4rem' }}>Executive Summary</div>
+          <div style={{ fontSize: '0.8125rem', fontWeight: 700, color: 'var(--text3)', marginBottom: '0.4rem' }}>Executive Summary</div>
           <p style={{ fontSize: '0.875rem', color: 'var(--text2)', lineHeight: 1.7 }}>{report.summary}</p>
         </div>
       )}

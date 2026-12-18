@@ -36,12 +36,12 @@ const ProfessionalGroupedView = ({ tasks, onOpenTask, users }) => {
           <Avatar initials={initials||name?.[0]||'?'} size="sm"/>
           <div style={{ flex:1 }}>
             <div style={{ fontWeight:700, fontSize:'0.88rem', color:'var(--text)' }}>{name}</div>
-            <div style={{ fontSize:'0.75rem', color:'var(--text3)' }}>{done}/{groupTasks.length} done · {fmtCurrency(totalVal)} potential</div>
+            <div style={{ fontSize:'0.8125rem', color:'var(--text3)' }}>{done}/{groupTasks.length} done · {fmtCurrency(totalVal)} potential</div>
           </div>
           <div style={{ display:'flex', gap:'0.4rem', flexWrap:'wrap', marginRight:'0.5rem' }}>
             {COLS.map(col=>{
               const cnt = groupTasks.filter(t=>t.status===col.key).length;
-              return cnt>0 ? <span key={col.key} style={{ fontSize:'0.75rem', background:'var(--surface)', border:'1px solid var(--border)', borderRadius:99, padding:'1px 6px' }}>{col.label}: {cnt}</span> : null;
+              return cnt>0 ? <span key={col.key} style={{ fontSize:'0.8125rem', background:'var(--surface)', border:'1px solid var(--border)', borderRadius:99, padding:'1px 6px' }}>{col.label}: {cnt}</span> : null;
             })}
           </div>
           {isOpen ? <ChevronDown size={14}/> : <ChevronRight size={14}/>}
@@ -55,12 +55,12 @@ const ProfessionalGroupedView = ({ tasks, onOpenTask, users }) => {
                 onMouseLeave={e=>e.currentTarget.style.background='transparent'}>
                 <div style={{ flex:1, minWidth:0 }}>
                   <div style={{ fontWeight:500, color:'var(--text)', fontSize:'0.84rem', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{t.title}</div>
-                  <div style={{ fontSize:'0.75rem', color:'var(--text3)' }}>{t.project_title||'No project'}{t.client_name?` · ${t.client_name}`:''}</div>
+                  <div style={{ fontSize:'0.8125rem', color:'var(--text3)' }}>{t.project_title||'No project'}{t.client_name?` · ${t.client_name}`:''}</div>
                 </div>
                 <PriorityBadge priority={t.priority}/>
                 <Badge status={t.status}/>
-                {t.due_date && <span style={{ fontSize:'0.75rem', color:'var(--text3)', whiteSpace:'nowrap' }}>{fmtDate(t.due_date)}</span>}
-                {t.monetary_value>0 && <span style={{ fontSize:'0.75rem', color:'var(--ok)', fontWeight:600, whiteSpace:'nowrap' }}>{fmtCurrency(t.monetary_value)}</span>}
+                {t.due_date && <span style={{ fontSize:'0.8125rem', color:'var(--text3)', whiteSpace:'nowrap' }}>{fmtDate(t.due_date)}</span>}
+                {t.monetary_value>0 && <span style={{ fontSize:'0.8125rem', color:'var(--ok)', fontWeight:600, whiteSpace:'nowrap' }}>{fmtCurrency(t.monetary_value)}</span>}
               </div>
             ))}
           </div>

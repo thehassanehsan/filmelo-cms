@@ -130,7 +130,7 @@ export const EarningsPage = ({ userId: propUserId }) => {
                           ? <span style={{ color:info ? info.color : 'var(--ok)' }}>
                               {fmtCurrency(t.earned || 0)}
                               {info && info.pct < 100 && (
-                                <span style={{ fontSize:'0.75rem', marginLeft:4 }}>({info.pct}%)</span>
+                                <span style={{ fontSize:'0.8125rem', marginLeft:4 }}>({info.pct}%)</span>
                               )}
                             </span>
                           : <span style={{ color:'var(--text3)' }}>—</span>

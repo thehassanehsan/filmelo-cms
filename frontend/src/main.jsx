@@ -2,9 +2,13 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/inter'
 import './index.css'
+import './phone.css'
 import App from './App.jsx'
+import { fillWithPhoneFrame, isSqueezed } from './lib/phone'
 
-createRoot(document.getElementById('root')).render(
+const root = document.getElementById('root')
+if (isSqueezed()) fillWithPhoneFrame(root)
+else createRoot(root).render(
   <StrictMode>
     <App />
   </StrictMode>,

@@ -110,7 +110,7 @@ export const AdminDashboard = () => {
                 <span style={{ color: 'var(--text)', fontSize: '0.82rem', fontWeight: 500 }}>{a.user_name || 'Unknown'}</span>
                 <span style={{ color: 'var(--text3)', fontSize: '0.875rem' }}> {activityText(a).verb} <span style={{ color: 'var(--text2)' }}>{activityText(a).what}</span></span>
               </div>
-              <div style={{ fontSize: '0.75rem', color: 'var(--text3)', flexShrink: 0 }}>{timeAgo(a.created_at)}</div>
+              <div style={{ fontSize: '0.8125rem', color: 'var(--text3)', flexShrink: 0 }}>{timeAgo(a.created_at)}</div>
             </div>
           ))}
           {!stats.recent_activity?.length && (

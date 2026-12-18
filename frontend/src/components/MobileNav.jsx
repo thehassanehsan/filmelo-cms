@@ -14,6 +14,8 @@ const DOCK = {
   client: ['/client', '/client/projects', '/client/deliverables', '/client/reports', '/client/messages'],
 };
 
+const SHORT = { Deliverables: 'Files', Messages: 'Chat' }; // five tabs have to fit a small phone
+
 export const MobileNav = () => {
   const { user } = useAuth();
   const { setPanel } = useWorkspace();
@@ -26,7 +28,7 @@ export const MobileNav = () => {
         const tab = all.find(i => i.to === to);
         return (
           <NavLink key={to} to={to} end={to === homePath(user.role)} className={isHere(loc.pathname, to) ? 'active' : ''}>
-            <tab.icon size={21}/>{tab.label}
+            <i><tab.icon size={22}/></i>{SHORT[tab.label] || tab.label}
           </NavLink>
         );
       })}

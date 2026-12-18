@@ -165,7 +165,7 @@ const DeliverableDetail = ({ deliverable, onClose, currentUser, onUpdate }) => {
               <div className="remark-header">
                 <Avatar initials={r.avatar_initials || r.user_name?.[0] || '?'} size="sm" />
                 <strong style={{ color: 'var(--text2)' }}>{r.user_name}</strong>
-                <span style={{ textTransform: 'capitalize', background: 'var(--surface3)', padding: '1px 6px', borderRadius: 99, fontSize: '0.75rem' }}>{r.user_role}</span>
+                <span style={{ textTransform: 'capitalize', background: 'var(--surface3)', padding: '1px 6px', borderRadius: 99, fontSize: '0.8125rem' }}>{r.user_role}</span>
                 <span style={{ marginLeft: 'auto' }}>{timeAgo(r.created_at)}</span>
               </div>
               {r.content}
@@ -261,22 +261,24 @@ export const DeliverablesPage = ({ readOnly = false }) => {
         </div>
         {!readOnly && (
           <button className="btn btn-primary" onClick={() => setModal('add')}>
-            <Plus size={15}/> Upload Deliverable
+            <Plus size={15}/> Upload
           </button>
         )}
       </div>
 
       {/* Filters */}
-      <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '1.25rem', flexWrap: 'wrap', alignItems: 'center' }}>
+      <div className="filters">
         <div className="search-bar">
           <Search size={14}/>
           <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search deliverables…" />
         </div>
+        <div className="chips">
         {['all','draft','revision','final'].map(s => (
           <button key={s} className={`btn btn-sm ${statusFilter === s ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setStatusFilter(s)}>
             {s.charAt(0).toUpperCase() + s.slice(1)}
           </button>
         ))}
+        </div>
       </div>
 
       {loading ? (
@@ -287,7 +289,7 @@ export const DeliverablesPage = ({ readOnly = false }) => {
             icon={<div className="empty-state-icon"><Film size={24}/></div>}
             title="No deliverables yet"
             description={readOnly ? 'Your deliverables will appear here once uploaded.' : 'Upload a deliverable for a client to review.'}
-            action={!readOnly && <button className="btn btn-primary" onClick={() => setModal('add')}><Plus size={14}/> Upload Deliverable</button>}
+            action={!readOnly && <button className="btn btn-primary" onClick={() => setModal('add')}><Plus size={14}/> Upload</button>}
           />
         </div>
       ) : (

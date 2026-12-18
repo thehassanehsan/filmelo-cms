@@ -13,6 +13,7 @@ import { CommandBar } from './CommandBar';
 import { CreateTask } from './CreateTask';
 import { FocusMode } from './FocusMode';
 import { Intro } from './Intro';
+import { labelTables, tellFrame } from '../lib/phone';
 import { canMorph, travel } from '../lib/transitions';
 import { ScenePicker } from './ScenePicker';
 
@@ -103,6 +104,8 @@ export const AppLayout = ({ children }) => {
   const navigate = useNavigate();
   const [notifOpen, setNotifOpen] = useState(false);
   const [unread, setUnread] = useState(0);
+  const [scrolled, setScrolled] = useState(false);
+  const area = useRef();
   const closeNotif = useCallback(() => setNotifOpen(false), []);
   const base = homePath(user.role);
   const onScene = SCENE_PAGES.test(loc.pathname);
@@ -113,7 +116,13 @@ export const AppLayout = ({ children }) => {
   const loadUnread = () => {
     api.get('/notifications').then(d => setUnread(d.filter(n => !n.is_read).length)).catch(() => {});
   };
-  useEffect(() => { loadUnread(); window.scrollTo(0, 0); }, [loc.pathname]);
+  useEffect(() => { loadUnread(); window.scrollTo(0, 0); tellFrame(); }, [loc.pathname]);
+  useEffect(() => labelTables(area.current), []);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 48);
+    onScroll(); window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
   useEffect(() => { document.title = `${title} · Filmelo`; }, [title]);
 
   // Every inside link travels with a transition from the studio guide
@@ -145,10 +154,10 @@ export const AppLayout = ({ children }) => {
   }, [base, loc.pathname, navigate, setPanel, user.role]);
 
   return (
-    <div className={`app-layout ${onScene ? 'on-scene' : ''} ${onMap ? 'on-map' : ''}`}>
+    <div className={`app-layout ${onScene ? 'on-scene' : ''} ${onMap ? 'on-map' : ''} ${scrolled ? 'scrolled' : ''}`}>
       {onScene && <div className="scene" aria-hidden="true"/>}
       <Sidebar/>
-      <div className="main-area">
+      <div className="main-area" ref={area}>
         <header className="topbar">
           <Link to={base} className="topbar-logo" aria-label="Go to your home page"><div className="fm-logo-mark"/></Link>
           <div className="topbar-title">{title}</div>

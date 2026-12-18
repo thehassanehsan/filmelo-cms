@@ -70,7 +70,7 @@ export const MorePage = () => {
 
       {sections.map(sec => (
         <div key={sec.label} style={{ marginBottom:'1.1rem' }}>
-          <div style={{ fontSize:'0.75rem', fontWeight:700, color:'var(--text3)', marginBottom:'0.5rem', paddingLeft:'0.1rem' }}>
+          <div style={{ fontSize:'0.8125rem', fontWeight:700, color:'var(--text3)', marginBottom:'0.5rem', paddingLeft:'0.1rem' }}>
             {sec.label}
           </div>
           <div className="card" style={{ padding:0, overflow:'hidden' }}>

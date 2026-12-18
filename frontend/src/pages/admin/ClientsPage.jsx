@@ -168,13 +168,15 @@ export const ClientsPage = () => {
         <button className="btn btn-primary" onClick={() => setModal('add')}><Plus size={15}/> Add Client</button>
       </div>
 
-      <div style={{ display:'flex', gap:'0.75rem', marginBottom:'1.25rem', flexWrap:'wrap' }}>
+      <div className="filters">
         <div className="search-bar"><Search size={14}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search clients…" /></div>
+        <div className="chips">
         {['all','active','inactive','prospect'].map(s => (
           <button key={s} className={`btn btn-sm ${filter===s?'btn-primary':'btn-secondary'}`} onClick={() => setFilter(s)}>
             {s.charAt(0).toUpperCase()+s.slice(1)}
           </button>
         ))}
+        </div>
       </div>
 
       {loading ? <div style={{ display:'flex', justifyContent:'center', padding:'3rem' }}><Spinner /></div> :
@@ -211,11 +213,11 @@ export const ClientsPage = () => {
                 </div>
                 <div style={{ display:'flex', gap:'0.4rem', flexWrap:'wrap', marginBottom:'0.6rem' }}>
                   <Badge status={c.status}/><PrivateTag on={c.is_hidden}/>
-                  {c.industry && <span style={{ fontSize:'0.75rem', color:'var(--text3)', background:'var(--surface2)', padding:'2px 7px', borderRadius:99, border:'1px solid var(--border)' }}>{c.industry}</span>}
+                  {c.industry && <span style={{ fontSize:'0.8125rem', color:'var(--text3)', background:'var(--surface2)', padding:'2px 7px', borderRadius:99, border:'1px solid var(--border)' }}>{c.industry}</span>}
                 </div>
                 {c.email && <div style={{ fontSize:'0.8125rem', color:'var(--text3)', marginBottom:'0.2rem' }}>✉ {c.email}</div>}
                 {c.location && <div style={{ fontSize:'0.8125rem', color:'var(--text3)' }}>📍 {c.location}</div>}
-                {c.portal_email && <div style={{ fontSize:'0.75rem', color:'var(--ok)', marginTop:'0.4rem' }}>● Portal active</div>}
+                {c.portal_email && <div style={{ fontSize:'0.8125rem', color:'var(--ok)', marginTop:'0.4rem' }}>● Portal active</div>}
               </div>
             </div>
           ))}

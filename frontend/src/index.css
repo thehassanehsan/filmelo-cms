@@ -327,6 +327,7 @@ tbody tr:hover { background: var(--surface2); }
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
 .form-error { color: var(--pink); font-size: .875rem; font-weight: 550; margin-top: .3rem; }
 .form-hint  { color: var(--text3); font-size: .8125rem; margin-top: .35rem; }
+.filters { display: flex; flex-wrap: wrap; gap: .75rem; margin-bottom: 1.25rem; } .chips { display: contents; }
 .search-bar { position: relative; display: flex; align-items: center; flex: 0 1 300px; }
 .search-bar svg { position: absolute; left: 1rem; color: var(--text3); pointer-events: none; z-index: 1; }
 .search-bar input { padding-left: 2.6rem; border-radius: 99px; min-height: 44px; border-color: var(--border); background: var(--surface); }
@@ -525,7 +526,6 @@ tbody tr:hover { background: var(--surface2); }
   .card { padding: 1.2rem; }
   .btn.btn-sm, .btn.btn-icon { min-height: var(--tap); } .btn-icon { width: var(--tap); height: var(--tap); }
   .search-bar { flex: 1 1 100%; }
-  table { min-width: 560px; }
 
   .modal-overlay { place-items: end center; padding: 0; }
   .modal { max-width: 100%; max-height: 92dvh; border-radius: var(--radius-xl) var(--radius-xl) 0 0; padding-bottom: env(safe-area-inset-bottom); animation-name: sheetUp; }
