@@ -8,8 +8,10 @@ const { getSetting, setSetting, dropSetting } = require('../lib/settings');
 const { matchClient, daysFrom, addMissing } = require('../lib/brands');
 const { sha } = require('../lib/super');
 
-const text = (v, n) => typeof v === 'string' || typeof v === 'number' ? String(v).slice(0, n) : '';
-const web = (v) => /^https?:\/\//i.test(v || '') ? String(v).slice(0, 900) : '';
+// Cutting a caption can split an emoji in two, and the database refuses half an emoji (or a zero byte), so those are dropped
+const whole = (s) => s.replace(/\u0000/g, '').replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '');
+const text = (v, n) => typeof v === 'string' || typeof v === 'number' ? whole(String(v).slice(0, n)) : '';
+const web = (v) => /^https?:\/\//i.test(v || '') ? whole(String(v).slice(0, 900)) : '';
 const num = (v) => Number.isFinite(Number(v)) && v !== null && v !== '' ? Number(v) : null;
 const list = (v, n) => Array.isArray(v) ? v.slice(0, n) : [];
 const day = (v) => v && !Number.isNaN(Date.parse(v)) ? new Date(v).toISOString() : null;
