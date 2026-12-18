@@ -1,51 +1,89 @@
+import { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { AppLayout } from './components/AppLayout';
 import { WorkspaceProvider } from './context/WorkspaceContext';
 import { TodayPage } from './pages/TodayPage';
-import { PlannerPage } from './pages/PlannerPage';
-import { TeamMapPage } from './pages/admin/TeamMapPage';
-import { BrandMapPage } from './pages/admin/BrandMapPage';
-import { PrivatePage } from './pages/admin/PrivatePage';
-import { BrandsPage } from './pages/BrandsPage';
-import { BrandPage } from './pages/BrandPage';
-import { PostingPage } from './pages/PostingPage';
-import { OrionPage } from './pages/admin/OrionPage';
-import { SetupPage } from './pages/SetupPage';
-import { GetAppPage } from './pages/GetAppPage';
 import { ToastContainer } from './components/ui';
 
 import { LoginPage, RegisterPage, ForgotPasswordPage, ResetPasswordPage } from './pages/AuthPages';
-import { AdminDashboard } from './pages/admin/AdminDashboard';
-import { ClientsPage } from './pages/admin/ClientsPage';
-import { ProjectsPage } from './pages/admin/ProjectsPage';
-import { TasksPage } from './pages/admin/TasksPage';
-import { ReportsPage } from './pages/admin/ReportsPage';
-import { InvoicesPage } from './pages/admin/InvoicesPage';
-import { TeamPage } from './pages/admin/TeamPage';
-import { ActivityPage, SettingsPage } from './pages/admin/ActivityAndSettings';
-import { ProfessionalEarningsDashboard } from './pages/admin/ProfessionalEarningsDashboard';
-import { MorePage } from './pages/admin/MorePage';
-import { ExportPage } from './pages/admin/ExportPage';
 
-import {
-  ProfessionalTasksPage, ProfessionalProjectsPage,
-  ProfessionalReportsPage, ProfessionalSettingsPage
-} from './pages/professional/ProfessionalPages';
-
-import {
-  ClientDashboard, ClientProjectsPage, ClientReportsPage,
-  ClientInvoicesPage, ClientSettingsPage, ClientDeliverablesPage
-} from './pages/client/ClientPages';
-
-import { MessagesPage }     from './pages/MessagesPage';
-import { TeamChatPage }     from './pages/TeamChatPage';
-import { DrivePage }        from './pages/DrivePage';
-import { DailyReportsPage } from './pages/DailyReportsPage';
-import { DeliverablesPage } from './pages/DeliverablesPage';
-import { SalesPipelinePage } from './pages/SalesPipelinePage';
-import { AccountingPage }   from './pages/AccountingPage';
-import { EarningsPage }     from './pages/EarningsPage';
+// Each page is its own small file, so the app opens fast
+const page = (load, name) => lazy(() => load().then(m => ({ default: m[name] })));
+const loadPlannerPage = () => import('./pages/PlannerPage');
+const PlannerPage = page(loadPlannerPage, 'PlannerPage');
+const loadTeamMapPage = () => import('./pages/admin/TeamMapPage');
+const TeamMapPage = page(loadTeamMapPage, 'TeamMapPage');
+const loadBrandMapPage = () => import('./pages/admin/BrandMapPage');
+const BrandMapPage = page(loadBrandMapPage, 'BrandMapPage');
+const loadPrivatePage = () => import('./pages/admin/PrivatePage');
+const PrivatePage = page(loadPrivatePage, 'PrivatePage');
+const loadBrandsPage = () => import('./pages/BrandsPage');
+const BrandsPage = page(loadBrandsPage, 'BrandsPage');
+const loadBrandPage = () => import('./pages/BrandPage');
+const BrandPage = page(loadBrandPage, 'BrandPage');
+const loadPostingPage = () => import('./pages/PostingPage');
+const PostingPage = page(loadPostingPage, 'PostingPage');
+const loadOrionPage = () => import('./pages/admin/OrionPage');
+const OrionPage = page(loadOrionPage, 'OrionPage');
+const loadSetupPage = () => import('./pages/SetupPage');
+const SetupPage = page(loadSetupPage, 'SetupPage');
+const loadGetAppPage = () => import('./pages/GetAppPage');
+const GetAppPage = page(loadGetAppPage, 'GetAppPage');
+const loadAdminDashboard = () => import('./pages/admin/AdminDashboard');
+const AdminDashboard = page(loadAdminDashboard, 'AdminDashboard');
+const loadClientsPage = () => import('./pages/admin/ClientsPage');
+const ClientsPage = page(loadClientsPage, 'ClientsPage');
+const loadProjectsPage = () => import('./pages/admin/ProjectsPage');
+const ProjectsPage = page(loadProjectsPage, 'ProjectsPage');
+const loadTasksPage = () => import('./pages/admin/TasksPage');
+const TasksPage = page(loadTasksPage, 'TasksPage');
+const loadReportsPage = () => import('./pages/admin/ReportsPage');
+const ReportsPage = page(loadReportsPage, 'ReportsPage');
+const loadInvoicesPage = () => import('./pages/admin/InvoicesPage');
+const InvoicesPage = page(loadInvoicesPage, 'InvoicesPage');
+const loadTeamPage = () => import('./pages/admin/TeamPage');
+const TeamPage = page(loadTeamPage, 'TeamPage');
+const loadActivityAndSettings = () => import('./pages/admin/ActivityAndSettings');
+const ActivityPage = page(loadActivityAndSettings, 'ActivityPage');
+const SettingsPage = page(loadActivityAndSettings, 'SettingsPage');
+const loadProfessionalEarningsDashboard = () => import('./pages/admin/ProfessionalEarningsDashboard');
+const ProfessionalEarningsDashboard = page(loadProfessionalEarningsDashboard, 'ProfessionalEarningsDashboard');
+const loadMorePage = () => import('./pages/admin/MorePage');
+const MorePage = page(loadMorePage, 'MorePage');
+const loadExportPage = () => import('./pages/admin/ExportPage');
+const ExportPage = page(loadExportPage, 'ExportPage');
+const loadProfessionalPages = () => import('./pages/professional/ProfessionalPages');
+const ProfessionalTasksPage = page(loadProfessionalPages, 'ProfessionalTasksPage');
+const ProfessionalProjectsPage = page(loadProfessionalPages, 'ProfessionalProjectsPage');
+const ProfessionalReportsPage = page(loadProfessionalPages, 'ProfessionalReportsPage');
+const ProfessionalSettingsPage = page(loadProfessionalPages, 'ProfessionalSettingsPage');
+const loadClientPages = () => import('./pages/client/ClientPages');
+const ClientDashboard = page(loadClientPages, 'ClientDashboard');
+const ClientProjectsPage = page(loadClientPages, 'ClientProjectsPage');
+const ClientReportsPage = page(loadClientPages, 'ClientReportsPage');
+const ClientInvoicesPage = page(loadClientPages, 'ClientInvoicesPage');
+const ClientSettingsPage = page(loadClientPages, 'ClientSettingsPage');
+const ClientDeliverablesPage = page(loadClientPages, 'ClientDeliverablesPage');
+const loadMessagesPage = () => import('./pages/MessagesPage');
+const MessagesPage = page(loadMessagesPage, 'MessagesPage');
+const loadTeamChatPage = () => import('./pages/TeamChatPage');
+const TeamChatPage = page(loadTeamChatPage, 'TeamChatPage');
+const loadDrivePage = () => import('./pages/DrivePage');
+const DrivePage = page(loadDrivePage, 'DrivePage');
+const loadDailyReportsPage = () => import('./pages/DailyReportsPage');
+const DailyReportsPage = page(loadDailyReportsPage, 'DailyReportsPage');
+const loadDeliverablesPage = () => import('./pages/DeliverablesPage');
+const DeliverablesPage = page(loadDeliverablesPage, 'DeliverablesPage');
+const loadSalesPipelinePage = () => import('./pages/SalesPipelinePage');
+const SalesPipelinePage = page(loadSalesPipelinePage, 'SalesPipelinePage');
+const loadAccountingPage = () => import('./pages/AccountingPage');
+const AccountingPage = page(loadAccountingPage, 'AccountingPage');
+const loadEarningsPage = () => import('./pages/EarningsPage');
+const EarningsPage = page(loadEarningsPage, 'EarningsPage');
+// Once the first page is up, fetch the rest quietly so every tap is instant
+const ahead = () => [loadPlannerPage, loadTeamMapPage, loadBrandMapPage, loadPrivatePage, loadBrandsPage, loadBrandPage, loadPostingPage, loadOrionPage, loadSetupPage, loadGetAppPage, loadAdminDashboard, loadClientsPage, loadProjectsPage, loadTasksPage, loadReportsPage, loadInvoicesPage, loadTeamPage, loadActivityAndSettings, loadProfessionalEarningsDashboard, loadMorePage, loadExportPage, loadProfessionalPages, loadClientPages, loadMessagesPage, loadTeamChatPage, loadDrivePage, loadDailyReportsPage, loadDeliverablesPage, loadSalesPipelinePage, loadAccountingPage, loadEarningsPage].reduce((p, load) => p.then(load).catch(() => {}), Promise.resolve());
+if (typeof window !== 'undefined') window.addEventListener('load', () => setTimeout(ahead, 1200));
 
 const PR = ({ children, roles }) => {
   const { user, loading } = useAuth();
@@ -74,6 +112,7 @@ export default function App() {
     <AuthProvider>
       <WorkspaceProvider>
       <BrowserRouter>
+        <Suspense fallback={null}>
         <Routes>
           <Route path="/" element={<Root/>}/>
           <Route path="/login"           element={<LoginPage/>}/>
@@ -143,6 +182,7 @@ export default function App() {
 
           <Route path="*" element={<Navigate to="/" replace/>}/>
         </Routes>
+        </Suspense>
         <ToastContainer/>
       </BrowserRouter>
       </WorkspaceProvider>

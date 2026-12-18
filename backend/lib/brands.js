@@ -4,10 +4,9 @@ const { fail } = require('./http');
 const { visible, privateFlag } = require('./access');
 
 // Every client is a brand
-const addMissing = () => pool.query(`INSERT INTO brands (name,client_id) SELECT c.company_name, c.id FROM clients c WHERE NOT EXISTS (SELECT 1 FROM brands b WHERE b.client_id=c.id) ON CONFLICT DO NOTHING`);
+const addMissing = () => pool.query(require('./brandsql'));
 
 const rows = async (user, where = 'TRUE', params = []) => {
-  await addMissing();
   return (await pool.query(`SELECT b.id,b.client_id,b.orion_key,b.posting_days,b.orion,b.orion_at,b.is_active,b.is_hidden,b.created_at::date AS since,
       COALESCE(c.company_name,b.name) AS name, c.industry, c.color, c.status AS client_status${privateFlag(user, 'b', 'c')}
     FROM brands b LEFT JOIN clients c ON c.id=b.client_id

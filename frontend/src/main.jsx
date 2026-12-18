@@ -16,6 +16,12 @@ else createRoot(root).render(
   </StrictMode>,
 )
 
+// A new version went out while this tab was open, so a page file is gone: load the new version, once
+window.addEventListener('vite:preloadError', (e) => {
+  let at = 0; try { at = Number(sessionStorage.getItem('fm_reload')) || 0; sessionStorage.setItem('fm_reload', Date.now()); } catch { return; }
+  if (Date.now() - at > 20000) { e.preventDefault(); location.reload(); }
+});
+
 // Installable app: offline page, and keep the install prompt for the Get the app page
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); window.__installPrompt = e; });
 if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});

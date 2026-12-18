@@ -1,0 +1,359 @@
+{
+ "Activity": [
+  "Pulse",
+  "duotone"
+ ],
+ "AlertCircle": [
+  "WarningCircle",
+  "duotone"
+ ],
+ "ArrowLeft": [
+  "ArrowLeft",
+  "bold"
+ ],
+ "ArrowRight": [
+  "ArrowRight",
+  "bold"
+ ],
+ "BarChart2": [
+  "ChartBar",
+  "duotone"
+ ],
+ "Bell": [
+  "Bell",
+  "duotone"
+ ],
+ "Briefcase": [
+  "Briefcase",
+  "duotone"
+ ],
+ "Broadcast": [
+  "Broadcast",
+  "duotone"
+ ],
+ "Building2": [
+  "Storefront",
+  "duotone"
+ ],
+ "Calendar": [
+  "Calendar",
+  "duotone"
+ ],
+ "CalendarCheck": [
+  "CalendarCheck",
+  "duotone"
+ ],
+ "CalendarDays": [
+  "CalendarDots",
+  "duotone"
+ ],
+ "CalendarRange": [
+  "CalendarDots",
+  "duotone"
+ ],
+ "Check": [
+  "Check",
+  "bold"
+ ],
+ "CheckCheck": [
+  "Checks",
+  "bold"
+ ],
+ "CheckCircle": [
+  "CheckCircle",
+  "duotone"
+ ],
+ "CheckSquare": [
+  "Kanban",
+  "duotone"
+ ],
+ "ChevronDown": [
+  "CaretDown",
+  "bold"
+ ],
+ "ChevronLeft": [
+  "CaretLeft",
+  "bold"
+ ],
+ "ChevronRight": [
+  "CaretRight",
+  "bold"
+ ],
+ "ClipboardList": [
+  "ClipboardText",
+  "duotone"
+ ],
+ "Clock": [
+  "Clock",
+  "duotone"
+ ],
+ "CornerUpRight": [
+  "ArrowBendUpRight",
+  "duotone"
+ ],
+ "DollarSign": [
+  "CurrencyDollar",
+  "duotone"
+ ],
+ "Dots": [
+  "DotsThreeOutline",
+  "duotone"
+ ],
+ "Download": [
+  "DownloadSimple",
+  "duotone"
+ ],
+ "Edit2": [
+  "PencilSimple",
+  "duotone"
+ ],
+ "ExternalLink": [
+  "ArrowSquareOut",
+  "bold"
+ ],
+ "Eye": [
+  "Eye",
+  "duotone"
+ ],
+ "EyeOff": [
+  "EyeSlash",
+  "duotone"
+ ],
+ "Eyes": [
+  "EyeSlash",
+  "duotone"
+ ],
+ "FileText": [
+  "FileText",
+  "duotone"
+ ],
+ "Film": [
+  "FilmSlate",
+  "duotone"
+ ],
+ "Fire": [
+  "Fire",
+  "duotone"
+ ],
+ "FolderOpen": [
+  "FolderOpen",
+  "duotone"
+ ],
+ "GripVertical": [
+  "DotsSixVertical",
+  "duotone"
+ ],
+ "HardDrive": [
+  "HardDrives",
+  "duotone"
+ ],
+ "Image": [
+  "ImageSquare",
+  "duotone"
+ ],
+ "Inbox": [
+  "Tray",
+  "duotone"
+ ],
+ "Info": [
+  "Info",
+  "duotone"
+ ],
+ "Instagram": [
+  "InstagramLogo",
+  "duotone"
+ ],
+ "LayoutDashboard": [
+  "SquaresFour",
+  "duotone"
+ ],
+ "LayoutGrid": [
+  "DotsNine",
+  "duotone"
+ ],
+ "Link2": [
+  "LinkSimple",
+  "duotone"
+ ],
+ "Loader": [
+  "CircleNotch",
+  "bold"
+ ],
+ "Lock": [
+  "Lock",
+  "duotone"
+ ],
+ "LogOut": [
+  "SignOut",
+  "duotone"
+ ],
+ "Mail": [
+  "EnvelopeSimple",
+  "duotone"
+ ],
+ "Maximize": [
+  "CornersOut",
+  "bold"
+ ],
+ "Menu": [
+  "List",
+  "bold"
+ ],
+ "MessageSquare": [
+  "ChatCircleDots",
+  "duotone"
+ ],
+ "Minimize2": [
+  "ArrowsInSimple",
+  "duotone"
+ ],
+ "Minus": [
+  "Minus",
+  "bold"
+ ],
+ "Monitor": [
+  "Monitor",
+  "duotone"
+ ],
+ "Moon": [
+  "Moon",
+  "duotone"
+ ],
+ "Network": [
+  "TreeStructure",
+  "duotone"
+ ],
+ "Orbit": [
+  "Planet",
+  "duotone"
+ ],
+ "Palette": [
+  "Palette",
+  "duotone"
+ ],
+ "Pause": [
+  "Pause",
+  "duotone"
+ ],
+ "Pencil": [
+  "PencilSimple",
+  "duotone"
+ ],
+ "Play": [
+  "Play",
+  "duotone",
+  true
+ ],
+ "Plugs": [
+  "PlugsConnected",
+  "duotone"
+ ],
+ "Plus": [
+  "Plus",
+  "bold"
+ ],
+ "Receipt": [
+  "Receipt",
+  "duotone"
+ ],
+ "Rocket": [
+  "RocketLaunch",
+  "duotone"
+ ],
+ "Save": [
+  "FloppyDisk",
+  "duotone"
+ ],
+ "Search": [
+  "MagnifyingGlass",
+  "bold"
+ ],
+ "Send": [
+  "PaperPlaneTilt",
+  "duotone"
+ ],
+ "Settings": [
+  "GearSix",
+  "duotone"
+ ],
+ "Skip": [
+  "ArrowUUpLeft",
+  "duotone"
+ ],
+ "Sliders": [
+  "SlidersHorizontal",
+  "duotone"
+ ],
+ "Smartphone": [
+  "DeviceMobile",
+  "duotone"
+ ],
+ "Sparkle": [
+  "Sparkle",
+  "duotone"
+ ],
+ "Square": [
+  "Square",
+  "duotone"
+ ],
+ "Sun": [
+  "SunHorizon",
+  "duotone"
+ ],
+ "Tag": [
+  "Tag",
+  "duotone"
+ ],
+ "Timer": [
+  "Timer",
+  "duotone"
+ ],
+ "Trash2": [
+  "TrashSimple",
+  "duotone"
+ ],
+ "Trello": [
+  "Kanban",
+  "duotone"
+ ],
+ "TrendingDown": [
+  "TrendDown",
+  "duotone"
+ ],
+ "TrendingUp": [
+  "TrendUp",
+  "duotone"
+ ],
+ "User": [
+  "User",
+  "duotone"
+ ],
+ "UserCheck": [
+  "UserCheck",
+  "duotone"
+ ],
+ "UserX": [
+  "UserMinus",
+  "duotone"
+ ],
+ "Users": [
+  "UsersThree",
+  "duotone"
+ ],
+ "Users2": [
+  "ChatsCircle",
+  "duotone"
+ ],
+ "Wallet": [
+  "Wallet",
+  "duotone"
+ ],
+ "Waves": [
+  "Waves",
+  "duotone"
+ ],
+ "X": [
+  "X",
+  "bold"
+ ]
+}

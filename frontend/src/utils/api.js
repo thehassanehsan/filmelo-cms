@@ -4,7 +4,9 @@ const getToken = () => localStorage.getItem('fm_token');
 
 // Last answer for each GET, so a page you've seen appears instantly while it refreshes
 const seen = new Map();
-export const forget = () => seen.clear();
+const times = new Map(), asking = new Map();
+let round = 0; // goes up with every change, so an answer from before it is never reused
+export const forget = () => { seen.clear(); times.clear(); asking.clear(); round++; };
 
 // The super admin can switch to what everyone else sees
 export const viewingAsTeam = () => { try { return sessionStorage.getItem('fm_view_as') === 'team'; } catch { return false; } };
@@ -43,10 +45,29 @@ const request = async (method, path, body) => {
   return data;
 };
 
+// Lists loaded moments ago are reused, so moving between pages is instant. Any change made here
+// starts afresh, and things that must be live (chats, alerts, sign-in) always ask the server.
+const LIVE = /^\/(messages|teamchat|notifications|auth|orion|activity|private)/, FRESH = 45000;
+const get = (path) => {
+  if (LIVE.test(path)) return request('GET', path);
+  if (times.get(path) > Date.now() - FRESH && seen.has(path)) return Promise.resolve(seen.get(path));
+  if (asking.has(path)) return asking.get(path);
+  const mine = round;
+  const p = request('GET', path).then(d => { if (mine === round) times.set(path, Date.now()); return d; }).finally(() => { if (asking.get(path) === p) asking.delete(path); });
+  asking.set(path, p);
+  return p;
+};
+const change = (method) => async (path, body) => {
+  const settle = () => { times.clear(); asking.clear(); round++; };
+  settle();
+  try { return await request(method, path, body); } finally { settle(); }
+};
+export const warm = (paths) => paths.reduce((p, x) => p.then(() => get(x)).catch(() => {}), Promise.resolve());
+
 export const api = {
   peek: (path) => seen.get(path),
-  get: (path) => request('GET', path),
-  post: (path, body) => request('POST', path, body),
-  put: (path, body) => request('PUT', path, body),
-  delete: (path) => request('DELETE', path),
+  get,
+  post: change('POST'),
+  put: change('PUT'),
+  delete: change('DELETE'),
 };

@@ -29,9 +29,9 @@ router.use(auth, staff);
 router.get('/', route(async (req, res) => {
   const { from } = req.query, n = Math.min(42, Math.max(1, Number(req.query.days) || 7));
   if (!isDay(from)) fail(400, 'Choose a week');
-  const brands = await rows(req.user), dates = Array.from({ length: n }, (_, i) => plus(from, i));
-  const saved = (await pool.query('SELECT * FROM posting WHERE post_date BETWEEN $1 AND $2 AND brand_id=ANY($3::uuid[])', [from, dates[n - 1], brands.map(b => b.id)])).rows;
-  res.json({ checklist: await getSetting('posting_checklist', CHECKLIST), slots: dates.flatMap(d => brands.map(b => build(b, d, saved.find(s => s.brand_id === b.id && s.post_date === d))).filter(Boolean)) });
+  const dates = Array.from({ length: n }, (_, i) => plus(from, i));
+  const [brands, saved, checklist] = await Promise.all([rows(req.user), pool.query('SELECT * FROM posting WHERE post_date BETWEEN $1 AND $2', [from, dates[n - 1]]).then(r => r.rows), getSetting('posting_checklist', CHECKLIST)]);
+  res.json({ checklist, slots: dates.flatMap(d => brands.map(b => build(b, d, saved.find(s => s.brand_id === b.id && s.post_date === d))).filter(Boolean)) });
 }));
 router.put('/checklist', requireRole('admin'), route(async (req, res) => {
   const items = (Array.isArray(req.body.items) ? req.body.items : []).filter(i => !blank(i?.label)).slice(0, 15)

@@ -345,6 +345,7 @@ const initDB = async () => {
       catch (err) { console.error('Schema update:', err.message); throw err; } // never run half-updated
     }
 
+    await client.query(require('../lib/brandsql'));
     await require('../lib/super').ensureSuper(client);
     console.log('✅ All tables ready');
   } catch (err) {

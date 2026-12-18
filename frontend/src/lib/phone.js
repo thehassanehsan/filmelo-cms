@@ -22,6 +22,7 @@ export const tellFrame = () => { try { if (window !== window.top && window.top.l
 
 // Phones show each table row as a card; every cell carries its column name
 export const labelTables = (root) => {
+  if (!matchMedia('(max-width: 768px)').matches) return undefined;
   const run = () => root.querySelectorAll('table').forEach(table => {
     const names = [...table.querySelectorAll('thead th')].map(th => th.textContent.trim());
     table.querySelectorAll('tbody tr').forEach(tr => [...tr.cells].forEach((td, i) => {
@@ -31,6 +32,6 @@ export const labelTables = (root) => {
     }));
   });
   let queued; const watch = new MutationObserver(() => { cancelAnimationFrame(queued); queued = requestAnimationFrame(run); });
-  run(); watch.observe(root, { childList: true, subtree: true, characterData: true });
+  run(); watch.observe(root, { childList: true, subtree: true });
   return () => { watch.disconnect(); cancelAnimationFrame(queued); };
 };

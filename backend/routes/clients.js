@@ -29,6 +29,7 @@ router.post('/', route(async (req, res) => {
   const hidden = req.user.sees_private && req.body.is_hidden === true;
   cols.push('created_by', 'is_hidden'); values.push(req.user.id, hidden);
   const r = await pool.query(`INSERT INTO clients (${cols}) VALUES (${values.map((_, i) => `$${i + 1}`)}) RETURNING id,company_name`, values);
+  await pool.query(require('../lib/brandsql'));
   await log(req.user, 'create_client', 'client', r.rows[0].id, { company_name: r.rows[0].company_name }, hidden);
   res.status(201).json(await one(req.user, r.rows[0].id));
 }));

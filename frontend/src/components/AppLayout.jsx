@@ -1,18 +1,20 @@
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { Suspense, useState, useRef, useEffect, useCallback } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { Bell, Eye, Image, Menu, Plus, Search, Timer, Trash2, X } from '../lib/icons';
 import { motion } from 'motion/react';
 import { PlaceTabs, Sidebar, homePath, isHere, navSections, placeOf, places } from './Sidebar';
 import { MobileNav, MenuSheet } from './MobileNav';
 import { ThemeSwitch } from './ThemeSwitch';
-import { timeAgo } from './ui';
-import { api, viewAsTeam, viewingAsTeam } from '../utils/api';
+import { Spinner, timeAgo } from './ui';
+import { api, warm, viewAsTeam, viewingAsTeam } from '../utils/api';
 import { useAuth } from '../context/AuthContext';
 import { clock, useWorkspace } from '../context/WorkspaceContext';
 import { CommandBar } from './CommandBar';
 import { CreateTask } from './CreateTask';
 import { FocusMode } from './FocusMode';
 import { Intro } from './Intro';
+import { mondayOf } from '../lib/posting';
+import { today } from '../lib/tasks';
 import { labelTables, tellFrame } from '../lib/phone';
 import { canMorph, travel } from '../lib/transitions';
 import { ScenePicker } from './ScenePicker';
@@ -120,6 +122,12 @@ export const AppLayout = ({ children }) => {
   };
   useEffect(() => { loadUnread(); window.scrollTo(0, 0); tellFrame(); }, [loc.pathname]);
   useEffect(() => labelTables(area.current), []);
+  // Load the everyday pages ahead of time, once the first one has settled
+  useEffect(() => {
+    if (user.role === 'client') return undefined;
+    const id = setTimeout(() => warm(['/tasks', '/brands', `/posting?from=${mondayOf(today())}&days=7`, '/projects', ...(user.role === 'admin' ? ['/clients'] : [])]), 1500);
+    return () => clearTimeout(id);
+  }, [user.role]);
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 48);
     onScroll(); window.addEventListener('scroll', onScroll, { passive: true });
@@ -157,7 +165,7 @@ export const AppLayout = ({ children }) => {
 
   return (
     <div className={`app-layout ${onScene ? 'on-scene' : ''} ${onMap ? 'on-map' : ''} ${scrolled ? 'scrolled' : ''} ${!onScene && !alone ? 'has-place' : ''}`}>
-      <div className={`scene ${onScene ? '' : 'soft'}`} aria-hidden="true"><i/><i/><i/></div>
+      <div className={`scene ${onScene ? '' : 'soft'}`} aria-hidden="true"/>
       <Sidebar/>
       <div className="main-area" ref={area}>
         <header className="topbar">
@@ -184,8 +192,8 @@ export const AppLayout = ({ children }) => {
         </header>
 
         {!onScene && !alone && <div className="place-head">{!onMap && <div className="place-title">{title}</div>}<PlaceTabs place={here}/></div>}
-        <motion.main key={loc.pathname} className="page" initial={canMorph ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .35, ease: [.16, 1, .3, 1] }}>
-          {children}
+        <motion.main key={loc.pathname} className="page" initial={false} animate={{ opacity: 1, y: 0 }} transition={{ duration: .35, ease: [.16, 1, .3, 1] }}>
+          <Suspense fallback={<div className="center-pad"><Spinner size="spinner-lg"/></div>}>{children}</Suspense>
         </motion.main>
         <MobileNav/>
       </div>
