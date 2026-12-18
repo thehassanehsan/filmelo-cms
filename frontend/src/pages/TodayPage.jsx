@@ -47,10 +47,10 @@ export const TodayPage = () => {
   const late = open.filter(t => dueDay(t) && dueDay(t) < now).length;
 
   const numbers = !stats ? [] : isAdmin ? [
-    ['Revenue', fmtCurrency(stats.revenue), '/admin/overview', true],
+    ['Paid so far', fmtCurrency(stats.revenue), '/admin/overview', true],
     ['Open tasks', stats.open_tasks, '/admin/tasks'],
     ['Active projects', stats.active_projects, '/admin/projects'],
-    ['Pending invoices', stats.pending_invoices, '/admin/invoices'],
+    ['Unpaid invoices', stats.pending_invoices, '/admin/invoices'],
   ] : [
     ['Earned', fmtCurrency(stats.earned), '/professional/earnings', true],
     ['Open tasks', list.filter(t => t.status !== 'done').length, '/professional/tasks'],

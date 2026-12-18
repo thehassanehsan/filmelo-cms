@@ -1,119 +1,36 @@
-const express = require('express');
-const router = express.Router();
+const router = require('express').Router();
 const { pool } = require('../db/schema');
 const { auth, requireRole } = require('../middleware/auth');
+const { fail, route } = require('../lib/http');
+const { visible } = require('../lib/access');
+const { EARNED } = require('./tasks');
 
-router.get('/monthly', auth, requireRole('admin'), async (req, res) => {
-  const { year, month } = req.query;
-  if (!year || !month) return res.status(400).json({ error: 'year and month required' });
-
-  const y = parseInt(year), m = parseInt(month);
-  const start = `${y}-${String(m).padStart(2,'0')}-01`;
-  const lastDay = new Date(y, m, 0).getDate();
-  const end = `${y}-${String(m).padStart(2,'0')}-${lastDay}`;
-
-  try {
-    const [clients, projects, tasks, deliverables, reports, invoices,
-           dailyReports, sales, accounting, team] = await Promise.all([
-
-      pool.query(`SELECT * FROM clients ORDER BY company_name`),
-
-      pool.query(`
-        SELECT p.*, c.company_name as client_name
-        FROM projects p LEFT JOIN clients c ON c.id=p.client_id
-        ORDER BY p.created_at DESC`),
-
-      pool.query(`
-        SELECT t.*,
-          p.title as project_title,
-          cl.company_name as client_name,
-          u.name as assignee_name,
-          CASE
-            WHEN t.status='done' AND COALESCE(t.monetary_value,0)>0 THEN
-              CASE
-                WHEN t.due_date IS NULL THEN t.monetary_value
-                WHEN (COALESCE(t.completed_at,NOW())::date - t.due_date::date) <= 0 THEN t.monetary_value
-                WHEN (COALESCE(t.completed_at,NOW())::date - t.due_date::date) = 1 THEN ROUND(t.monetary_value*0.5,2)
-                WHEN (COALESCE(t.completed_at,NOW())::date - t.due_date::date) = 2 THEN ROUND(t.monetary_value*0.25,2)
-                ELSE 0
-              END
-            ELSE 0
-          END as earned
-        FROM tasks t
-        LEFT JOIN projects p ON p.id=t.project_id
-        LEFT JOIN clients cl ON cl.id=p.client_id
-        LEFT JOIN users u ON u.id=t.assigned_to
-        WHERE (t.created_at::date BETWEEN $1 AND $2)
-           OR (t.completed_at::date BETWEEN $1 AND $2)
-           OR (t.status != 'done' AND t.created_at::date <= $2::date)
-        ORDER BY u.name NULLS LAST, t.created_at`, [start, end]),
-
-      pool.query(`
-        SELECT d.*, c.company_name as client_name FROM deliverables d
-        LEFT JOIN clients c ON c.id=d.client_id
-        WHERE d.created_at::date BETWEEN $1 AND $2 ORDER BY d.created_at`, [start, end]),
-
-      pool.query(`
-        SELECT r.*, c.company_name as client_name FROM reports r
-        LEFT JOIN clients c ON c.id=r.client_id
-        WHERE r.created_at::date BETWEEN $1 AND $2 ORDER BY r.created_at`, [start, end]),
-
-      pool.query(`
-        SELECT i.*, c.company_name as client_name FROM invoices i
-        LEFT JOIN clients c ON c.id=i.client_id
-        WHERE i.issued_date BETWEEN $1 AND $2 ORDER BY i.issued_date`, [start, end]),
-
-      pool.query(`
-        SELECT dr.*, u.name as author_name FROM daily_reports dr
-        LEFT JOIN users u ON u.id=dr.user_id
-        WHERE dr.report_date BETWEEN $1 AND $2
-        ORDER BY u.name NULLS LAST, dr.report_date DESC`, [start, end]),
-
-      pool.query(`
-        SELECT s.*, u.name as assigned_name FROM sales_pipeline s
-        LEFT JOIN users u ON u.id=s.assigned_to
-        ORDER BY s.created_at DESC`),
-
-      pool.query(`
-        SELECT * FROM accounting
-        WHERE entry_date BETWEEN $1 AND $2 ORDER BY entry_date`, [start, end]),
-
-      pool.query(`
-        SELECT id,name,email,role,is_active,created_at FROM users
-        WHERE role!='client' ORDER BY role,name`),
-    ]);
-
-    const accSummary = {
-      income:  accounting.rows.filter(a=>a.type==='income').reduce((s,a)=>s+Number(a.amount),0),
-      expense: accounting.rows.filter(a=>a.type==='expense').reduce((s,a)=>s+Number(a.amount),0),
-    };
-    accSummary.balance = accSummary.income - accSummary.expense;
-
-    const taskSummary = {
-      total: tasks.rows.length,
-      done:  tasks.rows.filter(t=>t.status==='done').length,
-      totalEarned: tasks.rows.reduce((s,t)=>s+Number(t.earned||0),0),
-    };
-
-    res.json({
-      period: { year: y, month: m, start, end },
-      clients: clients.rows,
-      projects: projects.rows,
-      tasks: tasks.rows,
-      taskSummary,
-      deliverables: deliverables.rows,
-      reports: reports.rows,
-      invoices: invoices.rows,
-      dailyReports: dailyReports.rows,
-      sales: sales.rows,
-      accounting: accounting.rows,
-      accSummary,
-      team: team.rows,
-    });
-  } catch (err) {
-    console.error('Export error:', err.message);
-    res.status(500).json({ error: err.message });
-  }
-});
-
+router.get('/monthly', auth, requireRole('admin'), route(async (req, res) => {
+  const y = Number(req.query.year), m = Number(req.query.month);
+  if (!Number.isInteger(y) || y < 2000 || y > 2100 || !Number.isInteger(m) || m < 1 || m > 12) fail(400, 'Choose a month and year');
+  // The file leaves the app, so private items are only included when the super admin asks
+  const viewer = { sees_private: req.user.sees_private && req.query.private === '1' }, v = (...a) => visible(viewer, ...a);
+  const pad = (n) => String(n).padStart(2, '0'), start = `${y}-${pad(m)}-01`, end = `${y}-${pad(m)}-${pad(new Date(y, m, 0).getDate())}`, span = [start, end];
+  const q = (sql, p = []) => pool.query(sql, p).then(r => r.rows);
+  const P = (t) => `LEFT JOIN projects p ON p.id=${t}.project_id LEFT JOIN clients c ON c.id=${t}.client_id`;
+  const [clients, projects, tasks, deliverables, reports, invoices, dailyReports, sales, accounting, team] = await Promise.all([
+    q(`SELECT c.* FROM clients c WHERE ${v('c')} ORDER BY c.company_name`),
+    q(`SELECT p.*, c.company_name AS client_name FROM projects p LEFT JOIN clients c ON c.id=p.client_id WHERE ${v('p', 'c')} ORDER BY p.created_at DESC`),
+    q(`SELECT t.*, p.title AS project_title, cl.company_name AS client_name, u.name AS assignee_name, (NOT (${v('p', 'cl')})) AS masked, ${EARNED} AS earned
+       FROM tasks t LEFT JOIN projects p ON p.id=t.project_id LEFT JOIN clients cl ON cl.id=p.client_id LEFT JOIN users u ON u.id=t.assigned_to
+       WHERE (t.created_at::date BETWEEN $1 AND $2) OR (t.completed_at::date BETWEEN $1 AND $2) OR (t.status<>'done' AND t.created_at::date<=$2::date) ORDER BY u.name NULLS LAST, t.created_at`, span),
+    q(`SELECT d.*, c.company_name AS client_name FROM deliverables d ${P('d')} WHERE ${v('p', 'c')} AND d.created_at::date BETWEEN $1 AND $2 ORDER BY d.created_at`, span),
+    q(`SELECT r.*, c.company_name AS client_name FROM reports r ${P('r')} WHERE ${v('p', 'c')} AND r.created_at::date BETWEEN $1 AND $2 ORDER BY r.created_at`, span),
+    q(`SELECT i.*, c.company_name AS client_name FROM invoices i ${P('i')} WHERE ${v('p', 'c')} AND i.issued_date BETWEEN $1 AND $2 ORDER BY i.issued_date`, span),
+    q(`SELECT d.*, u.name AS author_name FROM daily_reports d LEFT JOIN users u ON u.id=d.user_id WHERE d.report_date BETWEEN $1 AND $2 ORDER BY u.name NULLS LAST, d.report_date DESC`, span),
+    q(`SELECT s.*, u.name AS assigned_name FROM sales_pipeline s LEFT JOIN users u ON u.id=s.assigned_to WHERE ${v('s')} ORDER BY s.created_at DESC`),
+    q(`SELECT * FROM accounting WHERE entry_date BETWEEN $1 AND $2 ORDER BY entry_date`, span),
+    q(`SELECT id,name,email,role,is_active,created_at FROM users WHERE role<>'client' ORDER BY role,name`),
+  ]);
+  const list = tasks.map(({ masked, ...t }) => masked ? { id: t.id, title: 'Private work', status: t.status, due_date: t.due_date, completed_at: t.completed_at, monetary_value: t.monetary_value, earned: t.earned, assignee_name: t.assignee_name } : t);
+  const sum = (type) => accounting.filter(a => a.type === type).reduce((s, a) => s + Number(a.amount), 0), income = sum('income'), expense = sum('expense');
+  if (!viewer.sees_private) for (const r of [...clients, ...projects, ...sales]) delete r.is_hidden;
+  res.json({ period: { year: y, month: m, start, end }, clients, projects, tasks: list, deliverables, reports, invoices, dailyReports, sales, accounting, team,
+    accSummary: { income, expense, balance: income - expense }, taskSummary: { total: list.length, done: list.filter(t => t.status === 'done').length, totalEarned: list.reduce((s, t) => s + Number(t.earned || 0), 0) } });
+}));
 module.exports = router;

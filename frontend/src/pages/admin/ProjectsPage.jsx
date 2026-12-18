@@ -1,12 +1,14 @@
 import { useState, useEffect } from 'react';
 import { Plus, Search, Edit2, Trash2, Briefcase, ChevronRight, X, Calendar, Tag, Users } from 'lucide-react';
+import { HideButton } from '../../components/HideButton';
 import { Art } from '../../components/Art';
 import { artFor } from '../../lib/art';
+import { formFrom } from '../../lib/form';
 import { api } from '../../utils/api';
-import { Modal, Confirm, Badge, PriorityBadge, EmptyState, Spinner, ProgressBar, fmtDate, fmtCurrency, toast, Avatar } from '../../components/ui';
+import { Modal, Confirm, Badge, PriorityBadge, EmptyState, Spinner, ProgressBar, fmtDate, fmtCurrency, toast, Avatar, PrivateTag } from '../../components/ui';
 
 const ProjectForm = ({ initial, clients, users, onSave, onClose }) => {
-  const [form, setForm] = useState(initial || { title:'', description:'', notes:'', client_id:'', status:'active', priority:'medium', start_date:'', due_date:'', budget:'', tags:'', member_ids:[] });
+  const [form, setForm] = useState(() => formFrom({ title:'', description:'', notes:'', client_id:'', status:'active', priority:'medium', start_date:'', due_date:'', budget:'', tags:'', member_ids:[] }, initial));
   const [loading, setLoading] = useState(false);
   const set = k => e => setForm(f => ({ ...f, [k]: e.target.value }));
 
@@ -56,8 +58,8 @@ const ProjectForm = ({ initial, clients, users, onSave, onClose }) => {
         <div className="form-group"><label className="form-label">Due Date</label><input className="form-input" type="date" value={form.due_date} onChange={set('due_date')} /></div>
       </div>
       <div className="form-group"><label className="form-label">Tags (comma-separated)</label><input className="form-input" value={form.tags} onChange={set('tags')} placeholder="video, social, ads" /></div>
-      {!initial && (
-        <div className="form-group"><label className="form-label">Assign Team Members</label>
+      {(
+        <div className="form-group"><label className="form-label">Team members</label>
           <div style={{display:'flex',flexWrap:'wrap',gap:'0.4rem',paddingTop:'0.3rem'}}>
             {users.filter(u=>u.role!=='client').map(u=>(
               <button key={u.id} type="button"
@@ -101,8 +103,8 @@ const ProjectDetail = ({ project, users, onClose, onTaskCreated }) => {
   };
 
   const markDone = async (task) => {
-    const updated = await api.put(`/tasks/${task.id}`, { status: task.status==='done'?'todo':'done' });
-    setTasks(prev=>prev.map(t=>t.id===updated.id?updated:t));
+    try { const updated = await api.put(`/tasks/${task.id}`, { status: task.status==='done'?'todo':'done' }); setTasks(prev=>prev.map(t=>t.id===updated.id?updated:t)); }
+    catch (err) { toast.error(err.message); }
   };
 
   const professionals = users.filter(u=>u.role!=='client');
@@ -186,7 +188,7 @@ const ProjectDetail = ({ project, users, onClose, onTaskCreated }) => {
        tasks.length===0 ? <p style={{color:'var(--text3)',fontSize:'0.84rem'}}>No tasks yet. Add the first one above.</p> :
        tasks.map(t => (
         <div key={t.id} style={{display:'flex',alignItems:'center',gap:'0.75rem',padding:'0.65rem 0.85rem',background:'var(--surface2)',border:'1.5px solid var(--border)',borderRadius:'var(--radius)',marginBottom:'0.4rem'}}>
-          <input type="checkbox" checked={t.status==='done'} onChange={()=>markDone(t)} style={{accentColor:'var(--teal)',width:15,height:15,cursor:'pointer'}} />
+          <input type="checkbox" checked={t.status==='done'} onChange={()=>markDone(t)} style={{accentColor:'var(--teal)',width:20,height:20,cursor:'pointer'}} aria-label={`Mark ${t.title} done`} />
           <div style={{flex:1,minWidth:0}}>
             <div style={{fontWeight:500,fontSize:'0.84rem',color:t.status==='done'?'var(--text3)':'var(--text)',textDecoration:t.status==='done'?'line-through':'none',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{t.title}</div>
             <div style={{fontSize:'0.75rem',color:'var(--text3)'}}>
@@ -239,6 +241,12 @@ export const ProjectsPage = ({ adminView = true }) => {
     }
   };
 
+  // Load who is on the project so editing can add or remove people
+  const openEdit = async (p) => {
+    try { const full = await api.get(`/projects/${p.id}`); setModal({ project: { ...full, member_ids: full.members.map(m => m.id) } }); }
+    catch (err) { toast.error(err.message); }
+  };
+
   const handleDelete = async () => {
     await api.delete(`/projects/${del.id}`);
     setProjects(prev=>prev.filter(p=>p.id!==del.id));
@@ -272,13 +280,14 @@ export const ProjectsPage = ({ adminView = true }) => {
               </div>
               {adminView && (
                 <div style={{display:'flex',gap:'0.25rem',marginLeft:'0.5rem',flexShrink:0}} onClick={e=>e.stopPropagation()}>
-                  <button className="btn btn-ghost btn-icon" onClick={()=>setModal({project:p})}><Edit2 size={12}/></button>
-                  <button className="btn btn-danger btn-icon" onClick={()=>setDel(p)}><Trash2 size={12}/></button>
+                  <HideButton kind="project" item={p} name={p.title} onChange={h=>setProjects(prev=>prev.map(x=>x.id===p.id?{...x,is_hidden:h,is_private:h||clients.find(c=>c.id===p.client_id)?.is_hidden}:x))}/>
+                  <button className="btn btn-ghost btn-icon" aria-label={`Edit ${p.title}`} onClick={()=>openEdit(p)}><Edit2 size={12}/></button>
+                  <button className="btn btn-danger btn-icon" aria-label={`Delete ${p.title}`} onClick={()=>setDel(p)}><Trash2 size={12}/></button>
                 </div>
               )}
             </div>
             <div style={{display:'flex',gap:'0.4rem',flexWrap:'wrap',marginBottom:'0.65rem'}}>
-              <Badge status={p.status}/><PriorityBadge priority={p.priority}/>
+              <Badge status={p.status}/><PriorityBadge priority={p.priority}/><PrivateTag on={p.is_private}/>
             </div>
             {p.description && <p style={{fontSize:'0.8125rem',color:'var(--text3)',marginBottom:'0.65rem',overflow:'hidden',display:'-webkit-box',WebkitLineClamp:2,WebkitBoxOrient:'vertical'}}>{p.description}</p>}
             {p.tags?.length>0 && (

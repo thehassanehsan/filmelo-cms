@@ -13,7 +13,7 @@ A complete, production-ready Agency Management System with three role-based port
 | Database | PostgreSQL via Neon (serverless)        |
 | Auth     | JWT + bcryptjs                          |
 | Email    | Nodemailer (SMTP)                       |
-| Deploy   | Vercel (frontend + backend)             |
+| Deploy   | Vercel (frontend), Railway (backend)     |
 
 ---
 
@@ -81,13 +81,17 @@ SMTP_PASS=your_google_app_password
 VITE_API_URL=http://localhost:5000/api
 ```
 
-### 4. Create your first admin user
+### 4. Set up the super admin
+
+The server creates one super admin account (`SUPER_ADMIN_EMAIL`) with no password. Its owner chooses one from a private link that works once.
 
 ```bash
-curl -X POST http://localhost:5000/api/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{"name":"Hassan Ehsan","email":"admin@filmelo.com","password":"YourPassword123","role":"admin"}'
+TOKEN=$(openssl rand -hex 32)
+printf %s "$TOKEN" | sha256sum        # put this in SUPER_ADMIN_SETUP_HASH
+echo "http://localhost:5173/setup#$TOKEN"   # open this, keep it private
 ```
+
+Also set `SUPER_ADMIN_SETUP_UNTIL` to a date after which the link stops working.
 
 Then sign in at `http://localhost:5173/login`.
 
@@ -136,9 +140,15 @@ Then sign in at `http://localhost:5173/login`.
 | `professional` | `/professional`| Their projects & tasks, reports (read/write), settings |
 | `client`       | `/client`      | Their projects, published reports, invoices (read), settings |
 
+### Super admin and private items
+
+- One account is the super admin. It can mark clients, projects and deals as private, and limit activity entries to "hide the name" or "only me".
+- Private items and everything under them are left out of every answer the server gives to anyone else, including counts, totals, search, notifications and exports.
+- The rules live in `backend/lib/access.js`. Any new query that touches clients, projects or deals must use `visible()`.
+
 ### Creating users
 
-- **Admin** creates all users from **Team** page (`/admin/team`)
+- **Admin** creates all users from **Team** page (`/admin/team`). People can also ask to join on the sign-up page; an admin approves them there.
 - Set role (`admin`, `professional`, `client`) on creation
 - Link a `client` user to a client record so they see their data in the portal
 - Users can reset passwords via "Forgot password" — reset links go to primary + backup email

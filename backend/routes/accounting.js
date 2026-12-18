@@ -1,48 +1,32 @@
-const express = require('express');
-const router = express.Router();
+const router = require('express').Router();
 const { pool } = require('../db/schema');
 const { auth, requireRole } = require('../middleware/auth');
+const { fail, route, blank, changes } = require('../lib/http');
+
+const FIELDS = { type: { required: true }, category: {}, amount: { required: true, label: 'Amount' }, description: {}, reference: {}, entry_date: { required: true, label: 'Date' } };
+const check = (b) => { if ('amount' in b && !(Number(b.amount) > 0)) fail(400, 'Amount must be more than zero'); };
 
 router.use(auth, requireRole('admin'));
-
-// GET /api/accounting — all entries + summary
-router.get('/', async (req, res) => {
-  try {
-    const entries = await pool.query(`SELECT a.*, u.name as created_by_name FROM accounting a LEFT JOIN users u ON u.id=a.created_by ORDER BY a.entry_date DESC, a.created_at DESC`);
-    const summary = await pool.query(`
-      SELECT
-        COALESCE(SUM(CASE WHEN type='income'  THEN amount ELSE 0 END),0) as total_income,
-        COALESCE(SUM(CASE WHEN type='expense' THEN amount ELSE 0 END),0) as total_expense,
-        COALESCE(SUM(CASE WHEN type='income'  THEN amount ELSE -amount END),0) as balance
-      FROM accounting`);
-    const by_category = await pool.query(`SELECT type, category, SUM(amount) as total FROM accounting GROUP BY type,category ORDER BY type,total DESC`);
-    res.json({ entries: entries.rows, summary: summary.rows[0], by_category: by_category.rows });
-  } catch (err) { res.status(500).json({ error: 'Server error' }); }
-});
-
-router.post('/', async (req, res) => {
-  const { type, category, amount, description, reference, entry_date } = req.body;
-  if (!type || !amount) return res.status(400).json({ error: 'Type and amount required' });
-  try {
-    const r = await pool.query(`INSERT INTO accounting (type,category,amount,description,reference,entry_date,created_by) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
-      [type, category, amount, description, reference, entry_date||null, req.user.id]);
-    res.status(201).json(r.rows[0]);
-  } catch (err) { res.status(500).json({ error: 'Server error' }); }
-});
-
-router.put('/:id', async (req, res) => {
-  const { type, category, amount, description, reference, entry_date } = req.body;
-  try {
-    const r = await pool.query(`UPDATE accounting SET type=COALESCE($1,type),category=COALESCE($2,category),amount=COALESCE($3,amount),description=COALESCE($4,description),reference=COALESCE($5,reference),entry_date=COALESCE($6,entry_date),updated_at=NOW() WHERE id=$7 RETURNING *`,
-      [type, category, amount, description, reference, entry_date, req.params.id]);
-    if (!r.rows.length) return res.status(404).json({ error: 'Not found' });
-    res.json(r.rows[0]);
-  } catch (err) { res.status(500).json({ error: 'Server error' }); }
-});
-
-router.delete('/:id', async (req, res) => {
-  try { await pool.query('DELETE FROM accounting WHERE id=$1', [req.params.id]); res.json({ message: 'Deleted' }); }
-  catch (err) { res.status(500).json({ error: 'Server error' }); }
-});
-
+router.get('/', route(async (req, res) => {
+  const [entries, summary, cats] = await Promise.all([
+    pool.query(`SELECT a.*, u.name AS created_by_name FROM accounting a LEFT JOIN users u ON u.id=a.created_by ORDER BY a.entry_date DESC, a.created_at DESC`),
+    pool.query(`SELECT COALESCE(SUM(amount) FILTER (WHERE type='income'),0) AS total_income, COALESCE(SUM(amount) FILTER (WHERE type='expense'),0) AS total_expense, COALESCE(SUM(CASE WHEN type='income' THEN amount ELSE -amount END),0) AS balance FROM accounting`),
+    pool.query(`SELECT type, category, SUM(amount) AS total FROM accounting GROUP BY type,category ORDER BY type, total DESC`),
+  ]);
+  res.json({ entries: entries.rows, summary: summary.rows[0], by_category: cats.rows });
+}));
+router.post('/', route(async (req, res) => {
+  if (!['income', 'expense'].includes(req.body.type) || blank(req.body.amount)) fail(400, 'Type and amount required');
+  check(req.body);
+  const b = { ...req.body }; if (blank(b.entry_date)) delete b.entry_date;
+  const { sets, values } = changes(b, FIELDS), cols = [...sets.map(s => s.split('=')[0]), 'created_by']; values.push(req.user.id);
+  res.status(201).json((await pool.query(`INSERT INTO accounting (${cols}) VALUES (${values.map((_, i) => `$${i + 1}`)}) RETURNING *`, values)).rows[0]);
+}));
+router.put('/:id', route(async (req, res) => {
+  check(req.body);
+  const { sets, values } = changes(req.body, FIELDS);
+  const r = await pool.query(`UPDATE accounting SET ${[...sets, 'updated_at=NOW()']} WHERE id=$${values.length + 1} RETURNING *`, [...values, req.params.id]);
+  res.json(r.rows[0] || fail(404, 'Entry not found'));
+}));
+router.delete('/:id', route(async (req, res) => { await pool.query('DELETE FROM accounting WHERE id=$1', [req.params.id]); res.json({ message: 'Deleted' }); }));
 module.exports = router;

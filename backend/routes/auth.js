@@ -1,196 +1,113 @@
-const express = require('express');
-const router = express.Router();
+const router = require('express').Router();
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const { v4: uuidv4 } = require('uuid');
+const crypto = require('crypto');
 const nodemailer = require('nodemailer');
 const { pool } = require('../db/schema');
 const { auth } = require('../middleware/auth');
+const { fail, route, blank, clean } = require('../lib/http');
+const { log, notify } = require('../lib/access');
+const { SUPER_EMAIL, NO_PASSWORD, isSetupToken, retireLeaked, isLeaked, sessionKey, sha } = require('../lib/super');
 
-const sign = (user) =>
-  jwt.sign(
-    { id: user.id, email: user.email, role: user.role, name: user.name },
-    process.env.JWT_SECRET,
-    { expiresIn: '7d' }
-  );
+const sign = (u) => jwt.sign({ id: u.id, v: sessionKey(u) }, process.env.JWT_SECRET, { expiresIn: '7d' });
+const initials = (name) => name.trim().split(/\s+/).map(n => n[0]).join('').toUpperCase().slice(0, 2);
+const mail = (e) => String(e || '').trim().toLowerCase();
+const profile = (u) => ({ id: u.id, name: u.name, email: u.email, role: u.role, backup_email: u.backup_email, avatar_initials: u.avatar_initials, created_at: u.created_at, ...(u.is_super ? { is_super: true } : {}) });
+const strong = (p) => { if (typeof p !== 'string' || p.length < 8) fail(400, 'Password must be at least 8 characters'); if (p.length > 72) fail(400, 'Password must be 72 characters or fewer'); if (isLeaked(p)) fail(400, 'That password is publicly known. Please choose another.'); };
 
-const getInitials = (name) =>
-  name
-    .split(' ')
-    .map((n) => n[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 2);
+// Slow down guessing: 10 wrong tries in 15 minutes
+const tries = new Map();
+const guard = (key) => { const t = tries.get(key); if (t && t.until > Date.now() && t.n >= 10) fail(429, 'Too many tries. Please wait 15 minutes.'); };
+const miss = (key) => { const t = tries.get(key); if (t && t.until > Date.now()) t.n++; else tries.set(key, { n: 1, until: Date.now() + 15 * 60000 }); if (tries.size > 5000) for (const [k, v] of tries) if (v.until < Date.now()) tries.delete(k); };
 
-// POST /api/auth/register
-router.post('/register', async (req, res) => {
-  const { name, email, password, role = 'professional', backup_email } = req.body;
-  if (!name || !email || !password)
-    return res.status(400).json({ error: 'Name, email and password required' });
+// Anyone may ask to join; an admin has to approve them first
+router.post('/register', route(async (req, res) => {
+  const { name, password, backup_email } = req.body, email = mail(req.body.email);
+  guard(`r:${req.ip}`); miss(`r:${req.ip}`);
+  if (blank(name) || !/^\S+@\S+\.\S+$/.test(email)) fail(400, 'Please enter your name and a valid email');
+  strong(password);
+  const exists = await pool.query('SELECT 1 FROM users WHERE lower(email)=$1', [email]);
+  if (exists.rowCount || email === SUPER_EMAIL) fail(409, 'That email is already registered');
+  await pool.query(`INSERT INTO users (name,email,password_hash,role,backup_email,avatar_initials,is_active,pending) VALUES ($1,$2,$3,'professional',$4,$5,false,true)`,
+    [name.trim(), email, await bcrypt.hash(password, 12), clean(backup_email), initials(name)]);
+  const admins = await pool.query(`SELECT id FROM users WHERE role='admin' AND is_active=true`);
+  for (const a of admins.rows) await notify(a.id, 'Someone wants to join', `${name.trim()} is waiting for approval.`, 'info', 'team');
+  res.status(201).json({ pending: true });
+}));
 
-  try {
-    const exists = await pool.query('SELECT id FROM users WHERE email=$1', [email]);
-    if (exists.rows.length) return res.status(409).json({ error: 'Email already registered' });
+router.post('/login', route(async (req, res) => {
+  const email = mail(req.body.email), password = String(req.body.password || ''), key = `l:${req.ip}:${email}`;
+  if (!email || !password) fail(400, 'Email and password required');
+  guard(key);
+  const r = await pool.query('SELECT * FROM users WHERE lower(email)=$1', [email]), user = r.rows[0];
+  const ok = await bcrypt.compare(password, user && user.password_hash !== NO_PASSWORD ? user.password_hash : '$2a$12$C6UzMDM.H6dfI/f/IKcEeO7ZVhMZ6X1aVnF5b7e0z3bZQ0Vt4o7WS');
+  if (!user || !ok || user.password_hash === NO_PASSWORD) { miss(key); fail(401, 'That email or password isn\'t right'); }
+  if (!user.is_active) fail(403, user.pending ? 'Your account is waiting for an admin to approve it' : 'This account has been switched off');
+  tries.delete(key);
+  await log(user, 'login', 'user', user.id);
+  res.json({ token: sign(user), user: profile(user) });
+}));
 
-    const hash = await bcrypt.hash(password, 12);
-    const initials = getInitials(name);
-    const result = await pool.query(
-      `INSERT INTO users (name, email, password_hash, role, backup_email, avatar_initials)
-       VALUES ($1,$2,$3,$4,$5,$6) RETURNING id, name, email, role`,
-      [name, email, hash, role, backup_email || null, initials]
-    );
-    const user = result.rows[0];
-    res.status(201).json({ token: sign(user), user });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Server error' });
-  }
-});
-
-// POST /api/auth/login
-router.post('/login', async (req, res) => {
-  const { email, password } = req.body;
-  if (!email || !password) return res.status(400).json({ error: 'Email and password required' });
-
-  try {
-    const result = await pool.query(
-      'SELECT * FROM users WHERE email=$1 AND is_active=true',
-      [email]
-    );
-    const user = result.rows[0];
-    if (!user) return res.status(401).json({ error: 'Invalid credentials' });
-
-    const match = await bcrypt.compare(password, user.password_hash);
-    if (!match) return res.status(401).json({ error: 'Invalid credentials' });
-
-    // log activity
-    await pool.query(
-      `INSERT INTO activity_log (user_id, action, entity_type) VALUES ($1,'login','user')`,
-      [user.id]
-    );
-
-    res.json({
-      token: sign(user),
-      user: { id: user.id, name: user.name, email: user.email, role: user.role, avatar_initials: user.avatar_initials }
-    });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Server error' });
-  }
-});
-
-// POST /api/auth/forgot-password
-router.post('/forgot-password', async (req, res) => {
-  const { email } = req.body;
-  try {
-    const result = await pool.query('SELECT * FROM users WHERE email=$1', [email]);
-    const user = result.rows[0];
-    // Always respond success to prevent email enumeration
-    if (!user) return res.json({ message: 'If that email exists, a reset link has been sent.' });
-
-    const token = uuidv4();
-    const expires = new Date(Date.now() + 3600000); // 1 hour
-
-    await pool.query(
-      'UPDATE users SET reset_token=$1, reset_token_expires=$2 WHERE id=$3',
-      [token, expires, user.id]
-    );
-
-    // Send email if SMTP configured
-    if (process.env.SMTP_HOST) {
-      const transporter = nodemailer.createTransport({
-        host: process.env.SMTP_HOST,
-        port: process.env.SMTP_PORT || 587,
-        auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
-      });
-      const resetUrl = `${process.env.FRONTEND_URL}/reset-password?token=${token}`;
-      await transporter.sendMail({
-        from: `"Filmelo Media" <${process.env.SMTP_USER}>`,
-        to: user.email,
-        subject: 'Password Reset — Filmelo CMS',
-        html: `<p>Hi ${user.name},</p><p>Click <a href="${resetUrl}">here</a> to reset your password. This link expires in 1 hour.</p>`
-      });
-      // Also send to backup email
-      if (user.backup_email) {
-        await transporter.sendMail({
-          from: `"Filmelo Media" <${process.env.SMTP_USER}>`,
-          to: user.backup_email,
-          subject: 'Password Reset — Filmelo CMS (backup)',
-          html: `<p>Hi ${user.name},</p><p>A password reset was requested. Click <a href="${resetUrl}">here</a>.</p>`
-        });
-      }
-    }
-
-    res.json({ message: 'If that email exists, a reset link has been sent.', dev_token: process.env.NODE_ENV === 'development' ? token : undefined });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Server error' });
-  }
-});
-
-// POST /api/auth/reset-password
-router.post('/reset-password', async (req, res) => {
+// First-time setup of the super admin, from the private link
+router.post('/setup', route(async (req, res) => {
+  guard(`s:${req.ip}`);
   const { token, password } = req.body;
-  if (!token || !password) return res.status(400).json({ error: 'Token and password required' });
+  if (blank(token) || !isSetupToken(token)) { miss(`s:${req.ip}`); fail(400, 'This setup link isn\'t valid'); }
+  strong(password);
+  const r = await pool.query(`UPDATE users SET password_hash=$1, password_changed_at=NOW(), is_active=true WHERE is_super=true AND password_hash=$2 RETURNING *`, [await bcrypt.hash(password, 12), NO_PASSWORD]);
+  if (!r.rowCount) fail(400, 'This setup link has already been used');
+  await retireLeaked(pool);
+  res.json({ token: sign(r.rows[0]), user: profile(r.rows[0]) });
+}));
 
-  try {
-    const result = await pool.query(
-      'SELECT * FROM users WHERE reset_token=$1 AND reset_token_expires > NOW()',
-      [token]
-    );
-    const user = result.rows[0];
-    if (!user) return res.status(400).json({ error: 'Invalid or expired reset token' });
-
-    const hash = await bcrypt.hash(password, 12);
-    await pool.query(
-      'UPDATE users SET password_hash=$1, reset_token=NULL, reset_token_expires=NULL WHERE id=$2',
-      [hash, user.id]
-    );
-    res.json({ message: 'Password reset successfully' });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Server error' });
+router.post('/forgot-password', route(async (req, res) => {
+  guard(`f:${req.ip}`); miss(`f:${req.ip}`);
+  const ready = !!(process.env.SMTP_HOST && process.env.SMTP_USER);
+  // Says the same thing whether or not the account exists
+  res.json({ email_ready: ready });
+  if (!ready) return;
+  const r = await pool.query('SELECT * FROM users WHERE lower(email)=$1 AND is_active=true', [mail(req.body.email)]), user = r.rows[0];
+  if (!user) return;
+  const token = crypto.randomBytes(32).toString('hex');
+  await pool.query(`UPDATE users SET reset_token=$1, reset_token_expires=NOW()+INTERVAL '1 hour' WHERE id=$2`, [sha(token), user.id]);
+  const url = `${process.env.FRONTEND_URL}/reset-password?token=${token}`;
+  const post = nodemailer.createTransport({ host: process.env.SMTP_HOST, port: Number(process.env.SMTP_PORT) || 587, auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } });
+  for (const to of [...new Set([user.email, user.backup_email].filter(Boolean))]) {
+    await post.sendMail({ from: `"Filmelo Media" <${process.env.SMTP_USER}>`, to, subject: 'Reset your Filmelo password', text: `Open this link to choose a new password. It works for 1 hour.\n\n${url}\n\nIf you didn't ask for this, you can ignore it.` })
+      .catch(err => console.error('Reset email:', err.message));
   }
-});
+}));
 
-// GET /api/auth/me
-router.get('/me', auth, async (req, res) => {
-  try {
-    const result = await pool.query(
-      'SELECT id, name, email, role, backup_email, avatar_initials, created_at FROM users WHERE id=$1',
-      [req.user.id]
-    );
-    res.json(result.rows[0]);
-  } catch (err) {
-    res.status(500).json({ error: 'Server error' });
+router.post('/reset-password', route(async (req, res) => {
+  guard(`p:${req.ip}`);
+  const { token, password } = req.body;
+  if (blank(token)) fail(400, 'This reset link isn\'t valid');
+  strong(password);
+  const r = await pool.query('UPDATE users SET password_hash=$1, password_changed_at=NOW(), reset_token=NULL, reset_token_expires=NULL WHERE reset_token=$2 AND reset_token_expires>NOW() RETURNING id', [await bcrypt.hash(password, 12), sha(token)]);
+  if (!r.rowCount) { miss(`p:${req.ip}`); fail(400, 'This reset link has expired. Please ask for a new one.'); }
+  res.json({ message: 'Password updated' });
+}));
+
+router.get('/me', auth, route(async (req, res) => {
+  const r = await pool.query('SELECT * FROM users WHERE id=$1', [req.user.id]);
+  res.json(profile(r.rows[0]));
+}));
+
+router.put('/profile', auth, route(async (req, res) => {
+  const { name, current_password, new_password } = req.body;
+  const user = (await pool.query('SELECT * FROM users WHERE id=$1', [req.user.id])).rows[0];
+  if ('name' in req.body && blank(name)) fail(400, 'Name can\'t be empty');
+  let token;
+  if (new_password) {
+    if (blank(current_password) || !(await bcrypt.compare(current_password, user.password_hash))) fail(400, 'Your current password isn\'t right');
+    strong(new_password);
+    const r = await pool.query('UPDATE users SET password_hash=$1, password_changed_at=NOW() WHERE id=$2 RETURNING *', [await bcrypt.hash(new_password, 12), user.id]);
+    token = sign(r.rows[0]); // keeps this device signed in; every other one is signed out
   }
-});
-
-// PUT /api/auth/profile
-router.put('/profile', auth, async (req, res) => {
-  const { name, backup_email, current_password, new_password } = req.body;
-  try {
-    const userResult = await pool.query('SELECT * FROM users WHERE id=$1', [req.user.id]);
-    const user = userResult.rows[0];
-
-    if (new_password) {
-      const match = await bcrypt.compare(current_password, user.password_hash);
-      if (!match) return res.status(400).json({ error: 'Current password is incorrect' });
-      const hash = await bcrypt.hash(new_password, 12);
-      await pool.query('UPDATE users SET password_hash=$1 WHERE id=$2', [hash, user.id]);
-    }
-
-    const initials = name ? getInitials(name) : user.avatar_initials;
-    await pool.query(
-      'UPDATE users SET name=$1, backup_email=$2, avatar_initials=$3, updated_at=NOW() WHERE id=$4',
-      [name || user.name, backup_email || user.backup_email, initials, user.id]
-    );
-
-    res.json({ message: 'Profile updated' });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Server error' });
-  }
-});
+  const newName = name?.trim() || user.name;
+  await pool.query('UPDATE users SET name=$1, backup_email=$2, avatar_initials=$3, updated_at=NOW() WHERE id=$4', [newName, 'backup_email' in req.body ? clean(req.body.backup_email) : user.backup_email, initials(newName), user.id]);
+  res.json({ message: 'Saved', token });
+}));
 
 module.exports = router;
+module.exports.helpers = { initials, mail, strong };

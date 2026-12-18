@@ -33,7 +33,7 @@ export const CommandBar = () => {
       { label: 'Change the landscape', icon: Image, run: () => setPanel('scenes') },
       { label: 'Switch light or dark', icon: Moon, run: () => { toggleTheme(); closePanel(); } },
     ].filter(Boolean).map(a => ({ ...a, group: 'Do' }));
-    const pages = navSections(role).flatMap(s => s.items).map(i => ({ label: i.label, icon: i.icon, group: 'Go to', run: go(i.to) }));
+    const pages = navSections(role, user.is_super).flatMap(s => s.items).map(i => ({ label: i.label, icon: i.icon, group: 'Go to', run: go(i.to) }));
     const found = q.trim() ? [
       ...data.tasks.map(t => ({ label: t.title, hint: t.client_name || t.project_title, icon: CheckSquare, group: 'Tasks', run: go(`${base}/tasks?task=${t.id}`) })),
       ...data.projects.map(p => ({ label: p.title, hint: p.client_name, icon: Briefcase, group: 'Projects', run: go(`${base}/projects`) })),
@@ -44,7 +44,7 @@ export const CommandBar = () => {
     const counts = {};
     return [...found, ...(q ? [...pages, ...actions] : [...actions, ...pages])].filter(hit)
       .filter(i => (counts[i.group] = (counts[i.group] || 0) + 1) <= (q ? 6 : 12));
-  }, [q, data, role, base, nav, closePanel, setPanel, startFocus, toggleTheme]);
+  }, [q, data, role, user.is_super, base, nav, closePanel, setPanel, startFocus, toggleTheme]);
 
   useEffect(() => { setAt(0); }, [q]);
   useEffect(() => { list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' }); }, [at]);

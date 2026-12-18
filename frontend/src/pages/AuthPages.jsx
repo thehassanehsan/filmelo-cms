@@ -7,7 +7,7 @@ import { Spinner } from '../components/ui';
 import { Eye, EyeOff, Mail, Lock, User, ArrowLeft } from 'lucide-react';
 
 // Signature moment: three word screens wipe in once, then settle on the promise
-const BrandPanel = () => (
+export const BrandPanel = () => (
   <div className="words">
     <div className="word-screen w1" aria-hidden="true"><span>Plan.</span></div>
     <div className="word-screen w2" aria-hidden="true"><span>Make.</span></div>
@@ -20,7 +20,7 @@ const BrandPanel = () => (
   </div>
 );
 
-const InputField = ({ label, type = 'text', value, onChange, placeholder, icon: Icon, required, hint }) => {
+export const InputField = ({ label, type = 'text', value, onChange, placeholder, icon: Icon, required, hint }) => {
   const id = useId();
   const [show, setShow] = useState(false);
   const isPassword = type === 'password';
@@ -105,8 +105,7 @@ export const LoginPage = () => {
 };
 
 export const RegisterPage = () => {
-  const { login } = useAuth();
-  const nav = useNavigate();
+  const [done, setDone] = useState(false);
   const [form, setForm] = useState({ name: '', email: '', password: '', confirm: '', backup_email: '' });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -119,10 +118,7 @@ export const RegisterPage = () => {
     setLoading(true);
     try {
       await api.post('/auth/register', { name: form.name, email: form.email, password: form.password, backup_email: form.backup_email });
-      const user = await login(form.email, form.password);
-      if (user.role === 'admin') nav('/admin');
-      else if (user.role === 'professional') nav('/professional');
-      else nav('/client');
+      setDone(true);
     } catch (err) { setError(err.message); }
     finally { setLoading(false); }
   };
@@ -139,8 +135,9 @@ export const RegisterPage = () => {
               <div className="auth-logo-sub">Agency workspace</div>
             </div>
           </div>
+          {done ? <><h2>You’re on the list.</h2><p style={{ margin: '.6rem 0 1.5rem' }}>An admin will approve your account. After that, sign in with the password you just chose.</p><Link to="/login" className="btn btn-primary btn-lg">Back to sign in</Link></> : <>
           <h2 style={{ marginBottom: '0.25rem' }}>Create account</h2>
-          <p style={{ marginBottom: '1.75rem' }}>Join the Filmelo team</p>
+          <p style={{ marginBottom: '1.75rem' }}>Ask to join the Filmelo team. An admin approves each person.</p>
           <form onSubmit={handleSubmit}>
             <InputField label="Full Name" value={form.name} onChange={set('name')} placeholder="Hassan Ehsan" icon={User} required />
             <InputField label="Email" type="email" value={form.email} onChange={set('email')} placeholder="you@filmelo.com" icon={Mail} required />
@@ -154,7 +151,7 @@ export const RegisterPage = () => {
           </form>
           <div style={{ marginTop: '1.5rem', textAlign: 'center', fontSize: '0.84rem', color: 'var(--text3)' }}>
             Already have an account? <Link to="/login" style={{ color: 'var(--accent)', fontWeight: 600 }}>Sign in</Link>
-          </div>
+          </div></>}
         </div>
       </div>
     </div>
@@ -164,13 +161,14 @@ export const RegisterPage = () => {
 export const ForgotPasswordPage = () => {
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
+  const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault(); setLoading(true);
-    try { await api.post('/auth/forgot-password', { email }); }
-    catch {}
-    finally { setSent(true); setLoading(false); }
+    try { const r = await api.post('/auth/forgot-password', { email }); setSent(r.email_ready ? 'sent' : 'ask'); }
+    catch (err) { setError(err.message); }
+    finally { setLoading(false); }
   };
 
   return (
@@ -190,8 +188,8 @@ export const ForgotPasswordPage = () => {
               <div style={{ width: 56, height: 56, background: 'var(--ok-bg)', borderRadius: '50%', display: 'grid', placeItems: 'center', margin: '0 auto 1rem', color: 'var(--ok)' }}>
                 <Mail size={24} />
               </div>
-              <h2 style={{ marginBottom: '0.5rem' }}>Check your email</h2>
-              <p style={{ marginBottom: '1.5rem' }}>If <strong>{email}</strong> is registered, a reset link has been sent — including to any backup email on file.</p>
+              <h2 style={{ marginBottom: '0.5rem' }}>{sent === 'sent' ? 'Check your email' : 'Ask your admin'}</h2>
+              <p style={{ marginBottom: '1.5rem' }}>{sent === 'sent' ? <>If <strong>{email}</strong> is registered, a reset link is on its way. It works for one hour.</> : 'Reset emails aren’t switched on yet. An admin can set a new password for you on the Team page.'}</p>
               <Link to="/login" className="btn btn-secondary" style={{ display: 'inline-flex' }}><ArrowLeft size={13}/> Back to login</Link>
             </div>
           ) : (
@@ -200,6 +198,7 @@ export const ForgotPasswordPage = () => {
               <p style={{ marginBottom: '1.75rem' }}>Enter your email and we'll send a reset link</p>
               <form onSubmit={handleSubmit}>
                 <InputField label="Email Address" type="email" value={email} onChange={setEmail} placeholder="you@filmelo.com" icon={Mail} required />
+                {error && <div className="form-error" style={{ marginBottom: '1rem' }}>{error}</div>}
                 <button type="submit" className="btn btn-primary btn-lg" disabled={loading}>
                   {loading ? <><Spinner />&nbsp;Sending…</> : 'Send Reset Link'}
                 </button>

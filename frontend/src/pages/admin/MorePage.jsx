@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import {
   Building2, Briefcase, FileText, Receipt, Users, Activity,
   Settings, MessageSquare, HardDrive, ClipboardList, Film,
-  Users2, TrendingUp, DollarSign, BarChart2, LogOut, Download
+  Users2, TrendingUp, DollarSign, BarChart2, LogOut, Download, EyeOff
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
@@ -46,6 +46,7 @@ const SECTIONS = [
 
 export const MorePage = () => {
   const { user, logout } = useAuth();
+  const sections = user?.is_super ? [...SECTIONS, { label: 'Only you', items: [{ label: 'Private', icon: EyeOff, to: '/admin/private' }] }] : SECTIONS;
 
   return (
     <>
@@ -67,7 +68,7 @@ export const MorePage = () => {
         </div>
       </div>
 
-      {SECTIONS.map(sec => (
+      {sections.map(sec => (
         <div key={sec.label} style={{ marginBottom:'1.1rem' }}>
           <div style={{ fontSize:'0.75rem', fontWeight:700, color:'var(--text3)', marginBottom:'0.5rem', paddingLeft:'0.1rem' }}>
             {sec.label}

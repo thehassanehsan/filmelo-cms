@@ -1,103 +1,47 @@
-const express = require('express');
-const router = express.Router();
+const router = require('express').Router();
 const { pool } = require('../db/schema');
 const { auth, requireRole } = require('../middleware/auth');
+const { fail, route, blank, changes } = require('../lib/http');
+const { visible, log } = require('../lib/access');
 
-// GET /api/clients
-router.get('/', auth, async (req, res) => {
-  try {
-    let query, params;
-    if (req.user.role === 'client') {
-      // Client users only see their own record
-      query = `SELECT c.* FROM clients c
-               JOIN users u ON u.id = c.user_id
-               WHERE u.id = $1`;
-      params = [req.user.id];
-    } else {
-      query = `SELECT c.*, u.email as portal_email FROM clients c
-               LEFT JOIN users u ON u.id = c.user_id
-               ORDER BY c.created_at DESC`;
-      params = [];
-    }
-    const result = await pool.query(query, params);
-    res.json(result.rows);
-  } catch (err) {
-    res.status(500).json({ error: 'Server error' });
-  }
-});
+const FIELDS = { company_name: { required: true, label: 'Company name' }, contact_name: {}, email: {}, phone: {}, industry: {}, location: {}, status: { empty: 'active' }, notes: {}, user_id: {}, allowed_message_user_ids: { empty: [] }, color: { empty: '#0D4F55' }, logo_url: { link: true } };
+// Team members get what they need to do the work; contact details and notes stay with admins
+const view = (user) => user.role === 'admin'
+  ? `c.*, u.email AS portal_email, u.name AS portal_user_name`
+  : user.role === 'client' ? 'c.id,c.company_name,c.contact_name,c.email,c.phone,c.industry,c.location,c.status,c.color,c.logo_url,c.created_at'
+  : 'c.id,c.company_name,c.industry,c.status,c.color,c.logo_url,c.created_at';
+const fetch = async (user, where, params) => {
+  const r = await pool.query(`SELECT ${view(user)} FROM clients c LEFT JOIN users u ON u.id=c.user_id WHERE ${where} ORDER BY c.created_at DESC`, params);
+  if (!user.sees_private) r.rows.forEach(c => delete c.is_hidden);
+  return r.rows;
+};
+const scope = (user, n = 1) => user.role === 'client' ? [`c.user_id=$${n}`, [user.id]] : [visible(user, 'c'), []];
+const one = async (user, id) => { const [w, p] = scope(user, 2); return (await fetch(user, `c.id=$1 AND ${w}`, [id, ...p]))[0] || fail(404, 'Client not found'); };
 
-// GET /api/clients/:id
-router.get('/:id', auth, async (req, res) => {
-  try {
-    const result = await pool.query(
-      `SELECT c.*, u.email as portal_email, u.name as portal_user_name FROM clients c
-       LEFT JOIN users u ON u.id = c.user_id WHERE c.id=$1`,
-      [req.params.id]
-    );
-    if (!result.rows.length) return res.status(404).json({ error: 'Client not found' });
+router.use(auth);
+router.get('/', route(async (req, res) => { const [w, p] = scope(req.user); res.json(await fetch(req.user, w, p)); }));
+router.get('/:id', route(async (req, res) => res.json(await one(req.user, req.params.id))));
 
-    // Client can only see their own
-    if (req.user.role === 'client' && result.rows[0].user_id !== req.user.id) {
-      return res.status(403).json({ error: 'Access denied' });
-    }
-
-    res.json(result.rows[0]);
-  } catch (err) {
-    res.status(500).json({ error: 'Server error' });
-  }
-});
-
-// POST /api/clients
-router.post('/', auth, requireRole('admin'), async (req, res) => {
-  const { company_name, contact_name, email, phone, industry, location, status, notes, user_id, allowed_message_user_ids, color, logo_url } = req.body;
-  if (!company_name) return res.status(400).json({ error: 'Company name required' });
-
-  try {
-    const result = await pool.query(
-      `INSERT INTO clients (company_name, contact_name, email, phone, industry, location, status, notes, user_id, allowed_message_user_ids, color, logo_url, created_by)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING *`,
-      [company_name, contact_name, email, phone, industry, location, status || 'active', notes, user_id || null, allowed_message_user_ids || null, color || '#0D4F55', logo_url || null, req.user.id]
-    );
-
-    await pool.query(
-      `INSERT INTO activity_log (user_id, action, entity_type, entity_id, details) VALUES ($1,'create_client','client',$2,$3)`,
-      [req.user.id, result.rows[0].id, JSON.stringify({ company_name })]
-    );
-
-    res.status(201).json(result.rows[0]);
-  } catch (err) {
-    res.status(500).json({ error: 'Server error' });
-  }
-});
-
-// PUT /api/clients/:id
-router.put('/:id', auth, requireRole('admin'), async (req, res) => {
-  const { company_name, contact_name, email, phone, industry, location, status, notes, user_id, allowed_message_user_ids, color, logo_url } = req.body;
-  try {
-    const result = await pool.query(
-      `UPDATE clients SET
-        company_name=COALESCE($1,company_name), contact_name=COALESCE($2,contact_name),
-        email=COALESCE($3,email), phone=COALESCE($4,phone), industry=COALESCE($5,industry),
-        location=COALESCE($6,location), status=COALESCE($7,status), notes=COALESCE($8,notes),
-        user_id=COALESCE($9,user_id), updated_at=NOW()
-       WHERE id=$10 RETURNING *`,
-      [company_name, contact_name, email, phone, industry, location, status, notes, user_id, req.params.id]
-    );
-    if (!result.rows.length) return res.status(404).json({ error: 'Client not found' });
-    res.json(result.rows[0]);
-  } catch (err) {
-    res.status(500).json({ error: 'Server error' });
-  }
-});
-
-// DELETE /api/clients/:id
-router.delete('/:id', auth, requireRole('admin'), async (req, res) => {
-  try {
-    await pool.query('DELETE FROM clients WHERE id=$1', [req.params.id]);
-    res.json({ message: 'Client deleted' });
-  } catch (err) {
-    res.status(500).json({ error: 'Server error' });
-  }
-});
-
+router.use(requireRole('admin'));
+router.post('/', route(async (req, res) => {
+  if (blank(req.body.company_name)) fail(400, 'Company name required');
+  const { sets, values } = changes(req.body, FIELDS), cols = sets.map(s => s.split('=')[0]);
+  const hidden = req.user.sees_private && req.body.is_hidden === true;
+  cols.push('created_by', 'is_hidden'); values.push(req.user.id, hidden);
+  const r = await pool.query(`INSERT INTO clients (${cols}) VALUES (${values.map((_, i) => `$${i + 1}`)}) RETURNING id,company_name`, values);
+  await log(req.user, 'create_client', 'client', r.rows[0].id, { company_name: r.rows[0].company_name }, hidden);
+  res.status(201).json(await one(req.user, r.rows[0].id));
+}));
+router.put('/:id', route(async (req, res) => {
+  await one(req.user, req.params.id);
+  const { sets, values } = changes(req.body, FIELDS);
+  if (sets.length) await pool.query(`UPDATE clients SET ${sets},updated_at=NOW() WHERE id=$${values.length + 1}`, [...values, req.params.id]);
+  res.json(await one(req.user, req.params.id));
+}));
+router.delete('/:id', route(async (req, res) => {
+  const c = await one(req.user, req.params.id);
+  await log(req.user, 'delete_client', 'client', c.id, { company_name: c.company_name }, !!c.is_hidden);
+  await pool.query('DELETE FROM clients WHERE id=$1', [c.id]);
+  res.json({ message: 'Client deleted' });
+}));
 module.exports = router;

@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Plus, Search, Edit2, Trash2, FileText, Eye, Send, ExternalLink, FolderOpen } from 'lucide-react';
+import { formFrom } from '../../lib/form';
+import { useAuth } from '../../context/AuthContext';
 import { api } from '../../utils/api';
 import { Modal, Confirm, Badge, EmptyState, Spinner, fmtDate, toast } from '../../components/ui';
 
@@ -39,11 +41,11 @@ const DriveEmbed = ({ link }) => {
 };
 
 const ReportForm = ({ initial, clients, projects, onSave, onClose }) => {
-  const [form, setForm] = useState(initial || {
+  const [form, setForm] = useState(() => formFrom({
     title: '', type: 'monthly', client_id: '', project_id: '',
     summary: '', period_start: '', period_end: '', status: 'draft', drive_link: '',
     content: { impressions: '', reach: '', clicks: '', conversions: '', spend: '', notes: '' }
-  });
+  }, initial));
   const [loading, setLoading] = useState(false);
   const set = k => e => setForm(f => ({ ...f, [k]: e.target.value }));
   const setC = k => e => setForm(f => ({ ...f, content: { ...f.content, [k]: e.target.value } }));
@@ -85,7 +87,7 @@ const ReportForm = ({ initial, clients, projects, onSave, onClose }) => {
       <div className="form-row">
         <div className="form-group">
           <label className="form-label">Client *</label>
-          <select className="form-select" value={form.client_id} onChange={set('client_id')} required>
+          <select className="form-select" value={form.client_id} onChange={e => setForm(f => ({ ...f, client_id: e.target.value, project_id: '' }))} required>
             <option value="">Select client</option>
             {clients.map(c => <option key={c.id} value={c.id}>{c.company_name}</option>)}
           </select>
@@ -94,7 +96,7 @@ const ReportForm = ({ initial, clients, projects, onSave, onClose }) => {
           <label className="form-label">Project (optional)</label>
           <select className="form-select" value={form.project_id} onChange={set('project_id')}>
             <option value="">No project</option>
-            {projects.map(p => <option key={p.id} value={p.id}>{p.title}</option>)}
+            {projects.filter(p => !form.client_id || p.client_id === form.client_id).map(p => <option key={p.id} value={p.id}>{p.title}</option>)}
           </select>
         </div>
       </div>
@@ -219,6 +221,7 @@ const ReportView = ({ report }) => {
 };
 
 export const ReportsPage = ({ readOnly = false }) => {
+  const { user } = useAuth();
   const [reports, setReports] = useState([]);
   const [clients, setClients] = useState([]);
   const [projects, setProjects] = useState([]);
@@ -262,9 +265,11 @@ export const ReportsPage = ({ readOnly = false }) => {
   };
 
   const publish = async (report) => {
-    const updated = await api.put(`/reports/${report.id}`, { status: 'published' });
-    setReports(prev => prev.map(r => r.id === updated.id ? updated : r));
-    toast.success('Report published — client notified');
+    try {
+      const updated = await api.put(`/reports/${report.id}`, { status: 'published' });
+      setReports(prev => prev.map(r => r.id === updated.id ? updated : r));
+      toast.success('Report published. The client has been told.');
+    } catch (err) { toast.error(err.message); }
   };
 
   return (
@@ -316,7 +321,7 @@ export const ReportsPage = ({ readOnly = false }) => {
                         <button className="btn btn-ghost btn-icon" onClick={() => setView(r)} title="View"><Eye size={13}/></button>
                         {!readOnly && <button className="btn btn-ghost btn-icon" onClick={() => setModal({ report: r })} title="Edit"><Edit2 size={13}/></button>}
                         {!readOnly && r.status === 'draft' && <button className="btn btn-ghost btn-icon" style={{ color: 'var(--accent)' }} onClick={() => publish(r)} title="Publish to client"><Send size={13}/></button>}
-                        {!readOnly && <button className="btn btn-danger btn-icon" onClick={() => setDel(r)} title="Delete"><Trash2 size={13}/></button>}
+                        {user?.role === 'admin' && <button className="btn btn-danger btn-icon" onClick={() => setDel(r)} title="Delete"><Trash2 size={13}/></button>}
                       </div>
                     </td>
                   </tr>
@@ -330,7 +335,7 @@ export const ReportsPage = ({ readOnly = false }) => {
       <Modal open={!!modal} onClose={() => setModal(null)} title={modal?.report ? 'Edit Report' : 'New Report'} size="modal-lg">
         {modal && (
           <ReportForm
-            initial={modal?.report ? { ...modal.report, content: modal.report.content || {}, drive_link: modal.report.drive_link || '' } : undefined}
+            initial={modal?.report ? { ...modal.report, content: { impressions: '', reach: '', clicks: '', conversions: '', spend: '', notes: '', ...modal.report.content }, drive_link: modal.report.drive_link || '' } : undefined}
             clients={clients} projects={projects}
             onSave={handleSave} onClose={() => setModal(null)}
           />

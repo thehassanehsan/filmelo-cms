@@ -15,7 +15,7 @@ const buildEmbedUrl = (link) => {
     const id = url.searchParams.get('id');
     if (id) return `https://drive.google.com/embeddedfolderview?id=${id}#list`;
   } catch {}
-  if (link.includes('docs.google.com')) return link.replace('/edit','').replace('/view','') + '/preview';
+  if (link.includes('docs.google.com')) return link.replace(/\/(edit|view)[^/]*$/, '/preview');
   return link;
 };
 
@@ -25,6 +25,7 @@ export const DrivePage = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [saved, setSaved] = useState({ folder_link: '', label: '' });
 
   useEffect(() => {
     // GET /api/drive — correct path
@@ -64,7 +65,7 @@ export const DrivePage = () => {
             </a>
           )}
           {user?.role === 'admin' && (
-            <button className="btn btn-primary btn-sm" onClick={() => setEditing(e => !e)}>
+            <button className="btn btn-primary btn-sm" onClick={() => { if (editing) setSettings(saved); else setSaved(settings); setEditing(!editing); }}>
               <HardDrive size={13} /> {editing ? 'Cancel' : 'Set Link'}
             </button>
           )}
@@ -75,7 +76,7 @@ export const DrivePage = () => {
         <div className="card" style={{ marginBottom: '1.25rem' }}>
           <div className="card-header">
             <div className="card-title">Configure Google Drive Folder</div>
-            <button className="btn btn-ghost btn-icon" onClick={() => setEditing(false)}><X size={14} /></button>
+            <button className="btn btn-ghost btn-icon" onClick={() => { setSettings(saved); setEditing(false); }} aria-label="Cancel"><X size={14} /></button>
           </div>
           <div className="form-group">
             <label className="form-label">Google Drive Folder Link</label>

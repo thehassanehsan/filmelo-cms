@@ -31,7 +31,7 @@ export const TeamChatPage = () => {
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
+  }, [messages.length]);
 
   const send = async () => {
     if (!text.trim()) return;

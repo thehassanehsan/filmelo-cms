@@ -299,12 +299,22 @@ const initDB = async () => {
       `ALTER TABLE team_chat ADD COLUMN IF NOT EXISTS original_content TEXT`,
       `ALTER TABLE notifications ADD COLUMN IF NOT EXISTS is_cleared BOOLEAN DEFAULT false`,
       `ALTER TABLE clients ADD COLUMN IF NOT EXISTS allowed_message_user_ids UUID[]`,
+      // super admin and private items
+      `ALTER TABLE users ADD COLUMN IF NOT EXISTS is_super BOOLEAN NOT NULL DEFAULT false`,
+      `ALTER TABLE users ADD COLUMN IF NOT EXISTS password_changed_at TIMESTAMPTZ`,
+      `ALTER TABLE users ADD COLUMN IF NOT EXISTS pending BOOLEAN NOT NULL DEFAULT false`,
+      `CREATE UNIQUE INDEX IF NOT EXISTS one_super ON users (is_super) WHERE is_super`,
+      `ALTER TABLE clients ADD COLUMN IF NOT EXISTS is_hidden BOOLEAN NOT NULL DEFAULT false`,
+      `ALTER TABLE projects ADD COLUMN IF NOT EXISTS is_hidden BOOLEAN NOT NULL DEFAULT false`,
+      `ALTER TABLE sales_pipeline ADD COLUMN IF NOT EXISTS is_hidden BOOLEAN NOT NULL DEFAULT false`,
+      `ALTER TABLE activity_log ADD COLUMN IF NOT EXISTS visibility VARCHAR(12) NOT NULL DEFAULT 'all'`,
     ];
     for (const sql of alters) {
       try { await client.query(sql); }
-      catch (err) { /* ignore if column already exists */ }
+      catch (err) { console.error('Schema update:', err.message); throw err; } // never run half-updated
     }
 
+    await require('../lib/super').ensureSuper(client);
     console.log('✅ All tables ready');
   } catch (err) {
     console.error('❌ DB init failed:', err.message); throw err;

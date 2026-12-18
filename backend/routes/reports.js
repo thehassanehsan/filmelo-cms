@@ -1,169 +1,53 @@
-const express = require('express');
-const router = express.Router();
+const router = require('express').Router();
 const { pool } = require('../db/schema');
-const { auth, requireRole } = require('../middleware/auth');
+const { auth, requireRole, staff } = require('../middleware/auth');
+const { fail, route, blank, changes } = require('../lib/http');
+const { visible, privateFlag, canSeeClient, canSeeProject, log, notify } = require('../lib/access');
 
-// GET /api/reports
-router.get('/', auth, async (req, res) => {
-  try {
-    let query, params;
-    if (req.user.role === 'client') {
-      query = `SELECT r.*, c.company_name as client_name, p.title as project_title, u.name as created_by_name
-               FROM reports r
-               LEFT JOIN clients c ON c.id = r.client_id
-               LEFT JOIN projects p ON p.id = r.project_id
-               LEFT JOIN users u ON u.id = r.created_by
-               WHERE c.user_id = $1 AND r.status = 'published'
-               ORDER BY r.created_at DESC`;
-      params = [req.user.id];
-    } else {
-      query = `SELECT r.*, c.company_name as client_name, p.title as project_title, u.name as created_by_name
-               FROM reports r
-               LEFT JOIN clients c ON c.id = r.client_id
-               LEFT JOIN projects p ON p.id = r.project_id
-               LEFT JOIN users u ON u.id = r.created_by
-               ORDER BY r.created_at DESC`;
-      params = [];
-    }
-    const result = await pool.query(query, params);
-    res.json(result.rows);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Server error' });
-  }
-});
+const FIELDS = { title: { required: true, label: 'Title' }, type: { empty: 'monthly' }, client_id: { required: true, label: 'Client' }, project_id: {}, content: { json: true, empty: {} }, summary: {}, period_start: {}, period_end: {}, status: { empty: 'draft' }, drive_link: { link: true } };
+const fetch = async (user, where = 'TRUE', params = []) => {
+  const scope = user.role === 'client' ? `c.user_id='${user.id}' AND r.status='published' AND ${visible(user, 'p')}` : visible(user, 'p', 'c');
+  return (await pool.query(`SELECT r.*, c.company_name AS client_name, p.title AS project_title, u.name AS created_by_name${privateFlag(user, 'p', 'c')}
+    FROM reports r LEFT JOIN clients c ON c.id=r.client_id LEFT JOIN projects p ON p.id=r.project_id LEFT JOIN users u ON u.id=r.created_by WHERE ${scope} AND ${where} ORDER BY r.created_at DESC`, params)).rows;
+};
+const one = async (user, id) => (await fetch(user, 'r.id=$1', [id]))[0] || fail(404, 'Report not found');
+const body = async (req) => {
+  const b = { ...req.body };
+  if (typeof b.content === 'string') { try { b.content = JSON.parse(b.content); } catch { b.content = {}; } }
+  if ('client_id' in b && !(await canSeeClient(req.user, b.client_id || null))) fail(400, 'That client no longer exists');
+  if ('project_id' in b && !(await canSeeProject(req.user, b.project_id || null))) fail(400, 'That project no longer exists');
+  return changes(b, FIELDS);
+};
+const published = async (r, title, message) => {
+  const c = await pool.query('SELECT c.user_id FROM clients c LEFT JOIN projects p ON p.id=$2 WHERE c.id=$1 AND COALESCE(p.is_hidden,false)=false', [r.client_id, r.project_id]);
+  await notify(c.rows[0]?.user_id, title, message, 'report', 'reports');
+};
 
-// GET /api/reports/:id
-router.get('/:id', auth, async (req, res) => {
-  try {
-    const result = await pool.query(
-      `SELECT r.*, c.company_name as client_name, p.title as project_title, u.name as created_by_name
-       FROM reports r
-       LEFT JOIN clients c ON c.id = r.client_id
-       LEFT JOIN projects p ON p.id = r.project_id
-       LEFT JOIN users u ON u.id = r.created_by
-       WHERE r.id=$1`,
-      [req.params.id]
-    );
-    if (!result.rows.length) return res.status(404).json({ error: 'Report not found' });
-    if (req.user.role === 'client') {
-      const clientCheck = await pool.query(
-        'SELECT id FROM clients WHERE id=$1 AND user_id=$2',
-        [result.rows[0].client_id, req.user.id]
-      );
-      if (!clientCheck.rows.length || result.rows[0].status !== 'published') {
-        return res.status(403).json({ error: 'Access denied' });
-      }
-    }
-    res.json(result.rows[0]);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Server error' });
-  }
-});
-
-// POST /api/reports
-router.post('/', auth, requireRole('admin', 'professional'), async (req, res) => {
-  const { title, type, client_id, project_id, content, summary, period_start, period_end, status, drive_link } = req.body;
-  if (!title || !type || !client_id) return res.status(400).json({ error: 'Title, type and client required' });
-  try {
-    // Safely stringify content — handle both object and already-stringified
-    let contentJson = null;
-    if (content) {
-      try {
-        contentJson = typeof content === 'string' ? content : JSON.stringify(content);
-      } catch { contentJson = '{}'; }
-    }
-
-    const result = await pool.query(
-      `INSERT INTO reports (title, type, client_id, project_id, content, summary, period_start, period_end, status, drive_link, created_by)
-       VALUES ($1,$2,$3,$4,$5::jsonb,$6,$7,$8,$9,$10,$11) RETURNING *`,
-      [
-        title, type, client_id,
-        project_id || null,
-        contentJson || '{}',
-        summary || null,
-        period_start || null,
-        period_end || null,
-        status || 'draft',
-        drive_link || null,
-        req.user.id
-      ]
-    );
-
-    if (status === 'published') {
-      const clientUser = await pool.query('SELECT user_id FROM clients WHERE id=$1', [client_id]);
-      if (clientUser.rows[0]?.user_id) {
-        await pool.query(
-          `INSERT INTO notifications (user_id, title, message, type, link) VALUES ($1,$2,$3,'report',$4)`,
-          [clientUser.rows[0].user_id, 'New report available', `${title} has been published for your review.`, `/client/reports`]
-        );
-      }
-    }
-
-    res.status(201).json(result.rows[0]);
-  } catch (err) {
-    console.error('Report create error:', err);
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// PUT /api/reports/:id
-router.put('/:id', auth, requireRole('admin', 'professional'), async (req, res) => {
-  const { title, type, client_id, project_id, content, summary, period_start, period_end, status, drive_link } = req.body;
-  try {
-    let contentJson = undefined;
-    if (content !== undefined) {
-      try {
-        contentJson = typeof content === 'string' ? content : JSON.stringify(content);
-      } catch { contentJson = '{}'; }
-    }
-
-    const result = await pool.query(
-      `UPDATE reports SET
-        title=COALESCE($1,title),
-        type=COALESCE($2,type),
-        client_id=COALESCE($3,client_id),
-        project_id=COALESCE($4,project_id),
-        content=COALESCE($5::jsonb,content),
-        summary=COALESCE($6,summary),
-        period_start=COALESCE($7,period_start),
-        period_end=COALESCE($8,period_end),
-        status=COALESCE($9,status),
-        drive_link=COALESCE($10,drive_link),
-        updated_at=NOW()
-       WHERE id=$11 RETURNING *`,
-      [title, type, client_id, project_id, contentJson || null, summary, period_start, period_end, status, drive_link, req.params.id]
-    );
-    if (!result.rows.length) return res.status(404).json({ error: 'Report not found' });
-
-    // Notify client on publish
-    if (status === 'published') {
-      const rep = result.rows[0];
-      const clientUser = await pool.query('SELECT user_id FROM clients WHERE id=$1', [rep.client_id]);
-      if (clientUser.rows[0]?.user_id) {
-        await pool.query(
-          `INSERT INTO notifications (user_id, title, message, type, link) VALUES ($1,$2,$3,'report',$4)`,
-          [clientUser.rows[0].user_id, 'Report updated', `${rep.title} has been updated.`, `/client/reports`]
-        );
-      }
-    }
-
-    res.json(result.rows[0]);
-  } catch (err) {
-    console.error('Report update error:', err);
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// DELETE /api/reports/:id
-router.delete('/:id', auth, requireRole('admin'), async (req, res) => {
-  try {
-    await pool.query('DELETE FROM reports WHERE id=$1', [req.params.id]);
-    res.json({ message: 'Report deleted' });
-  } catch (err) {
-    res.status(500).json({ error: 'Server error' });
-  }
-});
-
+router.use(auth);
+router.get('/', route(async (req, res) => res.json(await fetch(req.user))));
+router.get('/:id', route(async (req, res) => res.json(await one(req.user, req.params.id))));
+router.use(staff);
+router.post('/', route(async (req, res) => {
+  if (blank(req.body.title) || blank(req.body.client_id)) fail(400, 'Title and client required');
+  const { sets, values } = await body({ ...req, body: { type: 'monthly', ...req.body }, user: req.user }), cols = [...sets.map(s => s.split('=')[0]), 'created_by']; values.push(req.user.id);
+  const id = (await pool.query(`INSERT INTO reports (${cols}) VALUES (${values.map((_, i) => `$${i + 1}`)}) RETURNING id`, values)).rows[0].id;
+  const r = await one(req.user, id);
+  if (r.status === 'published') await published(r, 'New report available', `${r.title} is ready for you.`);
+  await log(req.user, 'create_report', 'report', id, { title: r.title }, !!r.is_private);
+  res.status(201).json(r);
+}));
+router.put('/:id', route(async (req, res) => {
+  const old = await one(req.user, req.params.id);
+  const { sets, values } = await body(req);
+  if (sets.length) await pool.query(`UPDATE reports SET ${sets},updated_at=NOW() WHERE id=$${values.length + 1}`, [...values, old.id]);
+  const r = await one(req.user, old.id);
+  if (r.status === 'published') await published(r, old.status === 'published' ? 'Report updated' : 'New report available', old.status === 'published' ? `${r.title} has been updated.` : `${r.title} is ready for you.`);
+  res.json(r);
+}));
+router.delete('/:id', requireRole('admin'), route(async (req, res) => {
+  const r = await one(req.user, req.params.id);
+  await pool.query('DELETE FROM reports WHERE id=$1', [r.id]);
+  await log(req.user, 'delete_report', 'report', r.id, { title: r.title }, !!r.is_private);
+  res.json({ message: 'Report deleted' });
+}));
 module.exports = router;

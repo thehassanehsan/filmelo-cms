@@ -42,7 +42,7 @@ export const MessagesPage = () => {
   }, [loadContacts, loadConversations]);
 
   // Auto-scroll to bottom
-  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior:'smooth' }); }, [messages]);
+  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior:'smooth' }); }, [messages.length]);
 
   // Poll for new messages every 4s
   useEffect(() => {
@@ -53,6 +53,7 @@ export const MessagesPage = () => {
   }, [selected, loadMessages]);
 
   const openConversation = async (userId) => {
+    setMessages([]); setText(''); setEditingId(null);
     setSelected(userId);
     setActiveMenu(null);
     await loadMessages(userId);
@@ -210,9 +211,9 @@ export const MessagesPage = () => {
                   <div key={m.id} style={{ display:'flex', flexDirection:'column', alignItems: isMe ? 'flex-end' : 'flex-start' }}>
 
                     {/* Forwarded label */}
-                    {m.forwarded_content && (
+                    {m.forwarded_from_name && !isDeleted && (
                       <div style={{ background:'var(--surface2)', borderLeft:'3px solid var(--teal)', borderRadius:'var(--radius)', padding:'0.35rem 0.65rem', fontSize:'0.75rem', color:'var(--text3)', marginBottom:'0.25rem', maxWidth:'70%' }}>
-                        ↩ {m.forwarded_from_name}: {m.forwarded_content}
+                        Forwarded from {m.forwarded_from_name}
                       </div>
                     )}
 
@@ -281,7 +282,7 @@ export const MessagesPage = () => {
                                   style={{ width:22, height:22, borderRadius:6, border:'1px solid var(--border)', background:'var(--surface)', color:'var(--text3)', display:'grid', placeItems:'center', cursor:'pointer' }}>
                                   <CornerUpRight size={14}/>
                                 </button>
-                                {(isMe || user?.role === 'admin') && (
+                                {isMe && (
                                   <button
                                     onClick={() => deleteMsg(m.id)}
                                     title="Delete"

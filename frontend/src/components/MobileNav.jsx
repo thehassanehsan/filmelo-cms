@@ -55,11 +55,11 @@ export const MenuSheet = ({ onClose }) => {
           <Avatar initials={user?.avatar_initials || '?'} size="lg"/>
           <div style={{ flex:1, minWidth:0 }}>
             <div className="sidebar-user-name">{user?.name}</div>
-            <div className="sidebar-logo-role">{roleLabels[user?.role]}</div>
+            <div className="sidebar-logo-role">{roleLabels[user?.is_super ? 'super' : user?.role]}</div>
           </div>
           <button className="modal-close" onClick={onClose} aria-label="Close menu"><X size={18}/></button>
         </div>
-        {navSections(user?.role).map((sec, i) => (
+        {navSections(user?.role, user?.is_super).map((sec, i) => (
           <div key={i}>
             <div className="sheet-label">{sec.label}</div>
             <div className="sheet-tiles">

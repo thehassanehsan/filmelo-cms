@@ -1,17 +1,19 @@
 import { useState, useEffect } from 'react';
 import { Plus, Trash2, Edit2, FolderOpen, ExternalLink, ClipboardList, ChevronDown, ChevronRight } from 'lucide-react';
+import { formFrom } from '../lib/form';
+import { today } from '../lib/tasks';
 import { api } from '../utils/api';
 import { Modal, Confirm, Avatar, EmptyState, Spinner, fmtDate, timeAgo, toast } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 
 const ReportForm = ({ initial, onSave, onClose }) => {
-  const [form, setForm] = useState(initial || {
+  const [form, setForm] = useState(() => formFrom({
     tasks_completed: '',
     projects_worked: '',
     drive_links: '',
     notes: '',
-    report_date: new Date().toISOString().split('T')[0]
-  });
+    report_date: today()
+  }, initial));
   const [loading, setLoading] = useState(false);
   const set = k => e => setForm(f => ({ ...f, [k]: e.target.value }));
 
@@ -238,15 +240,6 @@ export const DailyReportsPage = () => {
           <ReportCard key={r.id} report={r} isAdmin={false}
             onDelete={setDel} onEdit={r => setModal({ report: r })} />
         ))
-      )}
-
-      {!isAdmin && (
-        <button
-          className="btn btn-primary"
-          onClick={() => setModal('add')}
-          style={{ position:'fixed', bottom:'1.5rem', right:'1.5rem', borderRadius:99, boxShadow:'var(--shadow-lg)', zIndex:50 }}>
-          <Plus size={15}/> Submit Report
-        </button>
       )}
 
       <Modal open={!!modal} onClose={() => setModal(null)} title={modal?.report ? 'Edit Report' : "Today's Report"} size="modal-lg">

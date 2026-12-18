@@ -1,7 +1,7 @@
 import { motion } from 'motion/react';
 import { useDraggable } from '@dnd-kit/core';
 import { Check, Clock, GripVertical } from 'lucide-react';
-import { Avatar } from './ui';
+import { Avatar, PrivateTag } from './ui';
 import { dueDay, dueLabel, today } from '../lib/tasks';
 
 const PRIORITY = { urgent: 'Urgent', high: 'High' };
@@ -15,9 +15,11 @@ export const DueChip = ({ task }) => {
 
 export const CardFace = ({ task, onToggle, lifted, handle }) => (
   <div className={`tcard ${lifted ? 'lifted' : ''} ${task.status === 'done' ? 'is-done' : ''}`}>
-    {(task.client_name || PRIORITY[task.priority]) && (
+    {(task.client_name || PRIORITY[task.priority] || task.is_private) && (
+
       <div className="tcard-labels">
         {task.client_name && <span className="tlabel" style={{ '--c': task.client_color || 'var(--teal)' }}>{task.client_name}</span>}
+        {task.is_private && <PrivateTag on/>}
         {PRIORITY[task.priority] && <span className={`tlabel p-${task.priority}`}>{PRIORITY[task.priority]}</span>}
       </div>
     )}

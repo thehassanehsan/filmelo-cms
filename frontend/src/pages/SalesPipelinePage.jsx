@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react';
 import { Plus, Edit2, Trash2, Search, TrendingUp, DollarSign } from 'lucide-react';
+import { formFrom } from '../lib/form';
+import { HideButton } from '../components/HideButton';
 import { api } from '../utils/api';
-import { Modal, Confirm, EmptyState, Spinner, Avatar, fmtDate, fmtCurrency, toast, Roll } from '../components/ui';
+import { Modal, Confirm, EmptyState, Spinner, Avatar, fmtDate, fmtCurrency, toast, Roll, PrivateTag } from '../components/ui';
 
 const STAGES = [
   { key:'prospect',    label:'Prospect',    color:'var(--text3)' },
@@ -19,7 +21,7 @@ const StageBadge = ({ stage }) => {
 };
 
 const PipelineForm = ({ initial, users, onSave, onClose }) => {
-  const [form, setForm] = useState(initial || { company_name:'', contact_name:'', contact_email:'', contact_phone:'', stage:'prospect', package:'', value:'', assigned_to:'', deadline:'', notes:'' });
+  const [form, setForm] = useState(() => formFrom({ company_name:'', contact_name:'', contact_email:'', contact_phone:'', stage:'prospect', package:'', value:'', assigned_to:'', deadline:'', notes:'' }, initial));
   const [loading, setLoading] = useState(false);
   const set = k => e => setForm(f=>({...f,[k]:e.target.value}));
 
@@ -89,7 +91,7 @@ export const SalesPipelinePage = () => {
            (stageFilter==='all' || d.stage===stageFilter);
   });
 
-  const totalPipeline = filtered.filter(d=>!['won','lost'].includes(d.stage)).reduce((s,d)=>s+Number(d.value||0),0);
+  const totalPipeline = deals.filter(d=>!['won','lost'].includes(d.stage)).reduce((s,d)=>s+Number(d.value||0),0);
   const totalWon = deals.filter(d=>d.stage==='won').reduce((s,d)=>s+Number(d.value||0),0);
 
   const handleSave = async (form) => {
@@ -108,7 +110,7 @@ export const SalesPipelinePage = () => {
       {/* Summary cards */}
       <div className="stats-grid" style={{marginBottom:'1.5rem'}}>
         <div className="stat-card"><div className="stat-icon blue"><TrendingUp size={18}/></div><div className="stat-info"><div className="stat-value"><Roll value={fmtCurrency(totalPipeline)}/></div><div className="stat-label">Pipeline Value</div></div></div>
-        <div className="stat-card"><div className="stat-icon green"><DollarSign size={18}/></div><div className="stat-info"><div className="stat-value"><Roll value={fmtCurrency(totalWon)}/></div><div className="stat-label">Won This Period</div></div></div>
+        <div className="stat-card"><div className="stat-icon green"><DollarSign size={18}/></div><div className="stat-info"><div className="stat-value"><Roll value={fmtCurrency(totalWon)}/></div><div className="stat-label">Won</div></div></div>
         <div className="stat-card"><div className="stat-icon teal"><TrendingUp size={18}/></div><div className="stat-info"><div className="stat-value"><Roll value={deals.filter(d=>d.stage==='closing').length}/></div><div className="stat-label">Closing Soon</div></div></div>
       </div>
 
@@ -130,7 +132,7 @@ export const SalesPipelinePage = () => {
              <tbody>
                {filtered.map(d=>(
                  <tr key={d.id}>
-                   <td><div style={{fontWeight:600,color:'var(--text)',fontSize:'0.875rem'}}>{d.company_name}</div></td>
+                   <td><div style={{fontWeight:600,color:'var(--text)',fontSize:'0.875rem'}}>{d.company_name}</div><PrivateTag on={d.is_hidden}/></td>
                    <td style={{fontSize:'0.82rem'}}>{d.contact_name||'—'}<br/><span style={{color:'var(--text3)',fontSize:'0.75rem'}}>{d.contact_email||''}</span></td>
                    <td><StageBadge stage={d.stage}/></td>
                    <td style={{fontSize:'0.82rem',color:'var(--text2)'}}>{d.package||'—'}</td>
@@ -138,8 +140,9 @@ export const SalesPipelinePage = () => {
                    <td>{d.assigned_name?<div style={{display:'flex',alignItems:'center',gap:6}}><Avatar initials={d.avatar_initials||d.assigned_name[0]} size="sm"/><span style={{fontSize:'0.8125rem'}}>{d.assigned_name}</span></div>:'—'}</td>
                    <td style={{fontSize:'0.8125rem',color:'var(--text3)'}}>{fmtDate(d.deadline)}</td>
                    <td><div style={{display:'flex',gap:'0.35rem'}}>
-                     <button className="btn btn-ghost btn-icon" onClick={()=>setModal({deal:d})}><Edit2 size={13}/></button>
-                     <button className="btn btn-danger btn-icon" onClick={()=>setDel(d)}><Trash2 size={13}/></button>
+                     <HideButton kind="deal" item={d} name={d.company_name} onChange={h=>setDeals(prev=>prev.map(x=>x.id===d.id?{...x,is_hidden:h}:x))}/>
+                     <button className="btn btn-ghost btn-icon" aria-label={`Edit ${d.company_name}`} onClick={()=>setModal({deal:d})}><Edit2 size={13}/></button>
+                     <button className="btn btn-danger btn-icon" aria-label={`Remove ${d.company_name}`} onClick={()=>setDel(d)}><Trash2 size={13}/></button>
                    </div></td>
                  </tr>
                ))}

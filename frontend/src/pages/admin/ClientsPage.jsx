@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react';
 import { Plus, Search, Edit2, Trash2, Building2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { HideButton } from '../../components/HideButton';
 import { Art } from '../../components/Art';
 import { artFor } from '../../lib/art';
+import { formFrom } from '../../lib/form';
 import { api } from '../../utils/api';
-import { Modal, Confirm, Badge, EmptyState, Spinner, toast, Avatar } from '../../components/ui';
+import { Modal, Confirm, Badge, EmptyState, Spinner, toast, Avatar, PrivateTag } from '../../components/ui';
 
 const PRESET_COLORS = [
   '#0D4F55','#E8008A','#D4E800','#3b82f6','#f97316','#8b5cf6',
@@ -12,11 +14,11 @@ const PRESET_COLORS = [
 ];
 
 const ClientForm = ({ initial, users, onSave, onClose }) => {
-  const [form, setForm] = useState(initial || {
+  const [form, setForm] = useState(() => formFrom({
     company_name:'', contact_name:'', email:'', phone:'', industry:'',
     location:'', status:'active', notes:'', user_id:'',
     allowed_message_user_ids:[], color:'#0D4F55', logo_url:''
-  });
+  }, initial));
   const [loading, setLoading] = useState(false);
   const set = k => e => setForm(f => ({ ...f, [k]: e.target ? e.target.value : e }));
 
@@ -202,12 +204,13 @@ export const ClientsPage = () => {
                     <div style={{ fontSize:'0.8125rem', color:'var(--text3)' }}>{c.contact_name||'—'}</div>
                   </div>
                   <div style={{ display:'flex', gap:'0.3rem', flexShrink:0 }}>
+                    <HideButton kind="client" item={c} name={c.company_name} onChange={h=>{setClients(prev=>prev.map(x=>x.id===c.id?{...x,is_hidden:h}:x))}}/>
                     <button className="btn btn-ghost btn-icon" onClick={()=>setModal({client:c})} title="Edit"><Edit2 size={13}/></button>
                     <button className="btn btn-danger btn-icon" onClick={()=>setDel(c)} title="Delete"><Trash2 size={13}/></button>
                   </div>
                 </div>
                 <div style={{ display:'flex', gap:'0.4rem', flexWrap:'wrap', marginBottom:'0.6rem' }}>
-                  <Badge status={c.status}/>
+                  <Badge status={c.status}/><PrivateTag on={c.is_hidden}/>
                   {c.industry && <span style={{ fontSize:'0.75rem', color:'var(--text3)', background:'var(--surface2)', padding:'2px 7px', borderRadius:99, border:'1px solid var(--border)' }}>{c.industry}</span>}
                 </div>
                 {c.email && <div style={{ fontSize:'0.8125rem', color:'var(--text3)', marginBottom:'0.2rem' }}>✉ {c.email}</div>}

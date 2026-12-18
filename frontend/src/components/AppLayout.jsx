@@ -1,12 +1,12 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
-import { Bell, Image, Menu, Plus, Search, Timer, Trash2, X } from 'lucide-react';
+import { Bell, Eye, Image, Menu, Plus, Search, Timer, Trash2, X } from 'lucide-react';
 import { motion } from 'motion/react';
 import { Sidebar, homePath, isHere, navSections } from './Sidebar';
 import { MobileNav, MenuSheet } from './MobileNav';
 import { ThemeSwitch } from './ThemeSwitch';
 import { timeAgo } from './ui';
-import { api } from '../utils/api';
+import { api, viewAsTeam, viewingAsTeam } from '../utils/api';
 import { useAuth } from '../context/AuthContext';
 import { clock, useWorkspace } from '../context/WorkspaceContext';
 import { CommandBar } from './CommandBar';
@@ -24,6 +24,7 @@ const NotifPanel = ({ onClose, onCountChange }) => {
   const [notifs, setNotifs] = useState([]);
   const ref = useRef();
   const navigate = useNavigate();
+  const { user } = useAuth();
 
   useEffect(() => {
     api.get('/notifications').then(setNotifs).catch(() => {});
@@ -36,7 +37,11 @@ const NotifPanel = ({ onClose, onCountChange }) => {
     await api.put(`/notifications/${n.id}/read`).catch(() => {});
     setNotifs(p => p.map(x => x.id === n.id ? { ...x, is_read: true } : x));
     onCountChange?.();
-    if (n.link) { navigate(n.link); onClose(); }
+    if (n.link) {
+      const page = n.link.split('/').filter(Boolean).pop(), home = homePath(user.role);
+      const known = navSections(user.role).flatMap(s => s.items).some(i => i.to === `${home}/${page}`);
+      navigate(known ? `${home}/${page}` : home); onClose();
+    }
   };
 
   const clearOne = async (e, id) => {
@@ -102,7 +107,7 @@ export const AppLayout = ({ children }) => {
   const base = homePath(user.role);
   const onScene = SCENE_PAGES.test(loc.pathname);
   const onMap = MAP_PAGES.test(loc.pathname);
-  const page = navSections(user.role).flatMap(s => s.items).filter(i => isHere(loc.pathname, i.to)).pop();
+  const page = navSections(user.role, user.is_super).flatMap(s => s.items).filter(i => isHere(loc.pathname, i.to)).pop();
   const title = page?.label || 'Filmelo';
 
   const loadUnread = () => {
@@ -151,6 +156,7 @@ export const AppLayout = ({ children }) => {
             <Search size={18}/><span>Search or jump to…</span><kbd>Ctrl K</kbd>
           </button>
           <div className="topbar-actions">
+            {viewingAsTeam() && <button className="focus-pill" onClick={() => viewAsTeam(false)}><Eye size={16}/><span>Viewing as others</span><X size={15}/></button>}
             {focus && <button className="focus-pill" onClick={() => setFocusOpen(true)} aria-label="Back to focus session"><Timer size={16}/>{clock(focusLeft)}</button>}
             {user.role === 'admin' && <button className="btn btn-primary create-btn" onClick={() => setPanel('create')}><Plus size={18}/> New task</button>}
             <button className="topbar-icon-btn only-wide" onClick={() => setPanel('scenes')} aria-label="Change the landscape"><Image size={18}/></button>

@@ -1,166 +1,58 @@
-const express = require('express');
-const router = express.Router();
+const router = require('express').Router();
 const { pool } = require('../db/schema');
-const { auth, requireRole } = require('../middleware/auth');
+const { auth, requireRole, staff } = require('../middleware/auth');
+const { fail, route, blank, changes } = require('../lib/http');
+const { visible, privateFlag, canSeeClient, canSeeProject, log, notify } = require('../lib/access');
 
-// GET /api/deliverables
-router.get('/', auth, async (req, res) => {
-  try {
-    let query, params;
+const FIELDS = { title: { required: true, label: 'Title' }, client_id: { required: true, label: 'Client' }, project_id: {}, video_link: { link: true }, status: { empty: 'draft' }, revision_number: { empty: 1 }, description: {} };
+const fetch = async (user, where = 'TRUE', params = []) => {
+  const scope = user.role === 'client' ? `c.user_id='${user.id}' AND ${visible(user, 'p')}` : visible(user, 'p', 'c');
+  return (await pool.query(`SELECT d.*, c.company_name AS client_name, p.title AS project_title, u.name AS created_by_name, u.avatar_initials AS created_by_initials${privateFlag(user, 'p', 'c')}
+    FROM deliverables d LEFT JOIN clients c ON c.id=d.client_id LEFT JOIN projects p ON p.id=d.project_id LEFT JOIN users u ON u.id=d.created_by WHERE ${scope} AND ${where} ORDER BY d.created_at DESC`, params)).rows;
+};
+const one = async (user, id) => (await fetch(user, 'd.id=$1', [id]))[0] || fail(404, 'Deliverable not found');
+const check = async (req) => {
+  if ('client_id' in req.body && !(await canSeeClient(req.user, req.body.client_id || null))) fail(400, 'That client no longer exists');
+  if ('project_id' in req.body && !(await canSeeProject(req.user, req.body.project_id || null))) fail(400, 'That project no longer exists');
+};
+const clientUser = async (d) => d.is_private ? null : (await pool.query('SELECT c.user_id FROM clients c LEFT JOIN projects p ON p.id=$2 WHERE c.id=$1 AND COALESCE(p.is_hidden,false)=false', [d.client_id, d.project_id])).rows[0]?.user_id;
 
-    if (req.user.role === 'client') {
-      // Clients only see deliverables for their linked client record
-      query = `
-        SELECT d.*, c.company_name as client_name, p.title as project_title,
-               u.name as created_by_name, u.avatar_initials as created_by_initials
-        FROM deliverables d
-        LEFT JOIN clients c ON c.id = d.client_id
-        LEFT JOIN projects p ON p.id = d.project_id
-        LEFT JOIN users u ON u.id = d.created_by
-        WHERE c.user_id = $1
-        ORDER BY d.created_at DESC`;
-      params = [req.user.id];
-    } else {
-      query = `
-        SELECT d.*, c.company_name as client_name, p.title as project_title,
-               u.name as created_by_name, u.avatar_initials as created_by_initials
-        FROM deliverables d
-        LEFT JOIN clients c ON c.id = d.client_id
-        LEFT JOIN projects p ON p.id = d.project_id
-        LEFT JOIN users u ON u.id = d.created_by
-        ORDER BY d.created_at DESC`;
-      params = [];
-    }
-
-    const result = await pool.query(query, params);
-    res.json(result.rows);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Server error' });
-  }
-});
-
-// GET /api/deliverables/:id  (with remarks)
-router.get('/:id', auth, async (req, res) => {
-  try {
-    const result = await pool.query(`
-      SELECT d.*, c.company_name as client_name, p.title as project_title,
-             u.name as created_by_name
-      FROM deliverables d
-      LEFT JOIN clients c ON c.id = d.client_id
-      LEFT JOIN projects p ON p.id = d.project_id
-      LEFT JOIN users u ON u.id = d.created_by
-      WHERE d.id = $1`, [req.params.id]);
-
-    if (!result.rows.length) return res.status(404).json({ error: 'Deliverable not found' });
-
-    const remarks = await pool.query(`
-      SELECT dr.*, u.name as user_name, u.avatar_initials, u.role as user_role
-      FROM deliverable_remarks dr
-      LEFT JOIN users u ON u.id = dr.user_id
-      WHERE dr.deliverable_id = $1
-      ORDER BY dr.created_at ASC`, [req.params.id]);
-
-    res.json({ ...result.rows[0], remarks: remarks.rows });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Server error' });
-  }
-});
-
-// POST /api/deliverables  (admin + professional)
-router.post('/', auth, requireRole('admin', 'professional'), async (req, res) => {
-  const { title, client_id, project_id, video_link, status, revision_number, description } = req.body;
-  if (!title || !client_id) return res.status(400).json({ error: 'Title and client required' });
-
-  try {
-    const result = await pool.query(`
-      INSERT INTO deliverables (title, client_id, project_id, video_link, status, revision_number, description, created_by)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
-      [title, client_id, project_id || null, video_link || null,
-       status || 'draft', revision_number || 1, description || null, req.user.id]);
-
-    // Notify client
-    const clientUser = await pool.query('SELECT user_id FROM clients WHERE id=$1', [client_id]);
-    if (clientUser.rows[0]?.user_id) {
-      await pool.query(
-        `INSERT INTO notifications (user_id, title, message, type, link)
-         VALUES ($1,$2,$3,'deliverable','/client/deliverables')`,
-        [clientUser.rows[0].user_id,
-         'New deliverable ready',
-         `"${title}" has been uploaded for your review.`]);
-    }
-
-    res.status(201).json(result.rows[0]);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// PUT /api/deliverables/:id
-router.put('/:id', auth, requireRole('admin', 'professional'), async (req, res) => {
-  const { title, client_id, project_id, video_link, status, revision_number, description } = req.body;
-  try {
-    const result = await pool.query(`
-      UPDATE deliverables SET
-        title=COALESCE($1,title), client_id=COALESCE($2,client_id),
-        project_id=COALESCE($3,project_id), video_link=COALESCE($4,video_link),
-        status=COALESCE($5,status), revision_number=COALESCE($6,revision_number),
-        description=COALESCE($7,description), updated_at=NOW()
-      WHERE id=$8 RETURNING *`,
-      [title, client_id, project_id, video_link, status, revision_number, description, req.params.id]);
-
-    if (!result.rows.length) return res.status(404).json({ error: 'Deliverable not found' });
-    res.json(result.rows[0]);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// DELETE /api/deliverables/:id
-router.delete('/:id', auth, requireRole('admin'), async (req, res) => {
-  try {
-    await pool.query('DELETE FROM deliverables WHERE id=$1', [req.params.id]);
-    res.json({ message: 'Deleted' });
-  } catch (err) {
-    res.status(500).json({ error: 'Server error' });
-  }
-});
-
-// POST /api/deliverables/:id/remarks  (all roles can remark)
-router.post('/:id/remarks', auth, async (req, res) => {
-  const { content } = req.body;
-  if (!content?.trim()) return res.status(400).json({ error: 'Content required' });
-  try {
-    const result = await pool.query(`
-      INSERT INTO deliverable_remarks (deliverable_id, user_id, content)
-      VALUES ($1,$2,$3) RETURNING *`,
-      [req.params.id, req.user.id, content.trim()]);
-
-    // Notify the deliverable creator
-    const del = await pool.query('SELECT created_by, title FROM deliverables WHERE id=$1', [req.params.id]);
-    if (del.rows[0]?.created_by && del.rows[0].created_by !== req.user.id) {
-      await pool.query(
-        `INSERT INTO notifications (user_id, title, message, type, link)
-         VALUES ($1,$2,$3,'remark','/admin/deliverables')`,
-        [del.rows[0].created_by,
-         'New remark on deliverable',
-         `${req.user.name} left a remark on "${del.rows[0].title}"`]);
-    }
-
-    const full = await pool.query(`
-      SELECT dr.*, u.name as user_name, u.avatar_initials, u.role as user_role
-      FROM deliverable_remarks dr
-      LEFT JOIN users u ON u.id = dr.user_id
-      WHERE dr.id=$1`, [result.rows[0].id]);
-
-    res.status(201).json(full.rows[0]);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Server error' });
-  }
-});
-
+router.use(auth);
+router.get('/', route(async (req, res) => res.json(await fetch(req.user))));
+router.get('/:id', route(async (req, res) => {
+  const d = await one(req.user, req.params.id);
+  const r = await pool.query(`SELECT r.*, COALESCE(u.name,'Former member') AS user_name, u.avatar_initials, u.role AS user_role FROM deliverable_remarks r LEFT JOIN users u ON u.id=r.user_id WHERE r.deliverable_id=$1 ORDER BY r.created_at`, [d.id]);
+  res.json({ ...d, remarks: r.rows });
+}));
+router.post('/:id/remarks', route(async (req, res) => {
+  if (blank(req.body.content)) fail(400, 'Write something first');
+  const d = await one(req.user, req.params.id);
+  const r = await pool.query(`WITH n AS (INSERT INTO deliverable_remarks (deliverable_id,user_id,content) VALUES ($1,$2,$3) RETURNING *) SELECT n.*, u.name AS user_name, u.avatar_initials, u.role AS user_role FROM n JOIN users u ON u.id=n.user_id`, [d.id, req.user.id, req.body.content.trim()]);
+  // The maker hears from the client, and the client hears from the team
+  const to = req.user.role === 'client' ? d.created_by : await clientUser(d);
+  if (to && to !== req.user.id) await notify(to, 'New remark', `${req.user.name} left a remark on "${d.title}"`, 'remark', 'deliverables');
+  res.status(201).json(r.rows[0]);
+}));
+router.post('/', staff, route(async (req, res) => {
+  if (blank(req.body.title) || blank(req.body.client_id)) fail(400, 'Title and client required');
+  await check(req);
+  const { sets, values } = changes(req.body, FIELDS), cols = [...sets.map(s => s.split('=')[0]), 'created_by']; values.push(req.user.id);
+  const id = (await pool.query(`INSERT INTO deliverables (${cols}) VALUES (${values.map((_, i) => `$${i + 1}`)}) RETURNING id`, values)).rows[0].id;
+  const d = await one(req.user, id);
+  await notify(await clientUser(d), 'New deliverable ready', `"${d.title}" is ready for your review.`, 'deliverable', 'deliverables');
+  await log(req.user, 'create_deliverable', 'deliverable', id, { title: d.title }, !!d.is_private);
+  res.status(201).json(d);
+}));
+router.put('/:id', staff, route(async (req, res) => {
+  await one(req.user, req.params.id); await check(req);
+  const { sets, values } = changes(req.body, FIELDS);
+  if (sets.length) await pool.query(`UPDATE deliverables SET ${sets},updated_at=NOW() WHERE id=$${values.length + 1}`, [...values, req.params.id]);
+  res.json(await one(req.user, req.params.id));
+}));
+router.delete('/:id', requireRole('admin'), route(async (req, res) => {
+  const d = await one(req.user, req.params.id);
+  await log(req.user, 'delete_deliverable', 'deliverable', d.id, { title: d.title }, !!d.is_private);
+  await pool.query('DELETE FROM deliverables WHERE id=$1', [d.id]);
+  res.json({ message: 'Deleted' });
+}));
 module.exports = router;

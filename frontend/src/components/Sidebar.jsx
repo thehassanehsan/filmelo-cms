@@ -2,7 +2,7 @@ import { NavLink, Link, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard, Users, Briefcase, CheckSquare, FileText, Receipt,
   Activity, Settings, Building2, MessageSquare, HardDrive,
-  ClipboardList, Film, Users2, TrendingUp, DollarSign, Network, Orbit, Waves, Download, Sun, CalendarRange, LayoutGrid, Smartphone
+  ClipboardList, Film, Users2, TrendingUp, DollarSign, Network, Orbit, Waves, Download, Sun, CalendarRange, LayoutGrid, Smartphone, EyeOff
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useWorkspace } from '../context/WorkspaceContext';
@@ -69,15 +69,15 @@ const CLIENT_NAV = [
   { label:'Get the app',   icon:Smartphone,      to:'/get-app' },
 ];
 
-export const roleLabels = { admin:'Admin portal', professional:'Team portal', client:'Client portal' };
+export const roleLabels = { super:'Super admin', admin:'Admin portal', professional:'Team portal', client:'Client portal' };
 
-export const navSections = (role) =>
+export const navSections = (role, isSuper) =>
   role === 'admin' ? [
     { label:'Work',     items:ADMIN_MAIN },
     { label:'Reports',  items:ADMIN_REPORTS },
     { label:'Talk',     items:ADMIN_COMMS },
     { label:'Business', items:ADMIN_BUSINESS },
-    { label:'Manage',   items:ADMIN_MANAGE },
+    { label:'Manage',   items: isSuper ? [...ADMIN_MANAGE, { label:'Private', icon:EyeOff, to:'/admin/private' }] : ADMIN_MANAGE },
   ] : [{ label:'', items: role === 'professional' ? PROF_NAV : CLIENT_NAV }];
 
 export const homePath = (role) => role === 'admin' ? '/admin' : role === 'professional' ? '/professional' : '/client';

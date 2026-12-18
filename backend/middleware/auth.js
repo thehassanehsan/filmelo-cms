@@ -1,25 +1,28 @@
 const jwt = require('jsonwebtoken');
+const { pool } = require('../db/schema');
+const { route } = require('../lib/http');
+const { sessionKey } = require('../lib/super');
 
-const auth = (req, res, next) => {
+// The account is read fresh each time, so a role change, a deactivation or a new
+// password takes effect straight away instead of when the 7-day token runs out.
+const auth = route(async (req, res, next) => {
   const header = req.headers.authorization;
-  if (!header || !header.startsWith('Bearer ')) {
-    return res.status(401).json({ error: 'No token provided' });
-  }
-  const token = header.split(' ')[1];
-  try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    req.user = decoded;
-    next();
-  } catch {
-    return res.status(401).json({ error: 'Invalid or expired token' });
-  }
-};
-
-const requireRole = (...roles) => (req, res, next) => {
-  if (!roles.includes(req.user.role)) {
-    return res.status(403).json({ error: 'Access denied' });
-  }
+  if (!header?.startsWith('Bearer ')) return res.status(401).json({ error: 'Please sign in' });
+  let token;
+  try { token = jwt.verify(header.slice(7), process.env.JWT_SECRET); }
+  catch { return res.status(401).json({ error: 'Your session has ended. Please sign in again.' }); }
+  const r = await pool.query('SELECT id,name,email,role,is_super,is_active,password_hash FROM users WHERE id=$1', [token.id]);
+  const user = r.rows[0];
+  const stale = user && token.v !== sessionKey(user); // the password has changed since this session began
+  if (!user || !user.is_active || stale) return res.status(401).json({ error: 'Your session has ended. Please sign in again.' });
+  req.user = { id: user.id, name: user.name, email: user.email, role: user.role, is_super: user.is_super };
+  // The super admin can look at the workspace the way everyone else sees it
+  req.user.sees_private = user.is_super && req.headers['x-view-as'] !== 'team';
   next();
-};
+});
 
-module.exports = { auth, requireRole };
+const requireRole = (...roles) => (req, res, next) => roles.includes(req.user.role) ? next() : res.status(403).json({ error: 'You don\'t have access to this' });
+const requireSuper = (req, res, next) => req.user.is_super ? next() : res.status(404).json({ error: 'Not found' });
+const staff = requireRole('admin', 'professional');
+
+module.exports = { auth, requireRole, requireSuper, staff };

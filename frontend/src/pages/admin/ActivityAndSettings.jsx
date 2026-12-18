@@ -1,10 +1,14 @@
 import { useState, useEffect } from 'react';
 import { Activity, Save } from 'lucide-react';
 import { api } from '../../utils/api';
-import { Avatar, EmptyState, Spinner, toast, timeAgo } from '../../components/ui';
+import { Avatar, EmptyState, Spinner, toast, timeAgo, PrivateTag } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 
+const WORDS = { login: 'signed in', create_user: 'added', update_user: 'updated', approve_user: 'approved', deactivate_user: 'switched off', create_client: 'added the client', delete_client: 'deleted the client', create_project: 'started the project', delete_project: 'deleted the project', create_task: 'added the task', finish_task: 'finished', delete_task: 'deleted the task', create_deliverable: 'uploaded', delete_deliverable: 'deleted', create_report: 'wrote the report', delete_report: 'deleted the report', create_invoice: 'created invoice', invoice_paid: 'marked as paid', delete_invoice: 'deleted invoice', made_private: 'made private', made_visible: 'made visible' };
+export const activityText = (a) => ({ verb: WORDS[a.action] || a.action?.replace(/_/g, ' '), what: a.details?.title || a.details?.name || a.details?.company_name || '' });
+
 export const ActivityPage = () => {
+  const { user } = useAuth();
   const [log, setLog] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -12,45 +16,30 @@ export const ActivityPage = () => {
     api.get('/activity').then(setLog).catch(e => toast.error(e.message)).finally(() => setLoading(false));
   }, []);
 
-  const ACTION_COLOR = {
-    login: 'var(--green)', create_user: 'var(--accent)', create_client: 'var(--blue)',
-    create_project: 'var(--orange)', create_task: 'var(--yellow)',
+  const setVisibility = async (entry, visibility) => {
+    const put = (v) => setLog(l => l.map(a => a.id === entry.id ? { ...a, visibility: v } : a));
+    put(visibility);
+    try { await api.put(`/private/log/${entry.id}`, { visibility }); }
+    catch (err) { put(entry.visibility); toast.error(err.message); }
   };
 
   return (
     <>
       <div className="page-header">
-        <div className="page-header-left">
-          <h1>Activity Log</h1>
-          <p className="text-sm text-muted">Last 100 events</p>
-        </div>
+        <div className="page-header-left"><h1>Activity</h1><p className="text-sm text-muted">The last 200 events</p></div>
       </div>
       <div className="card">
-        {loading ? (
-          <div style={{ display: 'flex', justifyContent: 'center', padding: '3rem' }}><Spinner /></div>
-        ) : log.length === 0 ? (
-          <EmptyState icon={<Activity size={40}/>} title="No activity yet" description="Events will appear here as the team uses the system" />
-        ) : (
-          <div>
-            {log.map((a, i) => (
-              <div key={a.id} style={{ display: 'flex', gap: '1rem', padding: '0.85rem 0', borderBottom: i < log.length - 1 ? '1px solid var(--border)' : 'none', alignItems: 'flex-start' }}>
-                <Avatar initials={a.avatar_initials || a.user_name?.[0] || '?'} size="sm" />
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: '0.875rem' }}>
-                    <span style={{ fontWeight: 600, color: 'var(--text)' }}>{a.user_name || 'System'}</span>
-                    {' '}
-                    <span style={{ color: ACTION_COLOR[a.action] || 'var(--text2)', fontWeight: 500 }}>{a.action?.replace(/_/g, ' ')}</span>
-                    {a.details?.title && <span style={{ color: 'var(--text3)' }}> — {a.details.title || a.details.name || a.details.company_name}</span>}
-                  </div>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--text3)', marginTop: '0.15rem' }}>
-                    {a.entity_type && <span style={{ marginRight: '0.5rem', textTransform: 'capitalize' }}>{a.entity_type}</span>}
-                    {timeAgo(a.created_at)}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+        {loading ? <div className="center-pad"><Spinner/></div>
+        : log.length === 0 ? <EmptyState icon={<div className="empty-state-icon"><Activity size={24}/></div>} title="Quiet so far" description="Events appear here as the team works."/>
+        : log.map(a => { const { verb, what } = activityText(a); return (
+          <div key={a.id} className={`log-row ${a.visibility === 'hidden' ? 'is-hidden' : ''}`}>
+            <Avatar initials={a.avatar_initials || a.user_name?.[0] || '?'} size="sm"/>
+            <div className="log-text"><strong>{a.user_name || 'System'}</strong> {verb} {what && <b>{what}</b>}<small>{timeAgo(a.created_at)}</small></div>
+            {'visibility' in a && user?.is_super && (['made_private', 'made_visible'].includes(a.action) ? <PrivateTag on/> : (
+              <select className="form-select log-select" aria-label={`Who can see: ${a.user_name || 'System'} ${verb} ${what}`} value={a.visibility} onChange={e => setVisibility(a, e.target.value)}>
+                <option value="all">Everyone sees it</option><option value="nameless">Hide the name</option><option value="hidden">Only me</option>
+              </select>))}
+          </div>); })}
       </div>
     </>
   );
@@ -68,14 +57,17 @@ export const SettingsPage = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (form.new_password && form.new_password !== form.confirm_password) return toast.error('New passwords do not match');
+    if (form.new_password && form.new_password.length < 8) return toast.error('New password must be at least 8 characters');
+    if (form.new_password && !form.current_password) return toast.error('Enter your current password first');
+    if (form.new_password !== form.confirm_password) return toast.error('New passwords do not match');
     setLoading(true);
     try {
-      await api.put('/auth/profile', {
+      const { token } = await api.put('/auth/profile', {
         name: form.name,
         backup_email: form.backup_email,
         ...(form.new_password ? { current_password: form.current_password, new_password: form.new_password } : {})
       });
+      if (token) localStorage.setItem('fm_token', token); // other devices are signed out
       await loadUser();
       toast.success('Settings saved');
       setForm(f => ({ ...f, current_password: '', new_password: '', confirm_password: '' }));
@@ -99,7 +91,7 @@ export const SettingsPage = () => {
             <div>
               <div style={{ fontWeight: 600, color: 'var(--text)', marginBottom: '0.15rem' }}>{user?.name}</div>
               <div style={{ fontSize: '0.8125rem', color: 'var(--text3)' }}>{user?.email}</div>
-              <div style={{ fontSize: '0.8125rem', color: 'var(--accent)', marginTop: '0.15rem', textTransform: 'capitalize' }}>{user?.role}</div>
+              <div style={{ fontSize: '0.8125rem', color: 'var(--accent)', marginTop: '0.15rem', textTransform: 'capitalize' }}>{user?.is_super ? 'Super admin' : user?.role}</div>
             </div>
           </div>
           <form onSubmit={handleSubmit}>

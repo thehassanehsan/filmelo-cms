@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Download, FileText, Loader, Calendar } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 import { api } from '../../utils/api';
 import { Spinner, toast, fmtDate, fmtCurrency } from '../../components/ui';
 
@@ -12,7 +13,7 @@ const buildReportHTML = (data) => {
 
   const fmt = (n) => n != null ? new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:0}).format(n) : '—';
   const fd = (d) => d ? new Date(d).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) : '—';
-  const esc = (s) => (s || '').toString().replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const esc = (s) => (s || '').toString().replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 
   const sectionHeader = (title, count) => `
     <div class="section-header">
@@ -287,13 +288,15 @@ export const ExportPage = () => {
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth() + 1);
+  const { user } = useAuth();
+  const [withPrivate, setWithPrivate] = useState(false);
   const [loading, setLoading] = useState(false);
   const [preview, setPreview] = useState(null);
 
   const generate = async (openPreview = false) => {
     setLoading(true);
     try {
-      const data = await api.get(`/export/monthly?year=${year}&month=${month}`);
+      const data = await api.get(`/export/monthly?year=${year}&month=${month}${withPrivate ? '&private=1' : ''}`);
       const html = buildReportHTML(data);
 
       if (window.FilmeloApp?.print) {
@@ -301,6 +304,7 @@ export const ExportPage = () => {
         window.FilmeloApp.print(html, `Filmelo report ${MONTHS[month-1]} ${year}`);
       } else if (openPreview) {
         const win = window.open('', '_blank');
+        if (!win) throw new Error('Your browser blocked the new tab. Allow pop-ups for this site, or use Download.');
         win.document.write(html);
         win.document.close();
         toast.success('Report opened — use your browser\'s Print → Save as PDF to download');
@@ -359,6 +363,7 @@ export const ExportPage = () => {
           </div>
         </div>
 
+        {user?.is_super && <label className="check-row"><input type="checkbox" checked={withPrivate} onChange={e => setWithPrivate(e.target.checked)}/> Include private items. Only do this for a copy you keep yourself.</label>}
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', marginTop: '0.5rem' }}>
           <button className="btn btn-primary" onClick={() => generate(true)} disabled={loading} style={{ flex: 1 }}>
             {loading ? <Spinner /> : <><FileText size={15}/> Preview & Print</>}

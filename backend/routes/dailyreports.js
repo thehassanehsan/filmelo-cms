@@ -1,109 +1,26 @@
-const express = require('express');
-const router = express.Router();
+const router = require('express').Router();
 const { pool } = require('../db/schema');
-const { auth } = require('../middleware/auth');
+const { auth, staff } = require('../middleware/auth');
+const { fail, route, blank, changes } = require('../lib/http');
 
-// GET /api/dailyreports
-router.get('/', auth, async (req, res) => {
-  try {
-    const isAdmin = req.user.role === 'admin';
-    let query, params;
+const FIELDS = { report_date: { required: true, label: 'Date' }, tasks_completed: {}, projects_worked: {}, drive_links: {}, notes: {} };
+const fetch = async (user, where = 'TRUE', params = []) => (await pool.query(`SELECT d.*, u.name AS author_name, u.avatar_initials AS author_initials FROM daily_reports d LEFT JOIN users u ON u.id=d.user_id
+  WHERE ${user.role === 'admin' ? 'TRUE' : `d.user_id='${user.id}'`} AND ${where} ORDER BY d.report_date DESC, d.created_at DESC`, params)).rows;
+const one = async (user, id) => (await fetch(user, 'd.id=$1', [id]))[0] || fail(404, 'Report not found');
 
-    if (isAdmin) {
-      query = `
-        SELECT dr.*, u.name as author_name, u.avatar_initials as author_initials
-        FROM daily_reports dr
-        LEFT JOIN users u ON u.id = dr.user_id
-        ORDER BY dr.report_date DESC, dr.created_at DESC
-      `;
-      params = [];
-    } else {
-      query = `
-        SELECT dr.*, u.name as author_name, u.avatar_initials as author_initials
-        FROM daily_reports dr
-        LEFT JOIN users u ON u.id = dr.user_id
-        WHERE dr.user_id = $1
-        ORDER BY dr.report_date DESC, dr.created_at DESC
-      `;
-      params = [req.user.id];
-    }
-
-    const result = await pool.query(query, params);
-    res.json(result.rows);
-  } catch (err) {
-    console.error('dailyreports GET error:', err.message);
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// POST /api/dailyreports
-router.post('/', auth, async (req, res) => {
-  const { tasks_completed, projects_worked, drive_links, notes, report_date } = req.body;
-  try {
-    const result = await pool.query(
-      `INSERT INTO daily_reports (user_id, tasks_completed, projects_worked, drive_links, notes, report_date)
-       VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
-      [
-        req.user.id,
-        tasks_completed?.trim() || null,
-        projects_worked?.trim() || null,
-        drive_links?.trim() || null,
-        notes?.trim() || null,
-        report_date || new Date().toISOString().split('T')[0],
-      ]
-    );
-    const full = await pool.query(
-      `SELECT dr.*, u.name as author_name, u.avatar_initials as author_initials
-       FROM daily_reports dr LEFT JOIN users u ON u.id = dr.user_id WHERE dr.id = $1`,
-      [result.rows[0].id]
-    );
-    res.status(201).json(full.rows[0]);
-  } catch (err) {
-    console.error('dailyreports POST error:', err.message);
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// PUT /api/dailyreports/:id
-router.put('/:id', auth, async (req, res) => {
-  const { tasks_completed, projects_worked, drive_links, notes, report_date } = req.body;
-  try {
-    const check = await pool.query('SELECT user_id FROM daily_reports WHERE id=$1', [req.params.id]);
-    if (!check.rows.length) return res.status(404).json({ error: 'Not found' });
-    if (req.user.role !== 'admin' && check.rows[0].user_id !== req.user.id)
-      return res.status(403).json({ error: 'Forbidden' });
-
-    const result = await pool.query(
-      `UPDATE daily_reports SET
-        tasks_completed = COALESCE($1, tasks_completed),
-        projects_worked = COALESCE($2, projects_worked),
-        drive_links     = COALESCE($3, drive_links),
-        notes           = COALESCE($4, notes),
-        report_date     = COALESCE($5, report_date),
-        updated_at      = NOW()
-       WHERE id = $6 RETURNING *`,
-      [tasks_completed, projects_worked, drive_links, notes, report_date, req.params.id]
-    );
-    res.json(result.rows[0]);
-  } catch (err) {
-    console.error('dailyreports PUT error:', err.message);
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// DELETE /api/dailyreports/:id
-router.delete('/:id', auth, async (req, res) => {
-  try {
-    const check = await pool.query('SELECT user_id FROM daily_reports WHERE id=$1', [req.params.id]);
-    if (!check.rows.length) return res.status(404).json({ error: 'Not found' });
-    if (req.user.role !== 'admin' && check.rows[0].user_id !== req.user.id)
-      return res.status(403).json({ error: 'Forbidden' });
-    await pool.query('DELETE FROM daily_reports WHERE id=$1', [req.params.id]);
-    res.json({ ok: true });
-  } catch (err) {
-    console.error('dailyreports DELETE error:', err.message);
-    res.status(500).json({ error: err.message });
-  }
-});
-
+router.use(auth, staff);
+router.get('/', route(async (req, res) => res.json(await fetch(req.user))));
+router.post('/', route(async (req, res) => {
+  if (['tasks_completed', 'projects_worked', 'notes', 'drive_links'].every(k => blank(req.body[k]))) fail(400, 'Write at least one thing you worked on');
+  const { sets, values } = changes(req.body, FIELDS), cols = [...sets.map(s => s.split('=')[0]), 'user_id']; values.push(req.user.id);
+  const id = (await pool.query(`INSERT INTO daily_reports (${cols}) VALUES (${values.map((_, i) => `$${i + 1}`)}) RETURNING id`, values)).rows[0].id;
+  res.status(201).json(await one(req.user, id));
+}));
+router.put('/:id', route(async (req, res) => {
+  await one(req.user, req.params.id);
+  const { sets, values } = changes(req.body, FIELDS);
+  if (sets.length) await pool.query(`UPDATE daily_reports SET ${sets},updated_at=NOW() WHERE id=$${values.length + 1}`, [...values, req.params.id]);
+  res.json(await one(req.user, req.params.id));
+}));
+router.delete('/:id', route(async (req, res) => { await one(req.user, req.params.id); await pool.query('DELETE FROM daily_reports WHERE id=$1', [req.params.id]); res.json({ ok: true }); }));
 module.exports = router;

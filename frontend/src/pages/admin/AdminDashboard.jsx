@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { Building2, Briefcase, CheckSquare, DollarSign, Users, TrendingUp } from 'lucide-react';
+import { activityText } from './ActivityAndSettings';
 import { api } from '../../utils/api';
 import { Avatar, Badge, fmtCurrency, timeAgo, Hero, plural, Spinner, Roll } from '../../components/ui';
 import { Bloom } from '../../components/Viz';
@@ -65,14 +66,14 @@ export const AdminDashboard = () => {
           <div className="stat-icon green"><DollarSign size={18}/></div>
           <div className="stat-info">
             <div className="stat-value"><Roll value={fmtCurrency(stats.revenue)}/></div>
-            <div className="stat-label">Total Revenue</div>
+            <div className="stat-label">Paid so far</div>
           </div>
         </div>
         <div className="stat-card">
           <div className="stat-icon orange"><TrendingUp size={18}/></div>
           <div className="stat-info">
             <div className="stat-value"><Roll value={stats.pending_invoices}/></div>
-            <div className="stat-label">Pending Invoices</div>
+            <div className="stat-label">Unpaid invoices</div>
           </div>
         </div>
         <div className="stat-card">
@@ -107,8 +108,7 @@ export const AdminDashboard = () => {
               <Avatar initials={a.avatar_initials || a.user_name?.[0] || '?'} size="sm" />
               <div style={{ flex: 1 }}>
                 <span style={{ color: 'var(--text)', fontSize: '0.82rem', fontWeight: 500 }}>{a.user_name || 'Unknown'}</span>
-                <span style={{ color: 'var(--text3)', fontSize: '0.82rem' }}> {a.action?.replace(/_/g, ' ')}</span>
-                {a.details?.title && <span style={{ color: 'var(--text2)', fontSize: '0.82rem' }}> — <em>{a.details.title}</em></span>}
+                <span style={{ color: 'var(--text3)', fontSize: '0.875rem' }}> {activityText(a).verb} <span style={{ color: 'var(--text2)' }}>{activityText(a).what}</span></span>
               </div>
               <div style={{ fontSize: '0.75rem', color: 'var(--text3)', flexShrink: 0 }}>{timeAgo(a.created_at)}</div>
             </div>

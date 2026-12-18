@@ -6,19 +6,31 @@ const getToken = () => localStorage.getItem('fm_token');
 const seen = new Map();
 export const forget = () => seen.clear();
 
+// The super admin can switch to what everyone else sees
+export const viewingAsTeam = () => { try { return sessionStorage.getItem('fm_view_as') === 'team'; } catch { return false; } };
+export const viewAsTeam = (on) => { on ? sessionStorage.setItem('fm_view_as', 'team') : sessionStorage.removeItem('fm_view_as'); forget(); location.reload(); };
+
 const request = async (method, path, body) => {
   const token = getToken();
   const opts = {
     method,
     headers: {
       'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {})
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(viewingAsTeam() ? { 'X-View-As': 'team' } : {})
     },
     ...(body ? { body: JSON.stringify(body) } : {})
   };
-  const res = await fetch(`${BASE}${path}`, opts);
+  let res;
+  try { res = await fetch(`${BASE}${path}`, opts); }
+  catch { throw new Error('No connection. Check your internet and try again.'); }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+  if (!res.ok) {
+    if (res.status === 401 && token && !path.startsWith('/auth/login')) window.dispatchEvent(new Event('fm:signed-out'));
+    const err = new Error(data.error || 'Something went wrong. Please try again.');
+    err.status = res.status;
+    throw err;
+  }
   if (method === 'GET') seen.set(path, data);
   return data;
 };

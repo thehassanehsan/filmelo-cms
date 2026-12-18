@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Plus, Edit2, Trash2, Search, Play, MessageSquare, ExternalLink, Film } from 'lucide-react';
+import { formFrom } from '../lib/form';
 import { api } from '../utils/api';
 import { Modal, Confirm, Badge, EmptyState, Spinner, Avatar, fmtDate, timeAgo, toast } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
@@ -8,7 +9,7 @@ import { useAuth } from '../context/AuthContext';
 const toEmbedUrl = (link) => {
   if (!link) return null;
   // YouTube
-  const ytMatch = link.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+  const ytMatch = link.match(/(?:youtube\.com\/watch\?(?:.*&)?v=|youtu\.be\/|youtube\.com\/shorts\/)([a-zA-Z0-9_-]{11})/);
   if (ytMatch) return `https://www.youtube.com/embed/${ytMatch[1]}`;
   // Vimeo
   const vmMatch = link.match(/vimeo\.com\/(\d+)/);
@@ -18,7 +19,9 @@ const toEmbedUrl = (link) => {
   if (gdMatch) return `https://drive.google.com/file/d/${gdMatch[1]}/preview`;
   // Already embed URL
   if (link.includes('/embed/') || link.includes('/preview')) return link;
-  return link;
+  const id = link.match(/drive\.google\.com\/(?:open|uc)\?(?:.*&)?id=([\w-]+)/);
+  if (id) return `https://drive.google.com/file/d/${id[1]}/preview`;
+  return null; // other sites refuse to be embedded, so show an Open button instead
 };
 
 const StatusBadge = ({ status }) => {
@@ -31,10 +34,10 @@ const StatusBadge = ({ status }) => {
 };
 
 const DeliverableForm = ({ initial, clients, projects, onSave, onClose }) => {
-  const [form, setForm] = useState(initial || {
+  const [form, setForm] = useState(() => formFrom({
     title: '', client_id: '', project_id: '', video_link: '',
     status: 'draft', revision_number: 1, description: ''
-  });
+  }, initial));
   const [loading, setLoading] = useState(false);
   const set = k => e => setForm(f => ({ ...f, [k]: e.target.value }));
 
@@ -55,7 +58,7 @@ const DeliverableForm = ({ initial, clients, projects, onSave, onClose }) => {
       <div className="form-row">
         <div className="form-group">
           <label className="form-label">Client *</label>
-          <select className="form-select" value={form.client_id} onChange={set('client_id')} required>
+          <select className="form-select" value={form.client_id} onChange={e => setForm(f => ({ ...f, client_id: e.target.value, project_id: '' }))} required>
             <option value="">Select client</option>
             {clients.map(c => <option key={c.id} value={c.id}>{c.company_name}</option>)}
           </select>
@@ -64,7 +67,7 @@ const DeliverableForm = ({ initial, clients, projects, onSave, onClose }) => {
           <label className="form-label">Project</label>
           <select className="form-select" value={form.project_id} onChange={set('project_id')}>
             <option value="">No project</option>
-            {projects.map(p => <option key={p.id} value={p.id}>{p.title}</option>)}
+            {projects.filter(p => !form.client_id || p.client_id === form.client_id).map(p => <option key={p.id} value={p.id}>{p.title}</option>)}
           </select>
         </div>
       </div>
@@ -326,7 +329,7 @@ export const DeliverablesPage = ({ readOnly = false }) => {
                     {!readOnly && (
                       <div style={{ display: 'flex', gap: '0.3rem' }}>
                         <button className="btn btn-ghost btn-icon" onClick={() => setModal({ item: d })} title="Edit"><Edit2 size={13}/></button>
-                        <button className="btn btn-danger btn-icon" onClick={() => setDel(d)} title="Delete"><Trash2 size={13}/></button>
+                        {user?.role === 'admin' && <button className="btn btn-danger btn-icon" onClick={() => setDel(d)} title="Delete"><Trash2 size={13}/></button>}
                       </div>
                     )}
                   </div>

@@ -1,12 +1,14 @@
 import { useState, useEffect } from 'react';
 import { Plus, Search, Edit2, UserX, UserCheck, Users } from 'lucide-react';
+import { formFrom } from '../../lib/form';
+import { useAuth } from '../../context/AuthContext';
 import { api } from '../../utils/api';
 import { Modal, Confirm, Badge, EmptyState, Spinner, Avatar, fmtDate, toast } from '../../components/ui';
 
 const roleColors = { admin: 'var(--accent)', professional: 'var(--info)', client: 'var(--ok)' };
 
 const UserForm = ({ initial, onSave, onClose }) => {
-  const [form, setForm] = useState(initial || { name: '', email: '', password: '', role: 'professional', backup_email: '', is_active: true });
+  const [form, setForm] = useState(() => formFrom({ name: '', email: '', password: '', new_password: '', role: 'professional', backup_email: '', is_active: true }, initial));
   const [loading, setLoading] = useState(false);
   const set = k => e => setForm(f => ({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
 
@@ -47,8 +49,15 @@ const UserForm = ({ initial, onSave, onClose }) => {
       {!initial && (
         <div className="form-group">
           <label className="form-label">Password *</label>
-          <input className="form-input" type="password" value={form.password} onChange={set('password')} required placeholder="Min 8 characters" />
+          <input className="form-input" type="password" value={form.password} onChange={set('password')} required minLength={8} autoComplete="new-password" placeholder="Min 8 characters" />
           <div className="form-hint">The user can change this after first login.</div>
+        </div>
+      )}
+      {initial && (
+        <div className="form-group">
+          <label className="form-label">Set a new password</label>
+          <input className="form-input" type="password" autoComplete="new-password" minLength={8} value={form.new_password} onChange={set('new_password')} placeholder="Leave empty to keep the current one" />
+          <div className="form-hint">They are signed out everywhere and use the new one.</div>
         </div>
       )}
       {initial && (
@@ -70,6 +79,7 @@ const UserForm = ({ initial, onSave, onClose }) => {
 };
 
 export const TeamPage = () => {
+  const { user: me } = useAuth();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -104,9 +114,17 @@ export const TeamPage = () => {
     }
   };
 
+  const approve = async (u) => {
+    try {
+      const updated = await api.put(`/users/${u.id}`, { is_active: true });
+      setUsers(prev => prev.map(x => x.id === u.id ? updated : x));
+      toast.success(u.pending ? `${u.name} can sign in now` : `${u.name} is active again`);
+    } catch (err) { toast.error(err.message); }
+  };
+
   const handleDeactivate = async () => {
     await api.delete(`/users/${deactivate.id}`);
-    setUsers(prev => prev.map(u => u.id === deactivate.id ? { ...u, is_active: false } : u));
+    setUsers(prev => prev.map(u => u.id === deactivate.id ? { ...u, is_active: false, pending: false } : u));
     toast.success('User deactivated');
   };
 
@@ -156,15 +174,14 @@ export const TeamPage = () => {
                       </span>
                     </td>
                     <td>
-                      {u.is_active !== false
-                        ? <span style={{ fontSize: '0.8125rem', color: 'var(--green)', display: 'flex', alignItems: 'center', gap: 4 }}><span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--green)', display: 'inline-block' }} />Active</span>
-                        : <span style={{ fontSize: '0.8125rem', color: 'var(--text3)' }}>Inactive</span>}
+                      <Badge status={u.pending ? 'pending' : u.is_active ? 'active' : 'inactive'}/>
                     </td>
                     <td style={{ fontSize: '0.8125rem', color: 'var(--text3)' }}>{fmtDate(u.created_at)}</td>
                     <td>
                       <div style={{ display: 'flex', gap: '0.35rem' }}>
                         <button className="btn btn-ghost btn-icon" onClick={() => setModal({ user: u })} title="Edit"><Edit2 size={13}/></button>
-                        {u.is_active !== false && (
+                        {!u.is_active && <button className={`btn btn-sm ${u.pending ? 'btn-primary act' : 'btn-secondary'}`} onClick={() => approve(u)}>{u.pending ? 'Approve' : 'Switch on'}</button>}
+                        {u.is_active && u.id !== me.id && (
                           <button className="btn btn-danger btn-icon" onClick={() => setDeactivate(u)} title="Deactivate"><UserX size={13}/></button>
                         )}
                       </div>

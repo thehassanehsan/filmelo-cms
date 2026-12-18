@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react';
 import { Plus, Search, Edit2, Trash2, Receipt, CheckCircle } from 'lucide-react';
+import { today } from '../../lib/tasks';
+import { formFrom } from '../../lib/form';
 import { api } from '../../utils/api';
 import { Modal, Confirm, Badge, EmptyState, Spinner, fmtDate, fmtCurrency, toast, Roll } from '../../components/ui';
 
 const InvoiceForm = ({ initial, clients, projects, onSave, onClose }) => {
-  const [form, setForm] = useState(initial || { client_id: '', project_id: '', amount: '', due_date: '', notes: '' });
+  const [form, setForm] = useState(() => formFrom({ client_id: '', project_id: '', amount: '', due_date: '', notes: '' }, initial));
   const [loading, setLoading] = useState(false);
   const set = k => e => setForm(f => ({ ...f, [k]: e.target.value }));
 
@@ -21,16 +23,16 @@ const InvoiceForm = ({ initial, clients, projects, onSave, onClose }) => {
       <div className="form-row">
         <div className="form-group">
           <label className="form-label">Client *</label>
-          <select className="form-select" value={form.client_id} onChange={set('client_id')} required>
+          <select className="form-select" value={form.client_id} disabled={!!initial} onChange={e => setForm(f => ({ ...f, client_id: e.target.value, project_id: '' }))} required>
             <option value="">Select client</option>
             {clients.map(c => <option key={c.id} value={c.id}>{c.company_name}</option>)}
           </select>
         </div>
         <div className="form-group">
           <label className="form-label">Project</label>
-          <select className="form-select" value={form.project_id} onChange={set('project_id')}>
+          <select className="form-select" value={form.project_id} disabled={!!initial} onChange={set('project_id')}>
             <option value="">No project</option>
-            {projects.map(p => <option key={p.id} value={p.id}>{p.title}</option>)}
+            {projects.filter(p => !form.client_id || p.client_id === form.client_id).map(p => <option key={p.id} value={p.id}>{p.title}</option>)}
           </select>
         </div>
       </div>
@@ -83,18 +85,27 @@ export const InvoicesPage = ({ readOnly = false }) => {
   });
 
   const totalPaid = invoices.filter(i => i.status === 'paid').reduce((s, i) => s + Number(i.amount), 0);
-  const totalPending = invoices.filter(i => i.status === 'pending').reduce((s, i) => s + Number(i.amount), 0);
+  const totalPending = invoices.filter(i => ['pending', 'overdue'].includes(i.status)).reduce((s, i) => s + Number(i.amount), 0);
 
   const handleSave = async (form) => {
+    if (modal?.invoice) {
+      const { amount, due_date, notes } = form;
+      const updated = await api.put(`/invoices/${modal.invoice.id}`, { amount, due_date, notes });
+      setInvoices(prev => prev.map(i => i.id === updated.id ? updated : i));
+      toast.success('Invoice saved');
+      return;
+    }
     const created = await api.post('/invoices', form);
     setInvoices(prev => [created, ...prev]);
     toast.success('Invoice created');
   };
 
   const markPaid = async (inv) => {
-    const updated = await api.put(`/invoices/${inv.id}`, { status: 'paid', paid_date: new Date().toISOString().split('T')[0] });
-    setInvoices(prev => prev.map(i => i.id === updated.id ? updated : i));
-    toast.success('Invoice marked as paid');
+    const set = async (body) => { const u = await api.put(`/invoices/${inv.id}`, body); setInvoices(prev => prev.map(i => i.id === u.id ? u : i)); };
+    try {
+      await set({ status: 'paid', paid_date: today() });
+      toast.success(`${inv.invoice_number} marked as paid`, { label: 'Undo', run: () => set({ status: 'pending' }).catch(e => toast.error(e.message)) });
+    } catch (err) { toast.error(err.message); }
   };
 
   const handleDelete = async () => {
@@ -121,7 +132,7 @@ export const InvoicesPage = ({ readOnly = false }) => {
           </div>
           <div className="stat-card">
             <div className="stat-icon yellow"><Receipt size={18}/></div>
-            <div className="stat-info"><div className="stat-value"><Roll value={fmtCurrency(totalPending)}/></div><div className="stat-label">Pending</div></div>
+            <div className="stat-info"><div className="stat-value"><Roll value={fmtCurrency(totalPending)}/></div><div className="stat-label">Waiting to be paid</div></div>
           </div>
           <div className="stat-card">
             <div className="stat-icon blue"><Receipt size={18}/></div>
@@ -156,9 +167,10 @@ export const InvoicesPage = ({ readOnly = false }) => {
                     {!readOnly && (
                       <td>
                         <div style={{ display: 'flex', gap: '0.35rem' }}>
-                          {i.status === 'pending' && (
+                          {['pending', 'overdue'].includes(i.status) && (
                             <button className="btn btn-ghost btn-icon" style={{ color: 'var(--green)' }} onClick={() => markPaid(i)} title="Mark paid"><CheckCircle size={13}/></button>
                           )}
+                          <button className="btn btn-ghost btn-icon" onClick={() => setModal({ invoice: i })} title="Edit"><Edit2 size={13}/></button>
                           <button className="btn btn-danger btn-icon" onClick={() => setDel(i)} title="Delete"><Trash2 size={13}/></button>
                         </div>
                       </td>
@@ -171,8 +183,8 @@ export const InvoicesPage = ({ readOnly = false }) => {
         )}
       </div>
 
-      <Modal open={!!modal} onClose={() => setModal(null)} title="New Invoice" size="modal-lg">
-        {modal && <InvoiceForm clients={clients} projects={projects} onSave={handleSave} onClose={() => setModal(null)} />}
+      <Modal open={!!modal} onClose={() => setModal(null)} title={modal?.invoice ? `Edit ${modal.invoice.invoice_number}` : 'New invoice'} size="modal-lg">
+        {modal && <InvoiceForm initial={modal?.invoice} clients={clients} projects={projects} onSave={handleSave} onClose={() => setModal(null)} />}
       </Modal>
       <Confirm open={!!del} onClose={() => setDel(null)} onConfirm={handleDelete} title="Delete Invoice" message={`Delete invoice ${del?.invoice_number}?`} danger />
     </>

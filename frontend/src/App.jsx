@@ -6,6 +6,8 @@ import { TodayPage } from './pages/TodayPage';
 import { PlannerPage } from './pages/PlannerPage';
 import { TeamMapPage } from './pages/admin/TeamMapPage';
 import { BrandMapPage } from './pages/admin/BrandMapPage';
+import { PrivatePage } from './pages/admin/PrivatePage';
+import { SetupPage } from './pages/SetupPage';
 import { GetAppPage } from './pages/GetAppPage';
 import { ToastContainer } from './components/ui';
 
@@ -52,6 +54,8 @@ const PR = ({ children, roles }) => {
   return <AppLayout>{children}</AppLayout>;
 };
 
+const SuperOnly = ({ children }) => useAuth().user?.is_super ? children : <Navigate to="/admin" replace/>;
+
 const Root = () => {
   const { user, loading } = useAuth();
   if (loading) return <div className="loading-screen"><div className="spinner spinner-lg"/></div>;
@@ -73,6 +77,7 @@ export default function App() {
           <Route path="/forgot-password" element={<ForgotPasswordPage/>}/>
           <Route path="/reset-password"  element={<ResetPasswordPage/>}/>
 
+          <Route path="/setup"           element={<SetupPage/>}/>
           <Route path="/get-app"         element={<GetAppPage/>}/>
 
           {/* ── ADMIN ── */}
@@ -80,6 +85,7 @@ export default function App() {
           <Route path="/admin/planner"          element={<PR roles={['admin']}><PlannerPage/></PR>}/>
           <Route path="/admin/team-map"         element={<PR roles={['admin']}><TeamMapPage/></PR>}/>
           <Route path="/admin/brand-map"        element={<PR roles={['admin']}><BrandMapPage/></PR>}/>
+          <Route path="/admin/private"          element={<PR roles={['admin']}><SuperOnly><PrivatePage/></SuperOnly></PR>}/>
           <Route path="/admin/overview"         element={<PR roles={['admin']}><AdminDashboard/></PR>}/>
           <Route path="/admin/clients"          element={<PR roles={['admin']}><ClientsPage/></PR>}/>
           <Route path="/admin/projects"         element={<PR roles={['admin']}><ProjectsPage adminView={true}/></PR>}/>

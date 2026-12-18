@@ -1,90 +1,74 @@
-const express = require('express');
-const router = express.Router();
+const router = require('express').Router();
 const bcrypt = require('bcryptjs');
 const { pool } = require('../db/schema');
 const { auth, requireRole } = require('../middleware/auth');
+const { fail, route, blank, clean } = require('../lib/http');
+const { log, visible } = require('../lib/access');
+const { SUPER_EMAIL } = require('../lib/super');
+const { initials, mail, strong } = require('./auth').helpers;
 
-// GET /api/users — admin sees all, others see professionals only
-router.get('/', auth, async (req, res) => {
-  try {
-    let query, params;
-    if (req.user.role === 'admin') {
-      query = `SELECT id, name, email, role, backup_email, avatar_initials, is_active, created_at FROM users ORDER BY created_at DESC`;
-      params = [];
-    } else {
-      query = `SELECT id, name, email, role, avatar_initials FROM users WHERE role IN ('admin','professional') AND is_active=true ORDER BY name`;
-      params = [];
-    }
-    const result = await pool.query(query, params);
-    res.json(result.rows);
-  } catch (err) {
-    res.status(500).json({ error: 'Server error' });
+const COLS = 'u.id,u.name,u.email,u.role,u.backup_email,u.avatar_initials,u.is_active,u.pending,u.created_at';
+const ROLES = ['admin', 'professional', 'client'];
+// The portal login of a private client is private too
+const shown = (user) => `NOT EXISTS (SELECT 1 FROM clients c WHERE c.user_id=u.id AND NOT (${visible(user, 'c')}))`;
+
+router.use(auth);
+
+router.get('/', route(async (req, res) => {
+  const r = req.user.role === 'admin'
+    ? await pool.query(`SELECT ${COLS} FROM users u WHERE ${shown(req.user)} ORDER BY u.pending DESC, u.created_at DESC`)
+    : await pool.query(`SELECT u.id,u.name,u.role,u.avatar_initials FROM users u WHERE u.role IN ('admin','professional') AND u.is_active=true ORDER BY u.name`);
+  res.json(r.rows);
+}));
+
+router.use(requireRole('admin'));
+
+router.post('/', route(async (req, res) => {
+  const { name, password, role } = req.body, email = mail(req.body.email);
+  if (blank(name) || !/^\S+@\S+\.\S+$/.test(email)) fail(400, 'Please enter a name and a valid email');
+  if (!ROLES.includes(role)) fail(400, 'Please choose a role');
+  strong(password);
+  if (email === SUPER_EMAIL || (await pool.query('SELECT 1 FROM users WHERE lower(email)=$1', [email])).rowCount) fail(409, 'That email is already registered');
+  const r = await pool.query(`INSERT INTO users AS u (name,email,password_hash,role,backup_email,avatar_initials) VALUES ($1,$2,$3,$4,$5,$6) RETURNING ${COLS}`,
+    [name.trim(), email, await bcrypt.hash(password, 12), role, clean(req.body.backup_email), initials(name)]);
+  await log(req.user, 'create_user', 'user', r.rows[0].id, { name: name.trim(), role });
+  res.status(201).json(r.rows[0]);
+}));
+
+const target = async (req) => {
+  const r = await pool.query(`SELECT u.* FROM users u WHERE u.id=$1 AND ${shown(req.user)}`, [req.params.id]);
+  const u = r.rows[0] || fail(404, 'User not found');
+  if (u.is_super && !req.user.is_super) fail(403, 'Only the owner of this account can change it');
+  return u;
+};
+
+router.put('/:id', route(async (req, res) => {
+  const old = await target(req), b = req.body, self = old.id === req.user.id;
+  if ('name' in b && blank(b.name)) fail(400, 'Name can\'t be empty');
+  if ('role' in b && !ROLES.includes(b.role)) fail(400, 'Please choose a role');
+  const email = 'email' in b ? mail(b.email) : old.email, role = b.role || old.role, active = 'is_active' in b ? !!b.is_active : old.is_active;
+  if (!/^\S+@\S+\.\S+$/.test(email)) fail(400, 'Please enter a valid email');
+  if (self && (!active || role !== old.role)) fail(400, 'You can\'t switch off or change the role of your own account');
+  if (old.is_super && (!active || role !== 'admin')) fail(400, 'The super admin stays an active admin');
+  if (email !== old.email.toLowerCase() && ((email === SUPER_EMAIL && !old.is_super) || (await pool.query('SELECT 1 FROM users WHERE lower(email)=$1 AND id<>$2', [email, old.id])).rowCount)) fail(409, 'That email is already registered');
+  if (b.new_password) {
+    if (old.role === 'admin' && !self && !req.user.is_super) fail(403, 'Admins change their own password in Settings');
+    strong(b.new_password);
+    await pool.query('UPDATE users SET password_hash=$1, password_changed_at=NOW() WHERE id=$2', [await bcrypt.hash(b.new_password, 12), old.id]);
   }
-});
+  const name = b.name?.trim() || old.name;
+  const r = await pool.query(`UPDATE users AS u SET name=$1,email=$2,role=$3,backup_email=$4,is_active=$5,pending=CASE WHEN $5 THEN false ELSE pending END,avatar_initials=$6,updated_at=NOW() WHERE id=$7 RETURNING ${COLS}`,
+    [name, email, role, 'backup_email' in b ? clean(b.backup_email) : old.backup_email, active, initials(name), old.id]);
+  await log(req.user, old.pending && active ? 'approve_user' : 'update_user', 'user', old.id, { name });
+  res.json(r.rows[0]);
+}));
 
-// POST /api/users — admin creates users
-router.post('/', auth, requireRole('admin'), async (req, res) => {
-  const { name, email, password, role, backup_email } = req.body;
-  if (!name || !email || !password || !role)
-    return res.status(400).json({ error: 'All fields required' });
-
-  try {
-    const exists = await pool.query('SELECT id FROM users WHERE email=$1', [email]);
-    if (exists.rows.length) return res.status(409).json({ error: 'Email already registered' });
-
-    const hash = await bcrypt.hash(password, 12);
-    const initials = name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
-    const result = await pool.query(
-      `INSERT INTO users (name, email, password_hash, role, backup_email, avatar_initials)
-       VALUES ($1,$2,$3,$4,$5,$6) RETURNING id, name, email, role, avatar_initials, is_active, created_at`,
-      [name, email, hash, role, backup_email || null, initials]
-    );
-
-    await pool.query(
-      `INSERT INTO activity_log (user_id, action, entity_type, entity_id, details) VALUES ($1,'create_user','user',$2,$3)`,
-      [req.user.id, result.rows[0].id, JSON.stringify({ name, email, role })]
-    );
-
-    res.status(201).json(result.rows[0]);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Server error' });
-  }
-});
-
-// PUT /api/users/:id
-router.put('/:id', auth, requireRole('admin'), async (req, res) => {
-  const { name, email, role, backup_email, is_active } = req.body;
-  try {
-    const initials = name ? name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) : undefined;
-    const result = await pool.query(
-      `UPDATE users SET
-        name=COALESCE($1, name),
-        email=COALESCE($2, email),
-        role=COALESCE($3, role),
-        backup_email=COALESCE($4, backup_email),
-        is_active=COALESCE($5, is_active),
-        avatar_initials=COALESCE($6, avatar_initials),
-        updated_at=NOW()
-       WHERE id=$7 RETURNING id, name, email, role, backup_email, avatar_initials, is_active`,
-      [name, email, role, backup_email, is_active, initials, req.params.id]
-    );
-    if (!result.rows.length) return res.status(404).json({ error: 'User not found' });
-    res.json(result.rows[0]);
-  } catch (err) {
-    res.status(500).json({ error: 'Server error' });
-  }
-});
-
-// DELETE /api/users/:id
-router.delete('/:id', auth, requireRole('admin'), async (req, res) => {
-  if (req.params.id === req.user.id) return res.status(400).json({ error: 'Cannot delete yourself' });
-  try {
-    await pool.query('UPDATE users SET is_active=false WHERE id=$1', [req.params.id]);
-    res.json({ message: 'User deactivated' });
-  } catch (err) {
-    res.status(500).json({ error: 'Server error' });
-  }
-});
+router.delete('/:id', route(async (req, res) => {
+  const u = await target(req);
+  if (u.id === req.user.id || u.is_super) fail(400, 'This account can\'t be switched off');
+  await pool.query('UPDATE users SET is_active=false, pending=false WHERE id=$1', [u.id]);
+  await log(req.user, 'deactivate_user', 'user', u.id, { name: u.name });
+  res.json({ message: 'Deactivated' });
+}));
 
 module.exports = router;

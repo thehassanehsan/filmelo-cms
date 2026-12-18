@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Plus, Edit2, Trash2, TrendingUp, TrendingDown, DollarSign, BarChart2 } from 'lucide-react';
+import { formFrom } from '../lib/form';
+import { today } from '../lib/tasks';
 import { api } from '../utils/api';
 import { Modal, Confirm, EmptyState, Spinner, fmtDate, fmtCurrency, toast, Roll } from '../components/ui';
 import { MoneyRiver } from '../components/Viz';
@@ -9,7 +11,7 @@ const INCOME_CATS  = ['Client Payment','Retainer','Project Fee','Consultation','
 const EXPENSE_CATS = ['Salaries','Software','Advertising','Equipment','Rent','Utilities','Travel','Other Expense'];
 
 const EntryForm = ({ initial, onSave, onClose }) => {
-  const [form, setForm] = useState(initial || { type:'income', category:'', amount:'', description:'', reference:'', entry_date: new Date().toISOString().split('T')[0] });
+  const [form, setForm] = useState(() => formFrom({ type:'income', category:'', amount:'', description:'', reference:'', entry_date: today() }, initial));
   const [loading, setLoading] = useState(false);
   const set = k => e => setForm(f=>({...f,[k]:e.target.value}));
   const cats = form.type==='income' ? INCOME_CATS : EXPENSE_CATS;
@@ -150,7 +152,7 @@ export const AccountingPage = () => {
                        <td style={{fontSize:'0.8125rem',color:'var(--text3)'}}>{e.reference||'—'}</td>
                        <td style={{fontWeight:700,color:e.type==='income'?'var(--ok)':'var(--pink)'}}>{fmtCurrency(e.amount)}</td>
                        <td><div style={{display:'flex',gap:'0.35rem'}}>
-                         <button className="btn btn-ghost btn-icon" onClick={()=>setModal({entry:e})}><Edit2 size={13}/></button>
+                         <button className="btn btn-ghost btn-icon" title="Edit" onClick={()=>setModal({entry:e})}><Edit2 size={13}/></button>
                          <button className="btn btn-danger btn-icon" onClick={()=>setDel(e)}><Trash2 size={13}/></button>
                        </div></td>
                      </tr>

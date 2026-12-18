@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { X, CheckCircle, AlertCircle, Info } from 'lucide-react';
+import { X, CheckCircle, AlertCircle, Info, EyeOff } from 'lucide-react';
 
 // ── TOAST SYSTEM ──
 let toastHandlers = [];
@@ -89,6 +89,9 @@ export const Roll = ({ value }) => {
   );
 };
 
+// ── PRIVATE ── only the super admin ever receives the flag this shows
+export const PrivateTag = ({ on }) => on ? <span className="private-tag"><EyeOff size={13}/> Private</span> : null;
+
 // ── AVATAR ──
 export const Avatar = ({ initials = '?', size = 'md', style = {} }) => (
   <div className={`avatar avatar-${size}`} style={style}>{initials}</div>
@@ -124,7 +127,7 @@ export const Confirm = ({ open, onClose, onConfirm, title, message, danger }) =>
     footer={
       <>
         <button className="btn btn-secondary" onClick={onClose}>Cancel</button>
-        <button className={`btn ${danger ? 'btn-danger' : 'btn-primary'}`} onClick={() => { onConfirm(); onClose(); }}>
+        <button className={`btn ${danger ? 'btn-danger' : 'btn-primary'}`} onClick={async () => { try { await onConfirm(); } catch (err) { toast.error(err.message); } onClose(); }}>
           Confirm
         </button>
       </>
