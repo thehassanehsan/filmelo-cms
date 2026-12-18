@@ -313,7 +313,7 @@
   "duotone"
  ],
  "Trello": [
-  "Kanban",
+  "SquareSplitHorizontal",
   "duotone"
  ],
  "TrendingDown": [
@@ -355,5 +355,17 @@
  "X": [
   "X",
   "bold"
+ ],
+ "MapTrifold": [
+  "MapTrifold",
+  "duotone"
+ ],
+ "Archive": [
+  "Archive",
+  "duotone"
+ ],
+ "Videos": [
+  "VideoCamera",
+  "duotone"
  ]
 }

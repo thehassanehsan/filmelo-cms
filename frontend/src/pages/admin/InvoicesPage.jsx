@@ -25,7 +25,7 @@ const InvoiceForm = ({ initial, clients, projects, onSave, onClose }) => {
           <label className="form-label">Client *</label>
           <select className="form-select" value={form.client_id} disabled={!!initial} onChange={e => setForm(f => ({ ...f, client_id: e.target.value, project_id: '' }))} required>
             <option value="">Select client</option>
-            {clients.map(c => <option key={c.id} value={c.id}>{c.company_name}</option>)}
+            {initial && !clients.some(c => c.id === form.client_id) && <option value={form.client_id}>{initial.client_name || 'Former client'}</option>}{clients.map(c => <option key={c.id} value={c.id}>{c.company_name}</option>)}
           </select>
         </div>
         <div className="form-group">

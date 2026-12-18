@@ -20,6 +20,12 @@ const loadPrivatePage = () => import('./pages/admin/PrivatePage');
 const PrivatePage = page(loadPrivatePage, 'PrivatePage');
 const loadBrandsPage = () => import('./pages/BrandsPage');
 const BrandsPage = page(loadBrandsPage, 'BrandsPage');
+const loadTrelloPage = () => import('./pages/TrelloPage');
+const TrelloPage = page(loadTrelloPage, 'TrelloPage');
+const loadVideosPage = () => import('./pages/VideosPage');
+const VideosPage = page(loadVideosPage, 'VideosPage');
+const loadArchivePage = () => import('./pages/admin/ArchivePage');
+const ArchivePage = page(loadArchivePage, 'ArchivePage');
 const loadBrandPage = () => import('./pages/BrandPage');
 const BrandPage = page(loadBrandPage, 'BrandPage');
 const loadPostingPage = () => import('./pages/PostingPage');
@@ -82,7 +88,7 @@ const AccountingPage = page(loadAccountingPage, 'AccountingPage');
 const loadEarningsPage = () => import('./pages/EarningsPage');
 const EarningsPage = page(loadEarningsPage, 'EarningsPage');
 // Once the first page is up, fetch the rest quietly so every tap is instant
-const ahead = () => [loadPlannerPage, loadTeamMapPage, loadBrandMapPage, loadPrivatePage, loadBrandsPage, loadBrandPage, loadPostingPage, loadOrionPage, loadSetupPage, loadGetAppPage, loadAdminDashboard, loadClientsPage, loadProjectsPage, loadTasksPage, loadReportsPage, loadInvoicesPage, loadTeamPage, loadActivityAndSettings, loadProfessionalEarningsDashboard, loadMorePage, loadExportPage, loadProfessionalPages, loadClientPages, loadMessagesPage, loadTeamChatPage, loadDrivePage, loadDailyReportsPage, loadDeliverablesPage, loadSalesPipelinePage, loadAccountingPage, loadEarningsPage].reduce((p, load) => p.then(load).catch(() => {}), Promise.resolve());
+const ahead = () => [loadTrelloPage, loadVideosPage, loadPlannerPage, loadTeamMapPage, loadBrandMapPage, loadPrivatePage, loadBrandsPage, loadBrandPage, loadPostingPage, loadOrionPage, loadSetupPage, loadGetAppPage, loadAdminDashboard, loadClientsPage, loadProjectsPage, loadTasksPage, loadReportsPage, loadInvoicesPage, loadTeamPage, loadActivityAndSettings, loadProfessionalEarningsDashboard, loadMorePage, loadExportPage, loadProfessionalPages, loadClientPages, loadMessagesPage, loadTeamChatPage, loadDrivePage, loadDailyReportsPage, loadDeliverablesPage, loadSalesPipelinePage, loadAccountingPage, loadEarningsPage].reduce((p, load) => p.then(load).catch(() => {}), Promise.resolve());
 if (typeof window !== 'undefined') window.addEventListener('load', () => setTimeout(ahead, 1200));
 
 const PR = ({ children, roles }) => {
@@ -130,6 +136,9 @@ export default function App() {
           <Route path="/admin/brand-map"        element={<PR roles={['admin']}><BrandMapPage/></PR>}/>
           <Route path="/admin/private"          element={<PR roles={['admin']}><SuperOnly><PrivatePage/></SuperOnly></PR>}/>
           <Route path="/admin/orion"            element={<PR roles={['admin']}><SuperOnly><OrionPage/></SuperOnly></PR>}/>
+          <Route path="/admin/trello"           element={<PR roles={['admin']}><TrelloPage/></PR>}/>
+          <Route path="/admin/videos"           element={<PR roles={['admin']}><VideosPage/></PR>}/>
+          <Route path="/admin/archive"          element={<PR roles={['admin']}><ArchivePage/></PR>}/>
           <Route path="/admin/posting"          element={<PR roles={['admin']}><PostingPage/></PR>}/>
           <Route path="/admin/brands"           element={<PR roles={['admin']}><BrandsPage/></PR>}/>
           <Route path="/admin/brands/:id"       element={<PR roles={['admin']}><BrandPage/></PR>}/>
@@ -157,6 +166,8 @@ export default function App() {
           {/* ── PROFESSIONAL ── */}
           <Route path="/professional"                element={<PR roles={['professional','admin']}><TodayPage/></PR>}/>
           <Route path="/professional/planner"        element={<PR roles={['professional','admin']}><PlannerPage/></PR>}/>
+          <Route path="/professional/trello"         element={<PR roles={['professional']}><TrelloPage/></PR>}/>
+          <Route path="/professional/videos"         element={<PR roles={['professional']}><VideosPage/></PR>}/>
           <Route path="/professional/posting"        element={<PR roles={['professional']}><PostingPage/></PR>}/>
           <Route path="/professional/brands"         element={<PR roles={['professional']}><BrandsPage/></PR>}/>
           <Route path="/professional/brands/:id"     element={<PR roles={['professional']}><BrandPage/></PR>}/>

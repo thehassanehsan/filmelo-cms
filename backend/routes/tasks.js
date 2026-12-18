@@ -2,7 +2,7 @@ const router = require('express').Router();
 const { pool } = require('../db/schema');
 const { auth, requireRole, staff } = require('../middleware/auth');
 const { fail, route, blank, changes } = require('../lib/http');
-const { visible, privateFlag, canSeeProject, log, notify } = require('../lib/access');
+const { current, visible, privateFlag, canSeeProject, log, notify } = require('../lib/access');
 
 const FIELDS = { title: { required: true, label: 'Title' }, description: {}, notes: {}, project_id: {}, assigned_to: {}, status: { empty: 'todo' }, priority: { empty: 'medium' }, due_date: {}, tags: { empty: [] }, monetary_value: { empty: 0 }, planned_for: {} };
 // What someone may change on their own task. Dates, pay and ownership stay with admins.
@@ -18,7 +18,7 @@ const COLS = `t.*, p.title AS project_title, cl.company_name AS client_name, cl.
 const fetch = async (user, where = 'TRUE', params = []) => {
   const mine = user.role === 'admin' ? 'TRUE' : `t.assigned_to='${user.id}'`;
   const r = await pool.query(`SELECT ${COLS}${privateFlag(user, 'p', 'cl')} ${JOINS} WHERE ${visible(user, 'p', 'cl')} AND ${mine} AND ${where}
-    ORDER BY CASE t.priority WHEN 'urgent' THEN 1 WHEN 'high' THEN 2 WHEN 'medium' THEN 3 ELSE 4 END, t.due_date ASC NULLS LAST, t.created_at DESC`, params);
+    ORDER BY CASE t.priority WHEN 'urgent' THEN 1 WHEN 'high' THEN 2 WHEN 'medium' THEN 3 ELSE 4 END, t.due_date ASC NULLS LAST, t.orion_pos ASC NULLS FIRST, t.created_at DESC`, params);
   return r.rows;
 };
 const one = async (user, id) => (await fetch(user, 't.id=$1', [id]))[0] || fail(404, 'Task not found');
@@ -35,9 +35,9 @@ router.get('/earnings/:userId', route(async (req, res) => {
 }));
 
 router.get('/', route(async (req, res) => {
-  const where = [], params = [];
+  const where = [current(req.user, 'p', 'cl')], params = [];
   for (const k of ['project_id', 'assigned_to', 'status']) if (req.query[k]) { params.push(req.query[k]); where.push(`t.${k}=$${params.length}`); }
-  res.json(await fetch(req.user, where.join(' AND ') || 'TRUE', params));
+  res.json(await fetch(req.user, where.join(' AND '), params));
 }));
 router.get('/:id', route(async (req, res) => {
   const t = await one(req.user, req.params.id);

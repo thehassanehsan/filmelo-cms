@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
-  Activity, Briefcase, Building2, CalendarCheck, CalendarRange, CheckSquare, ClipboardList, DollarSign, Download, EyeOff, FileText, Film, HardDrive, LayoutDashboard, LayoutGrid, MessageSquare, Network, Orbit, Plugs, Receipt, Settings, Smartphone, Sun, TrendingUp, Users, Users2, Wallet, Waves
+  Activity, Archive, Briefcase, Building2, CalendarCheck, CalendarRange, CheckSquare, ClipboardList, DollarSign, Download, EyeOff, FileText, Film, HardDrive, LayoutDashboard, LayoutGrid, MapTrifold, MessageSquare, Network, Orbit, Plugs, Receipt, Settings, Smartphone, Sun, Trello, TrendingUp, Users, Users2, Videos, Wallet, Waves
 } from '../lib/icons';
 import { useAuth } from '../context/AuthContext';
 import { useWorkspace } from '../context/WorkspaceContext';
@@ -15,22 +15,25 @@ const SETTINGS = (b, isSuper) => [tab('Settings', `${b}/settings`, Settings), ..
 const ADMIN = (s) => { const b = '/admin'; return [
   place('Today', Sun, b, tab('Today', b, Sun)),
   place('Board', CheckSquare, b, tab('Board', `${b}/tasks`, CheckSquare)),
-  place('Planner', CalendarRange, b, tab('Planner', `${b}/planner`, CalendarRange)),
+  place('Trello', Trello, b, tab('Trello', `${b}/trello`, Trello)),
   place('Posting', CalendarCheck, b, tab('Posting schedule', `${b}/posting`, CalendarCheck)),
-  place('Brands', Building2, b, tab('Brands', `${b}/brands`, Building2), tab('Clients', `${b}/clients`, Users), tab('Brand map', `${b}/brand-map`, Network)),
+  place('Brands', Building2, b, tab('Brands', `${b}/brands`, Building2), tab('Clients', `${b}/clients`, Users), tab('Videos', `${b}/videos`, Videos), tab('Archive', `${b}/archive`, Archive)),
+  place('Maps', MapTrifold, b, tab('Brand map', `${b}/brand-map`, Network), tab('Team map', `${b}/team-map`, Orbit)),
+  place('Planner', CalendarRange, b, tab('Planner', `${b}/planner`, CalendarRange)),
   place('Work', Briefcase, b, tab('Projects', `${b}/projects`, Briefcase), tab('Files', `${b}/deliverables`, Film), tab('Drive', `${b}/drive`, HardDrive)),
   place('Chat', MessageSquare, b, tab('Messages', `${b}/messages`, MessageSquare), tab('Team', `${b}/teamchat`, Users2)),
   place('Money', Wallet, b, tab('Overview', `${b}/overview`, LayoutDashboard), tab('Invoices', `${b}/invoices`, Receipt), tab('Accounting', `${b}/accounting`, Waves), tab('Sales', `${b}/sales`, TrendingUp), tab('Team pay', `${b}/earnings`, DollarSign)),
-  place('Team', Users, b, tab('People', `${b}/team`, Users), tab('Daily reports', `${b}/dailyreports`, ClipboardList), tab('Team map', `${b}/team-map`, Orbit), tab('Activity', `${b}/activity`, Activity)),
+  place('Team', Users, b, tab('People', `${b}/team`, Users), tab('Daily reports', `${b}/dailyreports`, ClipboardList), tab('Activity', `${b}/activity`, Activity)),
   place('Reports', FileText, b, tab('Reports', `${b}/reports`, FileText), tab('Monthly export', `${b}/export`, Download)),
   place('Settings', Settings, b, ...SETTINGS(b, s)),
 ]; };
 const PRO = () => { const b = '/professional'; return [
   place('Today', Sun, b, tab('Today', b, Sun)),
   place('Board', CheckSquare, b, tab('Board', `${b}/tasks`, CheckSquare)),
-  place('Planner', CalendarRange, b, tab('Planner', `${b}/planner`, CalendarRange)),
+  place('Trello', Trello, b, tab('Trello', `${b}/trello`, Trello)),
   place('Posting', CalendarCheck, b, tab('Posting schedule', `${b}/posting`, CalendarCheck)),
-  place('Brands', Building2, b, tab('Brands', `${b}/brands`, Building2)),
+  place('Brands', Building2, b, tab('Brands', `${b}/brands`, Building2), tab('Videos', `${b}/videos`, Videos)),
+  place('Planner', CalendarRange, b, tab('Planner', `${b}/planner`, CalendarRange)),
   place('Work', Briefcase, b, tab('Projects', `${b}/projects`, Briefcase), tab('Files', `${b}/deliverables`, Film), tab('Drive', `${b}/drive`, HardDrive)),
   place('Chat', MessageSquare, b, tab('Messages', `${b}/messages`, MessageSquare), tab('Team', `${b}/teamchat`, Users2)),
   place('Reports', FileText, b, tab('Reports', `${b}/reports`, FileText), tab('My day', `${b}/dailyreports`, ClipboardList)),

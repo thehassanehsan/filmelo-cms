@@ -152,6 +152,11 @@ Then sign in at `http://localhost:5173/login`.
 - **Posting schedule** works out days from each brand's posting days. Only days someone touched are stored, in `posting`.
 - **ORION** posts a copy of its brand data to `/api/orion/feed` every 10 minutes. The super admin approves the sender once in Settings, ORION. `/server.json`, made at build time, tells ORION where the server is.
 
+### ORION is the source of brands
+
+- Each feed makes or updates a client per ORION brand, a project per "Project <Month>" Trello card, and a task per numbered line (`backend/lib/orionsync.js`). Trello wins only when Trello changes; moves, owners and pay set in Filmelo stay.
+- The first feed archived every earlier client and project (`archived_at`). Nothing was deleted: Brands, Archive brings any of it back. Lists use `current()`; invoices, pay and client logins ignore it.
+
 ### Creating users
 
 - **Admin** creates all users from **Team** page (`/admin/team`). People can also ask to join on the sign-up page; an admin approves them there.

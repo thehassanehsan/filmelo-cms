@@ -6,6 +6,7 @@ const { auth, requireSuper } = require('../middleware/auth');
 const { fail, route } = require('../lib/http');
 const { getSetting, setSetting, dropSetting } = require('../lib/settings');
 const { matchClient, daysFrom, addMissing } = require('../lib/brands');
+const { syncBrand, takeOver } = require('../lib/orionsync');
 const { sha } = require('../lib/super');
 
 // Cutting a caption can split an emoji in two, and the database refuses half an emoji (or a zero byte), so those are dropped
@@ -15,11 +16,13 @@ const web = (v) => /^https?:\/\//i.test(v || '') ? whole(String(v).slice(0, 900)
 const num = (v) => Number.isFinite(Number(v)) && v !== null && v !== '' ? Number(v) : null;
 const list = (v, n) => Array.isArray(v) ? v.slice(0, n) : [];
 const day = (v) => v && !Number.isNaN(Date.parse(v)) ? new Date(v).toISOString() : null;
+const items = (v) => list(v, 40).filter(i => i?.name).map(i => ({ name: text(i.name, 200), status: text(i.status, 12), posted: i.posted === true }));
+const card = (c) => ({ id: text(c.id, 40), name: text(c.name, 200), url: web(c.url).slice(0, 300), due: day(c.due), done: c.done === true, updated: day(c.updated), comments: num(c.comments) || 0, labels: list(c.labels, 5).map(l => text(l, 40)), checklist: c.checklist ? { done: num(c.checklist.done) || 0, total: num(c.checklist.total) || 0 } : null, ...(c.items ? { items: items(c.items) } : {}) });
 // keep only the fields Filmelo shows
 const tidy = (b) => ({
-  ig: text(b.ig, 80).replace(/[^\w.]/g, ''), posting: text(b.posting, 60), deliver: text(b.deliver, 160), note: text(b.note, 400), flag: text(b.flag, 300), site: web(b.site), followers: num(b.followers), picture: web(b.picture),
-  project: b.project ? { name: text(b.project.name, 120), url: web(b.project.url), done: num(b.project.done) || 0, total: num(b.project.total) || 0, updated: day(b.project.updated), items: list(b.project.items, 40).filter(i => i?.name).map(i => ({ name: text(i.name, 200), status: text(i.status, 12), posted: i.posted === true })) } : null,
-  cards: list(b.cards, 40).map(c => ({ id: text(c.id, 40), name: text(c.name, 200), url: web(c.url), due: day(c.due), done: c.done === true, labels: list(c.labels, 5).map(l => text(l, 40)), checklist: c.checklist ? { done: num(c.checklist.done) || 0, total: num(c.checklist.total) || 0 } : null })),
+  trello: text(b.trello, 80), ig: text(b.ig, 80).replace(/[^\w.]/g, ''), posting: text(b.posting, 60), deliver: text(b.deliver, 160), note: text(b.note, 400), flag: text(b.flag, 300), site: web(b.site), followers: num(b.followers), picture: web(b.picture),
+  project: b.project ? { name: text(b.project.name, 120), url: web(b.project.url), done: num(b.project.done) || 0, total: num(b.project.total) || 0, updated: day(b.project.updated), items: items(b.project.items) } : null,
+  cards: list(b.cards, 40).map(card),
   posted: b.posted ? { total: num(b.posted.total) || 0, reels: num(b.posted.reels) || 0, images: num(b.posted.images) || 0, carousels: num(b.posted.carousels) || 0, views: num(b.posted.views) || 0, follows: num(b.posted.follows) || 0, at: day(b.posted.at) } : null,
   posts: list(b.posts, 40).map(p => ({ id: text(p.id, 120), at: day(p.at), type: text(p.type, 20), caption: text(p.caption, 240), url: web(p.url), picture: web(p.picture), views: num(p.views) || 0, likes: num(p.likes) || 0 })).filter(p => p.at),
   ads: b.ads ? { budget: num(b.ads.budget), spentMonth: num(b.ads.spentMonth) || 0, spentYesterday: num(b.ads.spentYesterday) || 0, active: list(b.ads.active, 20).map(a => text(a, 160)), verifiedAt: day(b.ads.verifiedAt) } : null,
@@ -46,16 +49,21 @@ router.post('/feed', route(async (req, res) => {
         // posting days changed here stay, unless they are changed in ORION afterwards
         const moved = days.length && old.orion?.posting !== data.posting;
         await db.query(`UPDATE brands SET orion=$1,orion_at=NOW(),name=CASE WHEN client_id IS NULL THEN $2 ELSE name END${moved ? ',posting_days=$4' : ''} WHERE id=$3`, [JSON.stringify(data), name, old.id, ...(moved ? [days] : [])]);
+        await syncBrand(db, (await db.query('SELECT id,client_id,is_hidden FROM brands WHERE id=$1', [old.id])).rows[0], name, data);
         continue;
       }
       const free = (await db.query('SELECT b.id, c.company_name AS name FROM brands b JOIN clients c ON c.id=b.client_id WHERE b.orion_key IS NULL')).rows;
       const same = matchClient(name, free), pd = days.length ? days : [2, 5];
+      let id = same?.id;
       if (same) await db.query('UPDATE brands SET orion_key=$1,orion=$2,orion_at=NOW(),posting_days=$3 WHERE id=$4', [b.key, JSON.stringify(data), pd, same.id]);
       // a brand with no list on the team's Trello board isn't team work, so it starts private
-      else await db.query('INSERT INTO brands (name,orion_key,orion,orion_at,posting_days,is_hidden) VALUES ($1,$2,$3,NOW(),$4,$5)', [name, b.key, JSON.stringify(data), pd, !text(b.trello, 80)]);
+      else id = (await db.query('INSERT INTO brands (name,orion_key,orion,orion_at,posting_days,is_hidden) VALUES ($1,$2,$3,NOW(),$4,$5) RETURNING id', [name, b.key, JSON.stringify(data), pd, !text(b.trello, 80)])).rows[0].id;
+      await syncBrand(db, (await db.query('SELECT id,client_id,is_hidden FROM brands WHERE id=$1', [id])).rows[0], name, data);
     }
+    if (feed.length && !(await db.query(`SELECT 1 FROM app_settings WHERE key='orion_replaced'`)).rowCount) await db.query(`INSERT INTO app_settings (key,value) VALUES ('orion_replaced',$1)`, [JSON.stringify(await takeOver(db))]);
     await db.query('COMMIT');
   } catch (e) { await db.query('ROLLBACK').catch(() => {}); throw e; } finally { db.release(); }
+  if (Array.isArray(req.body.board)) await setSetting('orion_board', list(req.body.board, 40).map(l => ({ name: text(l?.name, 120), cards: list(l?.cards, 80).map(card) })));
   await setSetting('orion_link', { ...link, last: new Date().toISOString(), brands: feed.length, trelloAt: day(req.body.trelloAt), metaAt: day(req.body.metaAt) });
   res.json({ ok: true, brands: feed.length });
 }));

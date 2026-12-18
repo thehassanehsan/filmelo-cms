@@ -1,7 +1,7 @@
 // Brands: one list made from Filmelo's clients and what ORION knows about them
 const { pool } = require('../db/schema');
 const { fail } = require('./http');
-const { visible, privateFlag } = require('./access');
+const { current, visible, privateFlag } = require('./access');
 
 // Every client is a brand
 const addMissing = () => pool.query(require('./brandsql'));
@@ -10,7 +10,7 @@ const rows = async (user, where = 'TRUE', params = []) => {
   return (await pool.query(`SELECT b.id,b.client_id,b.orion_key,b.posting_days,b.orion,b.orion_at,b.is_active,b.is_hidden,b.created_at::date AS since,
       COALESCE(c.company_name,b.name) AS name, c.industry, c.color, c.status AS client_status${privateFlag(user, 'b', 'c')}
     FROM brands b LEFT JOIN clients c ON c.id=b.client_id
-    WHERE (b.client_id IS NOT NULL OR b.orion_key IS NOT NULL) AND ${visible(user, 'b', 'c')} AND ${where} ORDER BY lower(COALESCE(c.company_name,b.name))`, params)).rows;
+    WHERE (b.client_id IS NOT NULL OR b.orion_key IS NOT NULL) AND ${visible(user, 'b', 'c')} AND ${current(user, 'c')} AND ${where} ORDER BY lower(COALESCE(c.company_name,b.name))`, params)).rows;
 };
 const one = async (user, id) => (await rows(user, 'b.id=$1', [id]))[0] || fail(404, 'Brand not found');
 

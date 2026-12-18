@@ -2,7 +2,7 @@ const router = require('express').Router();
 const { pool } = require('../db/schema');
 const { auth, requireRole } = require('../middleware/auth');
 const { fail, route, blank, changes } = require('../lib/http');
-const { visible, log } = require('../lib/access');
+const { visible, current, log } = require('../lib/access');
 
 const FIELDS = { company_name: { required: true, label: 'Company name' }, contact_name: {}, email: {}, phone: {}, industry: {}, location: {}, status: { empty: 'active' }, notes: {}, user_id: {}, allowed_message_user_ids: { empty: [] }, color: { empty: '#0D4F55' }, logo_url: { link: true } };
 // Team members get what they need to do the work; contact details and notes stay with admins
@@ -19,7 +19,7 @@ const scope = (user, n = 1) => user.role === 'client' ? [`c.user_id=$${n}`, [use
 const one = async (user, id) => { const [w, p] = scope(user, 2); return (await fetch(user, `c.id=$1 AND ${w}`, [id, ...p]))[0] || fail(404, 'Client not found'); };
 
 router.use(auth);
-router.get('/', route(async (req, res) => { const [w, p] = scope(req.user); res.json(await fetch(req.user, w, p)); }));
+router.get('/', route(async (req, res) => { const [w, p] = scope(req.user); res.json(await fetch(req.user, `${w} AND ${current(req.user, 'c')}`, p)); }));
 router.get('/:id', route(async (req, res) => res.json(await one(req.user, req.params.id))));
 
 router.use(requireRole('admin'));

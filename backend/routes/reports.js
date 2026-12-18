@@ -2,7 +2,7 @@ const router = require('express').Router();
 const { pool } = require('../db/schema');
 const { auth, requireRole, staff } = require('../middleware/auth');
 const { fail, route, blank, changes } = require('../lib/http');
-const { visible, privateFlag, canSeeClient, canSeeProject, log, notify } = require('../lib/access');
+const { current, visible, privateFlag, canSeeClient, canSeeProject, log, notify } = require('../lib/access');
 
 const FIELDS = { title: { required: true, label: 'Title' }, type: { empty: 'monthly' }, client_id: { required: true, label: 'Client' }, project_id: {}, content: { json: true, empty: {} }, summary: {}, period_start: {}, period_end: {}, status: { empty: 'draft' }, drive_link: { link: true } };
 const fetch = async (user, where = 'TRUE', params = []) => {
@@ -24,7 +24,7 @@ const published = async (r, title, message) => {
 };
 
 router.use(auth);
-router.get('/', route(async (req, res) => res.json(await fetch(req.user))));
+router.get('/', route(async (req, res) => res.json(await fetch(req.user, `${current(req.user, 'c')} AND (p.id IS NULL OR ${current(req.user, 'p')})`))));
 router.get('/:id', route(async (req, res) => res.json(await one(req.user, req.params.id))));
 router.use(staff);
 router.post('/', route(async (req, res) => {

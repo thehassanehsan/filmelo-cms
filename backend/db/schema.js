@@ -339,6 +339,16 @@ const initDB = async () => {
       `ALTER TABLE projects ADD COLUMN IF NOT EXISTS is_hidden BOOLEAN NOT NULL DEFAULT false`,
       `ALTER TABLE sales_pipeline ADD COLUMN IF NOT EXISTS is_hidden BOOLEAN NOT NULL DEFAULT false`,
       `ALTER TABLE activity_log ADD COLUMN IF NOT EXISTS visibility VARCHAR(12) NOT NULL DEFAULT 'all'`,
+      // put away, not deleted: gone from everyday pages, still counted in money and pay
+      `ALTER TABLE clients ADD COLUMN IF NOT EXISTS archived_at TIMESTAMPTZ`,
+      `ALTER TABLE projects ADD COLUMN IF NOT EXISTS archived_at TIMESTAMPTZ`,
+      // projects and tasks that come from Trello through ORION; *_last is what Trello said last time
+      `ALTER TABLE projects ADD COLUMN IF NOT EXISTS orion_card VARCHAR(300)`,
+      `ALTER TABLE projects ADD COLUMN IF NOT EXISTS orion_last VARCHAR(12)`,
+      `CREATE UNIQUE INDEX IF NOT EXISTS one_orion_card ON projects (orion_card) WHERE orion_card IS NOT NULL`,
+      `ALTER TABLE tasks ADD COLUMN IF NOT EXISTS orion_item TEXT`,
+      `ALTER TABLE tasks ADD COLUMN IF NOT EXISTS orion_last VARCHAR(12)`,
+      `ALTER TABLE tasks ADD COLUMN IF NOT EXISTS orion_pos INTEGER`,
     ];
     for (const sql of alters) {
       try { await client.query(sql); }

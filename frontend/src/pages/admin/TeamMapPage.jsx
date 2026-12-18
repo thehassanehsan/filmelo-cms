@@ -15,12 +15,13 @@ const build = (tasks, users, clients) => {
   const people = users.filter(u => u.role !== 'client' && u.is_active !== false).map(u => ({ id: u.id, kind: 'person', name: u.name, initials: u.avatar_initials || u.name?.[0], role: u.role, tasks: [], brands: new Map() }));
   const who = new Map(people.map(p => [p.id, p]));
   const brands = new Map();
+  for (const c of clients) brands.set(c.company_name, { id: `b:${c.company_name}`, kind: 'brand', name: c.company_name, color: c.color || '#14656D', clientId: c.id, art: artFor(c), people: new Set(), count: tasks.filter(t => t.client_name === c.company_name && t.status !== 'done').length });
   for (const t of tasks) {
     const p = who.get(t.assigned_to); if (!p) continue;
     p.tasks.push(t);
     if (!t.client_name) continue;
     if (!brands.has(t.client_name)) { const c = byName.get(t.client_name); brands.set(t.client_name, { id: `b:${t.client_name}`, kind: 'brand', name: t.client_name, color: t.client_color || '#14656D', clientId: c?.id, art: artFor(c || t), people: new Set(), count: 0 }); }
-    const b = brands.get(t.client_name); b.people.add(p.id); b.count++;
+    const b = brands.get(t.client_name); b.people.add(p.id);
     p.brands.set(b.id, (p.brands.get(b.id) || 0) + 1);
   }
   const nodes = [...people, ...brands.values()];

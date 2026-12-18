@@ -2,7 +2,7 @@ const router = require('express').Router();
 const { pool } = require('../db/schema');
 const { auth, requireRole, staff } = require('../middleware/auth');
 const { fail, route, blank, changes } = require('../lib/http');
-const { visible, privateFlag, canSeeClient, canSeeProject, log, notify } = require('../lib/access');
+const { current, visible, privateFlag, canSeeClient, canSeeProject, log, notify } = require('../lib/access');
 
 const FIELDS = { title: { required: true, label: 'Title' }, client_id: { required: true, label: 'Client' }, project_id: {}, video_link: { link: true }, status: { empty: 'draft' }, revision_number: { empty: 1 }, description: {} };
 const fetch = async (user, where = 'TRUE', params = []) => {
@@ -18,7 +18,7 @@ const check = async (req) => {
 const clientUser = async (d) => d.is_private ? null : (await pool.query('SELECT c.user_id FROM clients c LEFT JOIN projects p ON p.id=$2 WHERE c.id=$1 AND COALESCE(p.is_hidden,false)=false', [d.client_id, d.project_id])).rows[0]?.user_id;
 
 router.use(auth);
-router.get('/', route(async (req, res) => res.json(await fetch(req.user))));
+router.get('/', route(async (req, res) => res.json(await fetch(req.user, `${current(req.user, 'c')} AND (p.id IS NULL OR ${current(req.user, 'p')})`))));
 router.get('/:id', route(async (req, res) => {
   const d = await one(req.user, req.params.id);
   const r = await pool.query(`SELECT r.*, COALESCE(u.name,'Former member') AS user_name, u.avatar_initials, u.role AS user_role FROM deliverable_remarks r LEFT JOIN users u ON u.id=r.user_id WHERE r.deliverable_id=$1 ORDER BY r.created_at`, [d.id]);

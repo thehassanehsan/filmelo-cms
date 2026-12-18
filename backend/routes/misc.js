@@ -2,7 +2,7 @@ const router = require('express').Router();
 const { pool } = require('../db/schema');
 const { auth, requireRole, requireSuper } = require('../middleware/auth');
 const { fail, route, blank, clean, changes } = require('../lib/http');
-const { visible, privateFlag, canSeeClient, canSeeProject, log } = require('../lib/access');
+const { current, visible, privateFlag, canSeeClient, canSeeProject, log } = require('../lib/access');
 
 router.use(auth);
 const admin = requireRole('admin');
@@ -110,9 +110,9 @@ router.delete('/notifications', route(async (req, res) => { await pool.query('UP
 router.get('/dashboard/stats', admin, route(async (req, res) => {
   const v = (...a) => visible(req.user, ...a), P = 'LEFT JOIN projects p ON p.id=x.project_id LEFT JOIN clients c ON c.id=p.client_id';
   const [clients, tasks, projects, inv, team, recent] = await Promise.all([
-    pool.query(`SELECT COUNT(*)::int AS n FROM clients c WHERE c.status='active' AND ${v('c')}`),
-    pool.query(`SELECT x.status, COUNT(*)::int AS count FROM tasks x ${P} WHERE ${v('p', 'c')} GROUP BY x.status`),
-    pool.query(`SELECT p.status, COUNT(*)::int AS count FROM projects p LEFT JOIN clients c ON c.id=p.client_id WHERE ${v('p', 'c')} GROUP BY p.status`),
+    pool.query(`SELECT COUNT(*)::int AS n FROM clients c WHERE c.status='active' AND ${v('c')} AND ${current(req.user, 'c')}`),
+    pool.query(`SELECT x.status, COUNT(*)::int AS count FROM tasks x ${P} WHERE ${v('p', 'c')} AND ${current(req.user, 'p', 'c')} GROUP BY x.status`),
+    pool.query(`SELECT p.status, COUNT(*)::int AS count FROM projects p LEFT JOIN clients c ON c.id=p.client_id WHERE ${v('p', 'c')} AND ${current(req.user, 'p', 'c')} GROUP BY p.status`),
     pool.query(`SELECT COALESCE(SUM(i.amount) FILTER (WHERE i.status='paid'),0)::float AS revenue, COUNT(*) FILTER (WHERE i.status IN ('pending','overdue'))::int AS pending FROM invoices i LEFT JOIN projects p ON p.id=i.project_id LEFT JOIN clients c ON c.id=i.client_id WHERE ${v('p', 'c')}`),
     pool.query(`SELECT COUNT(*)::int AS n FROM users WHERE role IN ('admin','professional') AND is_active=true`),
     activity(req.user, 10),
@@ -128,7 +128,7 @@ router.get('/dashboard/client', requireRole('client'), route(async (req, res) =>
   const c = (await pool.query('SELECT id,company_name,industry,color,logo_url FROM clients WHERE user_id=$1 ORDER BY created_at LIMIT 1', [req.user.id])).rows[0];
   if (!c) return res.json({ client: null, projects: [], reports: [], invoices: [] });
   const [projects, reports] = await Promise.all([
-    pool.query(`SELECT p.id,p.title,p.description,p.status,p.priority,p.start_date,p.due_date,p.created_at FROM projects p WHERE p.client_id=$1 AND ${visible(req.user, 'p')} ORDER BY p.created_at DESC`, [c.id]),
+    pool.query(`SELECT p.id,p.title,p.description,p.status,p.priority,p.start_date,p.due_date,p.created_at FROM projects p WHERE p.client_id=$1 AND p.orion_card IS NULL AND ${visible(req.user, 'p')} ORDER BY p.created_at DESC`, [c.id]),
     pool.query(`SELECT r.id,r.title,r.type,r.status,r.created_at FROM reports r LEFT JOIN projects p ON p.id=r.project_id WHERE r.client_id=$1 AND r.status='published' AND ${visible(req.user, 'p')} ORDER BY r.created_at DESC LIMIT 5`, [c.id]),
   ]);
   res.json({ client: c, projects: projects.rows, reports: reports.rows, invoices: await invoices(req.user) });

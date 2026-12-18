@@ -135,3 +135,17 @@ td, th { border-color: var(--border); }
   .page { animation: pagein .16s ease-out; } @keyframes pagein { from { opacity: .3; } }
   .brand-grid > *, .post-day > .post, .wall > *, tbody tr, .log-row { content-visibility: auto; contain-intrinsic-size: auto 180px; } .log-row { contain-intrinsic-size: auto 120px; }
 }
+
+/* ══ TRELLO ══ */
+.trello-top { align-items: center; margin: .4rem 0 1rem; } .trello-top p { flex: 1; } .trello-top .chips { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+.tboard { display: flex; gap: var(--gut); align-items: flex-start; overflow-x: auto; padding-bottom: 1rem; scrollbar-width: thin; scroll-snap-type: x proximity; } .tlist { flex: 0 0 300px; scroll-snap-align: start; border-radius: 26px; padding: .7rem; background: var(--pane); border: 1px solid var(--border); border-top-color: var(--pane-edge); }
+.tlist header { display: flex; align-items: center; gap: .7rem; min-height: 44px; padding: 0 .4rem .5rem; } .tlist header a { min-height: 44px; display: flex; align-items: center; } .tlist header :is(a, b) { flex: 1; min-width: 0; color: var(--text); font: 660 1.0938rem/1.2 var(--font-display); } .tlist header > span:last-child { font-size: .875rem; font-weight: 650; color: var(--text3); background: var(--surface3); border-radius: 99px; padding: 3px 10px; }
+.tlist-cards { display: grid; gap: 8px; max-height: calc(100vh - 330px); overflow-y: auto; scrollbar-width: thin; } .trello-card { width: 100%; text-align: left; display: grid; gap: .55rem; padding: .9rem; color: var(--text); cursor: pointer; } .trello-card:hover { border-color: var(--border2); } .trello-card .tcard-labels { margin: 0; } .trello-num { font-size: .875rem; color: var(--text3); } .trello-meta { display: flex; align-items: center; gap: .8rem; font-size: .875rem; color: var(--text3); } .trello-meta span { display: inline-flex; align-items: center; gap: 5px; } .tlist .bare-note { padding: .8rem .5rem; }
+.tboard.one { display: block; } .tboard.one .tlist-cards { max-height: none; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.wall-brand { position: absolute; right: 12px; top: 12px; max-width: 55%; padding: 4px 11px; border-radius: 99px; background: rgba(255,255,255,.92); color: #062326; font-size: .8125rem; font-weight: 640; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .seg-pill [aria-pressed="true"] { background: var(--text); color: var(--bg); }
+@media (min-width: 769px) { .rail-items a, .rail-items button { min-height: clamp(40px, 6.5vh, 60px); gap: 2px; } .rail { gap: .35rem; } }
+@media (max-width: 768px) {
+  .trello-top { margin: 0 0 12px; } .trello-top p { margin-top: 10px; } .trello-top .chips { width: auto; flex-wrap: nowrap; } .tboard { touch-action: pan-x pan-y; overscroll-behavior-x: contain; margin: 0 calc(-1 * var(--gut)); padding: 0 var(--gut) 1rem; scroll-padding: var(--gut); scroll-snap-type: x mandatory; scrollbar-width: none; } .tlist { flex-basis: 84vw; scroll-snap-align: center; } .tlist-cards { max-height: none; } .tboard.one .tlist-cards { grid-template-columns: minmax(0,1fr); }
+  .videos .seg-pill { width: 100%; } .videos .seg-pill button { flex: 1; } .wall-brand { left: 10px; right: auto; top: 46px; max-width: 84%; }
+}
+.private-row { padding: .5rem 0; } .private-row > div { min-width: 0; } .private-row small { display: block; line-height: 1.4; } .private-row .btn { flex-shrink: 0; }

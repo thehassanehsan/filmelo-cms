@@ -33,4 +33,7 @@ const notify = async (userId, title, message, type, page) => {
   await pool.query(`INSERT INTO notifications (user_id,title,message,type,link) VALUES ($1,$2,$3,$4,$5)`, [userId, title, message, type, `/${r.rows[0].role}/${page}`]);
 };
 
-module.exports = { visible, privateFlag, canSeeClient, canSeeProject, log, notify };
+// For everyday lists: leaves out what has been archived. A client's own portal, money and pay never use this.
+const current = (user, ...aliases) => user.role === 'client' ? 'TRUE' : aliases.map(a => `${a}.archived_at IS NULL`).join(' AND ');
+
+module.exports = { current, visible, privateFlag, canSeeClient, canSeeProject, log, notify };

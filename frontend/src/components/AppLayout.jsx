@@ -125,7 +125,7 @@ export const AppLayout = ({ children }) => {
   // Load the everyday pages ahead of time, once the first one has settled
   useEffect(() => {
     if (user.role === 'client') return undefined;
-    const id = setTimeout(() => warm(['/tasks', '/brands', `/posting?from=${mondayOf(today())}&days=7`, '/projects', ...(user.role === 'admin' ? ['/clients'] : [])]), 1500);
+    const id = setTimeout(() => warm(['/tasks', '/brands', `/posting?from=${mondayOf(today())}&days=7`, '/brands/trello', '/projects', ...(user.role === 'admin' ? ['/clients'] : [])]), 1500);
     return () => clearTimeout(id);
   }, [user.role]);
   useEffect(() => {
