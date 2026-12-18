@@ -2,6 +2,7 @@ import { useState, useId } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../utils/api';
+import { Art } from '../components/Art';
 import { Spinner } from '../components/ui';
 import { Eye, EyeOff, Mail, Lock, User, ArrowLeft } from 'lucide-react';
 
@@ -12,6 +13,7 @@ const BrandPanel = () => (
     <div className="word-screen w2" aria-hidden="true"><span>Make.</span></div>
     <div className="word-screen w3" aria-hidden="true"><span>Deliver.</span></div>
     <div className="words-end">
+      <Art id="knot" size={420} className="words-art"/>
       <h2>All your work, in <em>one place.</em></h2>
       <p>Clients, projects, tasks and reports for Filmelo Media.</p>
     </div>

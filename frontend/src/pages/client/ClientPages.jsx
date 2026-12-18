@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Briefcase, FileText, Film, MessageSquare } from 'lucide-react';
 import { api } from '../../utils/api';
+import { Art } from '../../components/Art';
+import { artFor } from '../../lib/art';
 import { Badge, PriorityBadge, Spinner, fmtDate, toast, EmptyState, Roll, Hero, greeting, plural } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { SettingsPage } from '../admin/ActivityAndSettings';
@@ -33,6 +35,7 @@ export const ClientDashboard = () => {
   return (
     <>
       <Hero
+        art={<Art id={artFor(data.client)} size={300}/>}
         eyebrow={greeting(user?.name)}
         text={data.client ? `Everything we are making for ${data.client.company_name}.` : undefined}
         actions={<>

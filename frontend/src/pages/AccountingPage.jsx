@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import { Plus, Edit2, Trash2, TrendingUp, TrendingDown, DollarSign, BarChart2 } from 'lucide-react';
 import { api } from '../utils/api';
 import { Modal, Confirm, EmptyState, Spinner, fmtDate, fmtCurrency, toast, Roll } from '../components/ui';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
+import { MoneyRiver } from '../components/Viz';
+import { Art } from '../components/Art';
 
 const INCOME_CATS  = ['Client Payment','Retainer','Project Fee','Consultation','Other Income'];
 const EXPENSE_CATS = ['Salaries','Software','Advertising','Equipment','Rent','Utilities','Travel','Other Expense'];
@@ -48,8 +49,6 @@ const EntryForm = ({ initial, onSave, onClose }) => {
   );
 };
 
-const COLORS = ['var(--accent)','var(--info)','var(--ok)','var(--warn)','var(--purple)','var(--text4)'];
-
 export const AccountingPage = () => {
   const [data, setData] = useState({ entries:[], summary:{}, by_category:[] });
   const [loading, setLoading] = useState(true);
@@ -75,8 +74,8 @@ export const AccountingPage = () => {
   const { entries, summary, by_category } = data;
   const filtered = entries.filter(e=>typeFilter==='all'||e.type===typeFilter);
 
-  const chartData = by_category.filter(c=>c.type==='income').slice(0,6).map(c=>({ name:c.category||'Other', value:Number(c.total) }));
-  const expChartData = by_category.filter(c=>c.type==='expense').slice(0,6).map(c=>({ name:c.category||'Other', value:Number(c.total) }));
+  const chartData = by_category.filter(c=>c.type==='income').map(c=>({ name:c.category||'Other', value:Number(c.total) }));
+  const expChartData = by_category.filter(c=>c.type==='expense').map(c=>({ name:c.category||'Other', value:Number(c.total) }));
 
   return (
     <>
@@ -118,39 +117,9 @@ export const AccountingPage = () => {
       </div>
 
       {tab==='overview' && !loading && (
-        <div className="grid-2" style={{marginBottom:'1.25rem'}}>
-          <div className="card">
-            <div className="card-header"><div className="card-title">Income Breakdown</div></div>
-            {chartData.length===0 ? <p style={{color:'var(--text3)',fontSize:'0.84rem'}}>No income entries yet</p> :
-            <ResponsiveContainer width="100%" height={200}>
-              <PieChart>
-                <Pie data={chartData} cx="50%" cy="50%" innerRadius={50} outerRadius={80} dataKey="value" paddingAngle={3}>
-                  {chartData.map((_,i)=><Cell key={i} fill={COLORS[i%COLORS.length]}/>)}
-                </Pie>
-                <Tooltip contentStyle={{background:'var(--surface2)',border:'1px solid var(--border)',borderRadius:8,fontSize:12}} formatter={v=>fmtCurrency(v)} />
-              </PieChart>
-            </ResponsiveContainer>}
-            <div style={{display:'flex',flexWrap:'wrap',gap:'0.5rem',marginTop:'0.5rem'}}>
-              {chartData.map((d,i)=>(
-                <div key={d.name} style={{display:'flex',alignItems:'center',gap:5,fontSize:'0.75rem',color:'var(--text2)'}}>
-                  <div style={{width:8,height:8,borderRadius:2,background:COLORS[i%COLORS.length]}}/>
-                  {d.name} ({fmtCurrency(d.value)})
-                </div>
-              ))}
-            </div>
-          </div>
-          <div className="card">
-            <div className="card-header"><div className="card-title">Expense Breakdown</div></div>
-            {expChartData.length===0 ? <p style={{color:'var(--text3)',fontSize:'0.84rem'}}>No expense entries yet</p> :
-            <ResponsiveContainer width="100%" height={200}>
-              <BarChart data={expChartData} margin={{top:0,right:0,bottom:0,left:-20}}>
-                <XAxis dataKey="name" tick={{fill:'var(--text3)',fontSize:10}} />
-                <YAxis tick={{fill:'var(--text3)',fontSize:10}} />
-                <Tooltip contentStyle={{background:'var(--surface2)',border:'1px solid var(--border)',borderRadius:8,fontSize:12}} formatter={v=>fmtCurrency(v)} />
-                <Bar dataKey="value" fill="var(--pink)" radius={[4,4,0,0]}/>
-              </BarChart>
-            </ResponsiveContainer>}
-          </div>
+        <div className="card river-card">
+          <div className="card-header"><div><div className="card-title">The money river</div><div className="card-subtitle">What came in, where it went, and what you kept.</div></div><Art id="coins" size={110} small/></div>
+          <MoneyRiver income={chartData} expense={expChartData}/>
         </div>
       )}
 

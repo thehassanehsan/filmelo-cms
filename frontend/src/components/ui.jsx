@@ -60,12 +60,13 @@ export const Modal = ({ open, onClose, title, children, size = '', footer }) => 
 };
 
 // ── HERO SCREEN ── one idea, one highlighted phrase, one or two actions
-export const Hero = ({ eyebrow, children, text, actions }) => (
+export const Hero = ({ eyebrow, children, text, actions, art }) => (
   <section className="hero photo">
     {eyebrow && <div className="hero-eyebrow">{eyebrow}</div>}
     <h1>{children}</h1>
     {text && <p>{text}</p>}
     {actions && <div className="hero-actions">{actions}</div>}
+    {art && <div className="hero-art">{art}</div>}
   </section>
 );
 

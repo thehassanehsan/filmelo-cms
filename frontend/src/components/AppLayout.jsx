@@ -12,9 +12,12 @@ import { clock, useWorkspace } from '../context/WorkspaceContext';
 import { CommandBar } from './CommandBar';
 import { CreateTask } from './CreateTask';
 import { FocusMode } from './FocusMode';
+import { Intro } from './Intro';
+import { canMorph, travel } from '../lib/transitions';
 import { ScenePicker } from './ScenePicker';
 
 // Pages that sit straight on the landscape
+const MAP_PAGES = /^\/admin\/(team|brand)-map/;
 const SCENE_PAGES = /^\/(admin|professional)(\/(tasks|planner))?\/?$/;
 
 const NotifPanel = ({ onClose, onCountChange }) => {
@@ -98,6 +101,7 @@ export const AppLayout = ({ children }) => {
   const closeNotif = useCallback(() => setNotifOpen(false), []);
   const base = homePath(user.role);
   const onScene = SCENE_PAGES.test(loc.pathname);
+  const onMap = MAP_PAGES.test(loc.pathname);
   const page = navSections(user.role).flatMap(s => s.items).filter(i => isHere(loc.pathname, i.to)).pop();
   const title = page?.label || 'Filmelo';
 
@@ -107,6 +111,20 @@ export const AppLayout = ({ children }) => {
   useEffect(() => { loadUnread(); window.scrollTo(0, 0); }, [loc.pathname]);
   useEffect(() => { document.title = `${title} · Filmelo`; }, [title]);
 
+  // Every inside link travels with a transition from the studio guide
+  useEffect(() => {
+    const onClick = (e) => {
+      const link = e.target.closest?.('a[href^="/"]');
+      if (!link || link.closest('[data-moved]') || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || link.target || link.hasAttribute('download')) return;
+      const to = link.getAttribute('href');
+      e.preventDefault();
+      if (to === loc.pathname + loc.search) { setPanel(null); return; }
+      travel(() => { setPanel(null); navigate(to); }, { from: loc.pathname, to: to.split('?')[0], link, event: e });
+    };
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, [loc, navigate, setPanel]);
+
   // Keyboard: Ctrl/Cmd+K or / to search, C to create, T, B and P to move around
   useEffect(() => {
     const onKey = (e) => {
@@ -115,14 +133,14 @@ export const AppLayout = ({ children }) => {
       const k = e.key.toLowerCase();
       if (k === '/') { e.preventDefault(); setPanel('command'); }
       else if (k === 'c' && user.role === 'admin') { e.preventDefault(); setPanel('create'); }
-      else if (user.role !== 'client' && 'tbp'.includes(k)) navigate({ t: base, b: `${base}/tasks`, p: `${base}/planner` }[k]);
+      else if (user.role !== 'client' && 'tbp'.includes(k)) { const to = { t: base, b: `${base}/tasks`, p: `${base}/planner` }[k]; if (to !== loc.pathname) travel(() => navigate(to), { from: loc.pathname, to }); }
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [base, navigate, setPanel, user.role]);
+  }, [base, loc.pathname, navigate, setPanel, user.role]);
 
   return (
-    <div className={`app-layout ${onScene ? 'on-scene' : ''}`}>
+    <div className={`app-layout ${onScene ? 'on-scene' : ''} ${onMap ? 'on-map' : ''}`}>
       {onScene && <div className="scene" aria-hidden="true"/>}
       <Sidebar/>
       <div className="main-area">
@@ -148,7 +166,7 @@ export const AppLayout = ({ children }) => {
           </div>
         </header>
 
-        <motion.main key={loc.pathname} className="page" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .35, ease: [.16, 1, .3, 1] }}>
+        <motion.main key={loc.pathname} className="page" initial={canMorph ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .35, ease: [.16, 1, .3, 1] }}>
           {children}
         </motion.main>
         <MobileNav/>
@@ -159,6 +177,7 @@ export const AppLayout = ({ children }) => {
       {panel === 'scenes' && <ScenePicker/>}
       {panel === 'create' && <CreateTask onClose={closePanel}/>}
       <FocusMode/>
+      <Intro/>
     </div>
   );
 };

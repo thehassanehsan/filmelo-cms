@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { api } from '../utils/api';
+import { api, forget } from '../utils/api';
 
 const AuthContext = createContext(null);
 
@@ -43,12 +43,15 @@ export const AuthProvider = ({ children }) => {
   const login = async (email, password) => {
     const data = await api.post('/auth/login', { email, password });
     localStorage.setItem('fm_token', data.token);
+    forget();
+    try { sessionStorage.setItem('fm_intro', '1'); } catch { /* private mode */ }
     setUser(data.user);
     return data.user;
   };
 
   const logout = () => {
     localStorage.removeItem('fm_token');
+    forget();
     setUser(null);
   };
 

@@ -111,6 +111,14 @@ Then sign in at `http://localhost:5173/login`.
 
 ---
 
+## 🎨 Art
+
+- `frontend/public/art`: original 3D objects, modelled and rendered in Blender for Filmelo. The source is `design/art/scene.py`.
+- `frontend/src/lib/art.js` decides which object a brand gets, from its industry and name.
+- Landscape credits: `frontend/public/scenes/CREDITS.md`.
+
+---
+
 ## 📱 Mobile app
 
 - **Android:** `frontend/public/app/Filmelo.apk` (also served at `/app/Filmelo.apk`). Source and build script: `mobile/android`.

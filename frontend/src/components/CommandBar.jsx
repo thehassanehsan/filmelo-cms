@@ -5,6 +5,7 @@ import { Briefcase, Building2, CheckSquare, Image, Moon, Plus, Search, Timer } f
 import { api } from '../utils/api';
 import { useAuth } from '../context/AuthContext';
 import { useWorkspace } from '../context/WorkspaceContext';
+import { travel } from '../lib/transitions';
 import { navSections, homePath } from './Sidebar';
 
 // One box for everything: pages, tasks, projects, clients and quick actions
@@ -25,7 +26,7 @@ export const CommandBar = () => {
   }, [role]);
 
   const items = useMemo(() => {
-    const go = (to) => () => { closePanel(); nav(to); };
+    const go = (to) => () => travel(() => { closePanel(); nav(to); }, { from: '/x/x', to });
     const actions = [
       role === 'admin' && { label: 'New task', hint: 'C', icon: Plus, run: () => setPanel('create') },
       role !== 'client' && { label: 'Start a 25 minute focus session', icon: Timer, run: () => { closePanel(); startFocus(null); } },

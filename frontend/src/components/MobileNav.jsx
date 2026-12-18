@@ -64,7 +64,7 @@ export const MenuSheet = ({ onClose }) => {
             <div className="sheet-label">{sec.label}</div>
             <div className="sheet-tiles">
               {sec.items.map(item => (
-                <NavLink key={item.to} to={item.to} onClick={onClose} end={item.to.split('/').length === 2}
+                <NavLink key={item.to} to={item.to} data-vt={item.to.endsWith('-map') ? 'mask' : undefined} data-close end={item.to.split('/').length === 2}
                   className={`sheet-tile ${isActive(item.to) ? 'active' : ''}`}>
                   <item.icon size={20} />
                   {item.label}

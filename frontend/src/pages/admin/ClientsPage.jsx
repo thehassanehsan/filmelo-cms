@@ -1,5 +1,8 @@
 import { useState, useEffect } from 'react';
 import { Plus, Search, Edit2, Trash2, Building2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Art } from '../../components/Art';
+import { artFor } from '../../lib/art';
 import { api } from '../../utils/api';
 import { Modal, Confirm, Badge, EmptyState, Spinner, toast, Avatar } from '../../components/ui';
 
@@ -182,9 +185,8 @@ export const ClientsPage = () => {
       ) : (
         <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(280px, 1fr))', gap:'1rem' }}>
           {filtered.map(c => (
-            <div key={c.id} className="card" style={{ padding:0, overflow:'hidden', position:'relative' }}>
-              {/* Colour accent bar */}
-              <div style={{ height:4, background:c.color||'var(--teal)', width:'100%' }} />
+            <div key={c.id} className="card" data-morph-root style={{ padding:0, overflow:'hidden', position:'relative' }}>
+              <Link to={`/admin/brand-map?brand=${c.id}`} className="brand-cover" style={{ '--c': c.color || 'var(--teal)' }} aria-label={`Open the ${c.company_name} map`}><span data-morph><Art id={artFor(c)} size={150}/></span><span className="cover-cta">Open map</span></Link>
               <div style={{ padding:'1.1rem 1.25rem' }}>
                 <div style={{ display:'flex', alignItems:'flex-start', gap:'0.75rem', marginBottom:'0.75rem' }}>
                   {c.logo_url ? (

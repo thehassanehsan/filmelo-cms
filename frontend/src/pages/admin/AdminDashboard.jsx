@@ -1,12 +1,14 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { Building2, Briefcase, CheckSquare, DollarSign, Users, TrendingUp } from 'lucide-react';
 import { api } from '../../utils/api';
 import { Avatar, Badge, fmtCurrency, timeAgo, Hero, plural, Spinner, Roll } from '../../components/ui';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
+import { Bloom } from '../../components/Viz';
+import { Art } from '../../components/Art';
 
-// Same colour for the same status everywhere
-const STATUS_COLORS = { todo: 'var(--text4)', in_progress: 'var(--info)', review: 'var(--warn)', done: 'var(--ok)' };
+const TASK = { done: ['Done', '--viz-done'], review: ['In review', '--viz-warm'], in_progress: ['In progress', '--viz-blue'], todo: ['To do', '--viz-idle'] };
+const PROJECT = { active: ['Active', '--viz-done'], completed: ['Completed', '--viz-blue'], paused: ['Paused', '--viz-warm'], cancelled: ['Cancelled', '--viz-idle'] };
+const groups = (map, rows) => Object.entries(map).map(([k, [label, color]]) => ({ label, color, count: Number((rows || []).find(r => r.status === k)?.count || 0) })).filter(g => g.count);
 
 export const AdminDashboard = () => {
   const [stats, setStats] = useState(null);
@@ -16,15 +18,16 @@ export const AdminDashboard = () => {
     api.get('/dashboard/stats').then(setStats).catch(console.error).finally(() => setLoading(false));
   }, []);
 
+  const bloom = useMemo(() => stats && ({ tasks: groups(TASK, stats.tasks_by_status), projects: groups(PROJECT, stats.projects_by_status) }), [stats]);
+
   if (loading) return <div style={{ display: 'flex', justifyContent: 'center', paddingTop: '4rem' }}><Spinner size="spinner-lg" /></div>;
   if (!stats) return <p>Failed to load dashboard.</p>;
 
-  const taskData = (stats.tasks_by_status || []).map(r => ({ name: r.status.replace('_', ' '), value: Number(r.count), color: STATUS_COLORS[r.status] }));
-  const projectData = (stats.projects_by_status || []).map(r => ({ name: r.status, count: Number(r.count) }));
 
   return (
     <>
       <Hero
+        art={<Art id="knot" size={280}/>}
         eyebrow="Overview"
         text={`Across ${plural(stats.active_projects, 'active project')} for ${plural(stats.active_clients, 'active client')}.`}
         actions={<>
@@ -81,49 +84,16 @@ export const AdminDashboard = () => {
         </div>
       </div>
 
-      <div className="grid-2" style={{ marginBottom: '1.25rem' }}>
-        <div className="card">
-          <div className="card-header">
-            <div>
-              <div className="card-title">Projects by Status</div>
-              <div className="card-subtitle">Current project distribution</div>
-            </div>
-          </div>
-          <ResponsiveContainer width="100%" height={200}>
-            <BarChart data={projectData} margin={{ top: 0, right: 0, bottom: 0, left: -20 }}>
-              <CartesianGrid vertical={false} stroke="var(--border)" />
-              <XAxis dataKey="name" tick={{ fill: 'var(--text3)', fontSize: 13 }} axisLine={false} tickLine={false} />
-              <YAxis allowDecimals={false} tick={{ fill: 'var(--text3)', fontSize: 13 }} axisLine={false} tickLine={false} />
-              <Tooltip contentStyle={{ background: 'var(--surface2)', border: '1px solid var(--border)', borderRadius: 8, color: 'var(--text)', fontSize: 12 }} />
-              <Bar dataKey="count" fill="var(--accent)" radius={[10,10,4,4]} maxBarSize={64} />
-            </BarChart>
-          </ResponsiveContainer>
+      <div className="card bloom-card">
+        <div className="card-header"><div><div className="card-title">Everything in bloom</div><div className="card-subtitle">Each dot is one real task. Touch it.</div></div><Link to="/admin/tasks" className="btn btn-ghost btn-sm">Open the board</Link></div>
+        {bloom.tasks.length ? <Bloom groups={bloom.tasks} unit="tasks"/> : <p>No tasks yet.</p>}
+      </div>
+      <div className="overview-pair">
+        <div className="card bloom-card small">
+          <div className="card-header"><div className="card-title">Projects</div></div>
+          {bloom.projects.length ? <Bloom groups={bloom.projects} unit="projects"/> : <p>No projects yet.</p>}
         </div>
-
-        <div className="card">
-          <div className="card-header">
-            <div>
-              <div className="card-title">Tasks by Status</div>
-              <div className="card-subtitle">Current workload overview</div>
-            </div>
-          </div>
-          <ResponsiveContainer width="100%" height={200}>
-            <PieChart>
-              <Pie data={taskData} cx="50%" cy="50%" innerRadius={55} outerRadius={80} dataKey="value" paddingAngle={3}>
-                {taskData.map(d => <Cell key={d.name} fill={d.color} stroke="none" />)}
-              </Pie>
-              <Tooltip contentStyle={{ background: 'var(--surface2)', border: '1px solid var(--border)', borderRadius: 8, color: 'var(--text)', fontSize: 12 }} />
-            </PieChart>
-          </ResponsiveContainer>
-          <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', justifyContent: 'center', marginTop: '-0.5rem' }}>
-            {taskData.map(d => (
-              <div key={d.name} style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: '0.8125rem', color: 'var(--text2)' }}>
-                <div style={{ width: 8, height: 8, borderRadius: 2, background: d.color }} />
-                {d.name} ({d.value})
-              </div>
-            ))}
-          </div>
-        </div>
+        <Link to="/admin/team-map" data-vt="mask" className="card map-teaser"><Art id="knot" size={170}/><div><h3>See how it all connects</h3><p>People, brands and work on one map.</p></div></Link>
       </div>
 
       <div className="card">

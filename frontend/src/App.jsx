@@ -4,6 +4,8 @@ import { AppLayout } from './components/AppLayout';
 import { WorkspaceProvider } from './context/WorkspaceContext';
 import { TodayPage } from './pages/TodayPage';
 import { PlannerPage } from './pages/PlannerPage';
+import { TeamMapPage } from './pages/admin/TeamMapPage';
+import { BrandMapPage } from './pages/admin/BrandMapPage';
 import { GetAppPage } from './pages/GetAppPage';
 import { ToastContainer } from './components/ui';
 
@@ -76,6 +78,8 @@ export default function App() {
           {/* ── ADMIN ── */}
           <Route path="/admin"                  element={<PR roles={['admin']}><TodayPage/></PR>}/>
           <Route path="/admin/planner"          element={<PR roles={['admin']}><PlannerPage/></PR>}/>
+          <Route path="/admin/team-map"         element={<PR roles={['admin']}><TeamMapPage/></PR>}/>
+          <Route path="/admin/brand-map"        element={<PR roles={['admin']}><BrandMapPage/></PR>}/>
           <Route path="/admin/overview"         element={<PR roles={['admin']}><AdminDashboard/></PR>}/>
           <Route path="/admin/clients"          element={<PR roles={['admin']}><ClientsPage/></PR>}/>
           <Route path="/admin/projects"         element={<PR roles={['admin']}><ProjectsPage adminView={true}/></PR>}/>

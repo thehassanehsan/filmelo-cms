@@ -2,7 +2,7 @@ import { NavLink, Link, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard, Users, Briefcase, CheckSquare, FileText, Receipt,
   Activity, Settings, Building2, MessageSquare, HardDrive,
-  ClipboardList, Film, Users2, TrendingUp, DollarSign, BarChart2, Download, Sun, CalendarRange, LayoutGrid, Smartphone
+  ClipboardList, Film, Users2, TrendingUp, DollarSign, Network, Orbit, Waves, Download, Sun, CalendarRange, LayoutGrid, Smartphone
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useWorkspace } from '../context/WorkspaceContext';
@@ -15,6 +15,8 @@ const ADMIN_MAIN = [
   { label:'Board',         icon:CheckSquare,     to:'/admin/tasks' },
   { label:'Planner',       icon:CalendarRange,   to:'/admin/planner' },
   { label:'Deliverables',  icon:Film,            to:'/admin/deliverables' },
+  { label:'Team map',      icon:Orbit,           to:'/admin/team-map' },
+  { label:'Brand map',     icon:Network,         to:'/admin/brand-map' },
 ];
 const ADMIN_REPORTS = [
   { label:'Reports',       icon:FileText,        to:'/admin/reports' },
@@ -29,7 +31,7 @@ const ADMIN_COMMS = [
 const ADMIN_BUSINESS = [
   { label:'Overview',      icon:LayoutDashboard, to:'/admin/overview' },
   { label:'Sales Pipeline',icon:TrendingUp,      to:'/admin/sales' },
-  { label:'Accounting',    icon:BarChart2,       to:'/admin/accounting' },
+  { label:'Accounting',    icon:Waves,           to:'/admin/accounting' },
   { label:'Pro Earnings',  icon:DollarSign,      to:'/admin/earnings' },
 ];
 const ADMIN_MANAGE = [
@@ -79,11 +81,11 @@ export const navSections = (role) =>
   ] : [{ label:'', items: role === 'professional' ? PROF_NAV : CLIENT_NAV }];
 
 export const homePath = (role) => role === 'admin' ? '/admin' : role === 'professional' ? '/professional' : '/client';
-export const isHere = (path, to) => to.split('/').length === 2 ? path === to : path.startsWith(to);
+export const isHere = (path, to) => to.split('/').length === 2 ? path === to : path === to || path.startsWith(`${to}/`);
 
 // The few places used every day. Everything else is one tap away in All.
 const DAILY = {
-  admin: ['/admin', '/admin/tasks', '/admin/planner', '/admin/projects', '/admin/clients', '/admin/deliverables', '/admin/messages'],
+  admin: ['/admin', '/admin/tasks', '/admin/planner', '/admin/team-map', '/admin/brand-map', '/admin/projects', '/admin/deliverables', '/admin/messages'],
   professional: ['/professional', '/professional/tasks', '/professional/planner', '/professional/projects', '/professional/deliverables', '/professional/dailyreports', '/professional/messages'],
   client: ['/client', '/client/projects', '/client/deliverables', '/client/reports', '/client/messages'],
 };
@@ -102,7 +104,7 @@ export const Sidebar = () => {
       <Link to={homePath(user.role)} className="rail-logo" aria-label="Go to your home page"><div className="fm-logo-mark"/></Link>
       <div className="rail-items">
         {items.map(i => (
-          <NavLink key={i.to} to={i.to} end={i.to.split('/').length === 2} className={isHere(loc.pathname, i.to) ? 'active' : ''}>
+          <NavLink key={i.to} to={i.to} data-vt={i.to.endsWith('-map') ? 'mask' : undefined} end={i.to.split('/').length === 2} className={isHere(loc.pathname, i.to) ? 'active' : ''}>
             <i.icon size={21}/><span>{SHORT[i.label] || i.label}</span>
           </NavLink>
         ))}

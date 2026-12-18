@@ -25,7 +25,7 @@ export const TodayPage = () => {
   const { user } = useAuth();
   const { startFocus, focus, focusLeft, setFocusOpen } = useWorkspace();
   const { tasks, loading, setStatus, plan } = useTasks();
-  const [stats, setStats] = useState(null);
+  const [stats, setStats] = useState(() => (user.role === 'admin' && api.peek('/dashboard/stats')) || null);
   const isAdmin = user.role === 'admin';
   const base = isAdmin ? '/admin' : '/professional';
   const now = today();

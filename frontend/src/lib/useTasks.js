@@ -6,8 +6,8 @@ import { COLS, savePlan } from './tasks';
 
 // Tasks with instant updates: the screen changes first, and rolls back if the server says no
 export const useTasks = () => {
-  const [tasks, setTasks] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [tasks, setTasks] = useState(() => api.peek('/tasks') || []);
+  const [loading, setLoading] = useState(() => !api.peek('/tasks'));
 
   const load = useCallback(async () => {
     try { setTasks(await api.get('/tasks')); }

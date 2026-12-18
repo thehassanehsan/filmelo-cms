@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Plus, Search, Edit2, Trash2, Briefcase, ChevronRight, X, Calendar, Tag, Users } from 'lucide-react';
+import { Art } from '../../components/Art';
+import { artFor } from '../../lib/art';
 import { api } from '../../utils/api';
 import { Modal, Confirm, Badge, PriorityBadge, EmptyState, Spinner, ProgressBar, fmtDate, fmtCurrency, toast, Avatar } from '../../components/ui';
 
@@ -261,7 +263,8 @@ export const ProjectsPage = ({ adminView = true }) => {
        filtered.length===0 ? <div className="card"><EmptyState icon={<div className="empty-state-icon"><Briefcase size={24}/></div>} title="No projects" description="Create your first project" action={adminView&&<button className="btn btn-primary" onClick={()=>setModal('add')}><Plus size={14}/> New Project</button>} /></div> :
        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill, minmax(310px, 1fr))',gap:'1rem'}}>
         {filtered.map(p=>(
-          <div key={p.id} className="card" style={{padding:'1.25rem',cursor:'pointer'}} onClick={()=>setDetail(p)}>
+          <div key={p.id} className="card" style={{padding:'1.25rem',cursor:'pointer',position:'relative'}} onClick={()=>setDetail(p)}>
+            <Art id={artFor(clients.find(c=>c.id===p.client_id)||p)} size={84} small className="corner-art"/>
             <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:'0.65rem'}}>
               <div style={{flex:1,minWidth:0}}>
                 <div style={{fontWeight:700,color:'var(--text)',fontSize:'0.95rem',marginBottom:'0.15rem',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{p.title}</div>
