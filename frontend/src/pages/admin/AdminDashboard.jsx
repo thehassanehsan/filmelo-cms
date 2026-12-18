@@ -2,15 +2,13 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Building2, Briefcase, CheckSquare, DollarSign, Users, TrendingUp } from 'lucide-react';
 import { api } from '../../utils/api';
-import { useAuth } from '../../context/AuthContext';
-import { Avatar, Badge, fmtCurrency, timeAgo, Hero, greeting, plural, Spinner, Roll } from '../../components/ui';
+import { Avatar, Badge, fmtCurrency, timeAgo, Hero, plural, Spinner, Roll } from '../../components/ui';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 
 // Same colour for the same status everywhere
 const STATUS_COLORS = { todo: 'var(--text4)', in_progress: 'var(--info)', review: 'var(--warn)', done: 'var(--ok)' };
 
 export const AdminDashboard = () => {
-  const { user } = useAuth();
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -27,7 +25,7 @@ export const AdminDashboard = () => {
   return (
     <>
       <Hero
-        eyebrow={greeting(user?.name)}
+        eyebrow="Overview"
         text={`Across ${plural(stats.active_projects, 'active project')} for ${plural(stats.active_clients, 'active client')}.`}
         actions={<>
           <Link to="/admin/tasks" className="btn btn-primary">Open the board</Link>

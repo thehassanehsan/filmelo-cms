@@ -1,20 +1,21 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X, CheckCircle, AlertCircle, Info } from 'lucide-react';
 
 // ── TOAST SYSTEM ──
 let toastHandlers = [];
 export const toast = {
-  success: (msg) => toastHandlers.forEach(h => h({ type: 'success', msg, id: Date.now() })),
-  error:   (msg) => toastHandlers.forEach(h => h({ type: 'error',   msg, id: Date.now() })),
-  info:    (msg) => toastHandlers.forEach(h => h({ type: 'info',    msg, id: Date.now() })),
+  success: (msg, action) => toastHandlers.forEach(h => h({ type: 'success', msg, action, id: Math.random() })),
+  error:   (msg) => toastHandlers.forEach(h => h({ type: 'error',   msg, id: Math.random() })),
+  info:    (msg) => toastHandlers.forEach(h => h({ type: 'info',    msg, id: Math.random() })),
 };
 
 export const ToastContainer = () => {
   const [toasts, setToasts] = useState([]);
   useEffect(() => {
     const handler = (t) => {
-      setToasts(prev => [...prev, t]);
-      setTimeout(() => setToasts(prev => prev.filter(x => x.id !== t.id)), 3500);
+      setToasts(prev => [...prev.slice(-2), t]);
+      setTimeout(() => setToasts(prev => prev.filter(x => x.id !== t.id)), t.action ? 6000 : 3500);
     };
     toastHandlers.push(handler);
     return () => { toastHandlers = toastHandlers.filter(h => h !== handler); };
@@ -22,11 +23,12 @@ export const ToastContainer = () => {
 
   const icons = { success: <CheckCircle size={15}/>, error: <AlertCircle size={15}/>, info: <Info size={15}/> };
   return (
-    <div className="toast-container">
+    <div className="toast-container" role="status" aria-live="polite">
       {toasts.map(t => (
         <div key={t.id} className={`toast ${t.type}`}>
           {icons[t.type]}
-          {t.msg}
+          <span>{t.msg}</span>
+          {t.action && <button onClick={() => { t.action.run(); setToasts(prev => prev.filter(x => x.id !== t.id)); }}>{t.action.label}</button>}
         </div>
       ))}
     </div>
@@ -42,8 +44,8 @@ export const Modal = ({ open, onClose, title, children, size = '', footer }) => 
   }, [open, onClose]);
 
   if (!open) return null;
-  return (
-    <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
+  return createPortal(
+    <div className="modal-overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className={`modal ${size}`} role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : undefined}>
         <div className="modal-header">
           <h3 className="modal-title">{title}</h3>
@@ -52,13 +54,14 @@ export const Modal = ({ open, onClose, title, children, size = '', footer }) => 
         <div className="modal-body">{children}</div>
         {footer && <div className="modal-footer">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 
 // ── HERO SCREEN ── one idea, one highlighted phrase, one or two actions
 export const Hero = ({ eyebrow, children, text, actions }) => (
-  <section className="hero">
+  <section className="hero photo">
     {eyebrow && <div className="hero-eyebrow">{eyebrow}</div>}
     <h1>{children}</h1>
     {text && <p>{text}</p>}
@@ -142,7 +145,10 @@ export const ProgressBar = ({ value, max = 100, color }) => {
 // ── DATE FORMAT ──
 export const fmtDate = (d) => {
   if (!d) return '—';
-  return new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  // A plain date means that calendar day everywhere, not midnight in London
+  const plain = /^(\d{4})-(\d\d)-(\d\d)(T00:00:00(\.000)?Z)?$/.exec(d);
+  const day = plain ? new Date(+plain[1], plain[2] - 1, +plain[3]) : new Date(d);
+  return day.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 };
 
 export const fmtCurrency = (n) => {

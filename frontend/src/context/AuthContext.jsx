@@ -16,6 +16,7 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#020F11' : '#EBF1F1');
+    window.FilmeloApp?.theme?.(theme === 'dark');
   }, [theme]);
 
   const toggleTheme = () => {

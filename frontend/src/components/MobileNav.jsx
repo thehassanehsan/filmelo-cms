@@ -1,67 +1,44 @@
-import { NavLink, useLocation } from 'react-router-dom';
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import {
-  LayoutDashboard, Briefcase, CheckSquare, FileText,
-  MessageSquare, Film, Building2, LogOut, X
-} from 'lucide-react';
+import { NavLink, useLocation } from 'react-router-dom';
+import { LogOut, Plus, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { navSections, roleLabels } from './Sidebar';
+import { useWorkspace } from '../context/WorkspaceContext';
+import { homePath, isHere, navSections, roleLabels } from './Sidebar';
 import { ThemeSwitch } from './ThemeSwitch';
+import { Avatar } from './ui';
 
-const ADMIN_TABS = [
-  { label:'Home',     icon:LayoutDashboard, to:'/admin' },
-  { label:'Clients',  icon:Building2,       to:'/admin/clients' },
-  { label:'Projects', icon:Briefcase,       to:'/admin/projects' },
-  { label:'Tasks',    icon:CheckSquare,     to:'/admin/tasks' },
-  { label:'Messages', icon:MessageSquare,   to:'/admin/messages' },
-];
-const PROF_TABS = [
-  { label:'Home',     icon:LayoutDashboard, to:'/professional' },
-  { label:'Tasks',    icon:CheckSquare,     to:'/professional/tasks' },
-  { label:'Deliverables', icon:Film,            to:'/professional/deliverables' },
-  { label:'Messages', icon:MessageSquare,   to:'/professional/messages' },
-  { label:'Daily',    icon:FileText,        to:'/professional/dailyreports' },
-];
-const CLIENT_TABS = [
-  { label:'Home',     icon:LayoutDashboard, to:'/client' },
-  { label:'Projects', icon:Briefcase,       to:'/client/projects' },
-  { label:'Deliverables', icon:Film,            to:'/client/deliverables' },
-  { label:'Reports',  icon:FileText,        to:'/client/reports' },
-  { label:'Messages', icon:MessageSquare,   to:'/client/messages' },
-];
+const DOCK = {
+  admin: ['/admin', '/admin/tasks', '+', '/admin/planner', '/admin/messages'],
+  professional: ['/professional', '/professional/tasks', '/professional/planner', '/professional/deliverables', '/professional/messages'],
+  client: ['/client', '/client/projects', '/client/deliverables', '/client/reports', '/client/messages'],
+};
 
 export const MobileNav = () => {
   const { user } = useAuth();
+  const { setPanel } = useWorkspace();
   const loc = useLocation();
-  const role = user?.role;
-
-  const tabs = role === 'admin' ? ADMIN_TABS
-    : role === 'professional' ? PROF_TABS
-    : CLIENT_TABS;
-
-  const isActive = (to) => {
-    if (to.split('/').length === 2) return loc.pathname === to;
-    return loc.pathname.startsWith(to);
-  };
-
+  const all = navSections(user.role).flatMap(s => s.items);
   return (
     <nav className="dock" aria-label="Main">
-      {tabs.map(tab => (
-        <NavLink key={tab.to} to={tab.to} className={isActive(tab.to) ? 'active' : ''} end={tab.to.split('/').length === 2}>
-          <tab.icon size={20} strokeWidth={isActive(tab.to) ? 2.4 : 2} />
-          {tab.label}
-        </NavLink>
-      ))}
+      {DOCK[user.role].map(to => {
+        if (to === '+') return <button key="+" className="dock-add" onClick={() => setPanel('create')} aria-label="New task"><Plus size={26} strokeWidth={2.6}/></button>;
+        const tab = all.find(i => i.to === to);
+        return (
+          <NavLink key={to} to={to} end={to === homePath(user.role)} className={isHere(loc.pathname, to) ? 'active' : ''}>
+            <tab.icon size={21}/>{tab.label}
+          </NavLink>
+        );
+      })}
     </nav>
   );
 };
 
-// Every page in the portal, one tap from the header on a phone
+// Every page in the portal: a bottom sheet on phones, a launcher on desktop
 export const MenuSheet = ({ onClose }) => {
   const { user, logout } = useAuth();
   const loc = useLocation();
-  const isActive = (to) => to.split('/').length === 2 ? loc.pathname === to : loc.pathname.startsWith(to);
+  const isActive = (to) => isHere(loc.pathname, to);
 
   useEffect(() => {
     const esc = (e) => { if (e.key === 'Escape') onClose(); };
@@ -75,7 +52,7 @@ export const MenuSheet = ({ onClose }) => {
       <div className="sheet" role="dialog" aria-modal="true" aria-label="Menu">
         <div className="sheet-grab" />
         <div className="sheet-head">
-          <div className="fm-logo-mark" />
+          <Avatar initials={user?.avatar_initials || '?'} size="lg"/>
           <div style={{ flex:1, minWidth:0 }}>
             <div className="sidebar-user-name">{user?.name}</div>
             <div className="sidebar-logo-role">{roleLabels[user?.role]}</div>

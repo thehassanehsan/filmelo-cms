@@ -1,17 +1,19 @@
-import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { NavLink, Link, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard, Users, Briefcase, CheckSquare, FileText, Receipt,
-  Activity, Settings, LogOut, Building2, MessageSquare, HardDrive,
-  ClipboardList, Film, Users2, TrendingUp, DollarSign, BarChart2, Download
+  Activity, Settings, Building2, MessageSquare, HardDrive,
+  ClipboardList, Film, Users2, TrendingUp, DollarSign, BarChart2, Download, Sun, CalendarRange, LayoutGrid, Smartphone
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useWorkspace } from '../context/WorkspaceContext';
 import { Avatar } from './ui';
 
 const ADMIN_MAIN = [
-  { label:'Dashboard',     icon:LayoutDashboard, to:'/admin' },
+  { label:'Today',         icon:Sun,             to:'/admin' },
   { label:'Clients',       icon:Building2,       to:'/admin/clients' },
   { label:'Projects',      icon:Briefcase,       to:'/admin/projects' },
-  { label:'Tasks',         icon:CheckSquare,     to:'/admin/tasks' },
+  { label:'Board',         icon:CheckSquare,     to:'/admin/tasks' },
+  { label:'Planner',       icon:CalendarRange,   to:'/admin/planner' },
   { label:'Deliverables',  icon:Film,            to:'/admin/deliverables' },
 ];
 const ADMIN_REPORTS = [
@@ -25,6 +27,7 @@ const ADMIN_COMMS = [
   { label:'Google Drive',  icon:HardDrive,       to:'/admin/drive' },
 ];
 const ADMIN_BUSINESS = [
+  { label:'Overview',      icon:LayoutDashboard, to:'/admin/overview' },
   { label:'Sales Pipeline',icon:TrendingUp,      to:'/admin/sales' },
   { label:'Accounting',    icon:BarChart2,       to:'/admin/accounting' },
   { label:'Pro Earnings',  icon:DollarSign,      to:'/admin/earnings' },
@@ -34,12 +37,14 @@ const ADMIN_MANAGE = [
   { label:'Activity',      icon:Activity,        to:'/admin/activity' },
   { label:'Monthly Export',icon:Download,        to:'/admin/export' },
   { label:'Settings',      icon:Settings,        to:'/admin/settings' },
+  { label:'Get the app',   icon:Smartphone,      to:'/get-app' },
 ];
 
 const PROF_NAV = [
-  { label:'Dashboard',     icon:LayoutDashboard, to:'/professional' },
+  { label:'Today',         icon:Sun,             to:'/professional' },
   { label:'Projects',      icon:Briefcase,       to:'/professional/projects' },
-  { label:'My Tasks',      icon:CheckSquare,     to:'/professional/tasks' },
+  { label:'Board',         icon:CheckSquare,     to:'/professional/tasks' },
+  { label:'Planner',       icon:CalendarRange,   to:'/professional/planner' },
   { label:'Deliverables',  icon:Film,            to:'/professional/deliverables' },
   { label:'Reports',       icon:FileText,        to:'/professional/reports' },
   { label:'Daily Reports', icon:ClipboardList,   to:'/professional/dailyreports' },
@@ -48,16 +53,18 @@ const PROF_NAV = [
   { label:'Team Chat',     icon:Users2,          to:'/professional/teamchat' },
   { label:'Google Drive',  icon:HardDrive,       to:'/professional/drive' },
   { label:'Settings',      icon:Settings,        to:'/professional/settings' },
+  { label:'Get the app',   icon:Smartphone,      to:'/get-app' },
 ];
 
 const CLIENT_NAV = [
-  { label:'Dashboard',     icon:LayoutDashboard, to:'/client' },
+  { label:'Home',          icon:LayoutDashboard, to:'/client' },
   { label:'Projects',      icon:Briefcase,       to:'/client/projects' },
   { label:'Deliverables',  icon:Film,            to:'/client/deliverables' },
   { label:'Reports',       icon:FileText,        to:'/client/reports' },
   { label:'Invoices',      icon:Receipt,         to:'/client/invoices' },
   { label:'Messages',      icon:MessageSquare,   to:'/client/messages' },
   { label:'Settings',      icon:Settings,        to:'/client/settings' },
+  { label:'Get the app',   icon:Smartphone,      to:'/get-app' },
 ];
 
 export const roleLabels = { admin:'Admin portal', professional:'Team portal', client:'Client portal' };
@@ -71,64 +78,37 @@ export const navSections = (role) =>
     { label:'Manage',   items:ADMIN_MANAGE },
   ] : [{ label:'', items: role === 'professional' ? PROF_NAV : CLIENT_NAV }];
 
+export const homePath = (role) => role === 'admin' ? '/admin' : role === 'professional' ? '/professional' : '/client';
+export const isHere = (path, to) => to.split('/').length === 2 ? path === to : path.startsWith(to);
+
+// The few places used every day. Everything else is one tap away in All.
+const DAILY = {
+  admin: ['/admin', '/admin/tasks', '/admin/planner', '/admin/projects', '/admin/clients', '/admin/deliverables', '/admin/messages'],
+  professional: ['/professional', '/professional/tasks', '/professional/planner', '/professional/projects', '/professional/deliverables', '/professional/dailyreports', '/professional/messages'],
+  client: ['/client', '/client/projects', '/client/deliverables', '/client/reports', '/client/messages'],
+};
+const SHORT = { 'Daily Reports': 'Daily' };
+
 export const Sidebar = () => {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
+  const { panel, setPanel } = useWorkspace();
   const loc = useLocation();
-  const navigate = useNavigate();
-  const role = user?.role;
-
-  const sections = navSections(role);
-
-  const isActive = (to) => {
-    if (to.split('/').length === 2) return loc.pathname === to;
-    return loc.pathname.startsWith(to);
-  };
-
-  const dashLink = role === 'admin' ? '/admin'
-    : role === 'professional' ? '/professional' : '/client';
+  const all = navSections(user.role).flatMap(s => s.items);
+  const items = DAILY[user.role].map(to => all.find(i => i.to === to));
+  const elsewhere = !items.some(i => isHere(loc.pathname, i.to));
 
   return (
-    <div style={{ display:'flex', flexDirection:'column', height:'100%' }}>
-      {/* Logo */}
-      <button type="button" className="sidebar-logo" style={{ cursor:'pointer' }} onClick={() => navigate(dashLink)} aria-label="Go to dashboard">
-        <div className="fm-logo-mark" />
-        <div>
-          <div className="sidebar-logo-text">Filmelo</div>
-          <span className="sidebar-logo-role">{roleLabels[role]}</span>
-        </div>
-      </button>
-
-      {/* Nav */}
-      <nav className="sidebar-nav" style={{ flex:1 }}>
-        {sections.map(sec => (
-          <div key={sec.label}>
-            {sec.label && <div className="sidebar-section-label">{sec.label}</div>}
-            {sec.items.map(item => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                className={`nav-item ${isActive(item.to) ? 'active' : ''}`}
-                end={item.to.split('/').length === 2}
-              >
-                <item.icon size={17} />
-                {item.label}
-              </NavLink>
-            ))}
-          </div>
+    <nav className="rail" aria-label="Main">
+      <Link to={homePath(user.role)} className="rail-logo" aria-label="Go to your home page"><div className="fm-logo-mark"/></Link>
+      <div className="rail-items">
+        {items.map(i => (
+          <NavLink key={i.to} to={i.to} end={i.to.split('/').length === 2} className={isHere(loc.pathname, i.to) ? 'active' : ''}>
+            <i.icon size={21}/><span>{SHORT[i.label] || i.label}</span>
+          </NavLink>
         ))}
-      </nav>
-
-      {/* User */}
-      <div className="sidebar-user">
-        <Avatar initials={user?.avatar_initials || user?.name?.[0] || '?'} size="sm" />
-        <div className="sidebar-user-info">
-          <div className="sidebar-user-name">{user?.name}</div>
-          <div className="sidebar-user-role">{role}</div>
-        </div>
-        <button className="sidebar-logout" onClick={logout} title="Sign out" aria-label="Sign out">
-          <LogOut size={16} />
-        </button>
+        <button className={elsewhere ? 'active' : ''} onClick={() => setPanel('menu')} aria-expanded={panel === 'menu'}><LayoutGrid size={21}/><span>All</span></button>
       </div>
-    </div>
+      <button className="rail-me" onClick={() => setPanel('menu')} aria-label="Your account"><Avatar initials={user.avatar_initials || user.name?.[0] || '?'} size="md"/></button>
+    </nav>
   );
 };

@@ -1,4 +1,7 @@
-const { Pool } = require('pg');
+const { Pool, types } = require('pg');
+
+// Send calendar dates as plain 'YYYY-MM-DD' so a server or browser time zone can't move them
+types.setTypeParser(1082, (value) => value);
 
 if (!process.env.DATABASE_URL) {
   console.error('❌ FATAL: DATABASE_URL not set.');
@@ -281,6 +284,8 @@ const initDB = async () => {
       `ALTER TABLE tasks ADD COLUMN IF NOT EXISTS notes TEXT`,
       `ALTER TABLE tasks ADD COLUMN IF NOT EXISTS monetary_value NUMERIC(12,2) DEFAULT 0`,
       `ALTER TABLE tasks ADD COLUMN IF NOT EXISTS completed_at TIMESTAMPTZ`,
+      // the day someone plans to work on a task; separate from due_date, which sets pay
+      `ALTER TABLE tasks ADD COLUMN IF NOT EXISTS planned_for DATE`,
       `ALTER TABLE projects ADD COLUMN IF NOT EXISTS notes TEXT`,
       `ALTER TABLE projects ADD COLUMN IF NOT EXISTS tags TEXT[]`,
       `ALTER TABLE messages ADD COLUMN IF NOT EXISTS is_edited BOOLEAN DEFAULT false`,

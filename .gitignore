@@ -25,3 +25,7 @@ npm-debug.log*
 # IDE
 .vscode/
 .idea/
+
+# Android signing keys
+*.jks
+*.keystore

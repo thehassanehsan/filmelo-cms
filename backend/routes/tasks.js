@@ -149,10 +149,12 @@ router.put('/:id', auth, async (req, res) => {
         tags=COALESCE($8,tags),
         monetary_value=COALESCE($9,monetary_value),
         completed_at=COALESCE($10::timestamptz, completed_at),
+        planned_for=CASE WHEN $12::boolean THEN $13::date ELSE planned_for END,
         updated_at=NOW()
       WHERE id=$11 RETURNING *
     `, [title, description, notes, assigned_to, status, priority, due_date, tags,
-        monetary_value, completedAt, req.params.id]);
+        monetary_value, completedAt, req.params.id,
+        'planned_for' in req.body, req.body.planned_for || null]);
 
     if (!result.rows.length) return res.status(404).json({ error: 'Task not found' });
     res.json(result.rows[0]);

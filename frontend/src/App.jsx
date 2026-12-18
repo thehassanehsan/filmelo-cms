@@ -1,6 +1,10 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { AppLayout } from './components/AppLayout';
+import { WorkspaceProvider } from './context/WorkspaceContext';
+import { TodayPage } from './pages/TodayPage';
+import { PlannerPage } from './pages/PlannerPage';
+import { GetAppPage } from './pages/GetAppPage';
 import { ToastContainer } from './components/ui';
 
 import { LoginPage, RegisterPage, ForgotPasswordPage, ResetPasswordPage } from './pages/AuthPages';
@@ -17,7 +21,7 @@ import { MorePage } from './pages/admin/MorePage';
 import { ExportPage } from './pages/admin/ExportPage';
 
 import {
-  ProfessionalDashboard, ProfessionalTasksPage, ProfessionalProjectsPage,
+  ProfessionalTasksPage, ProfessionalProjectsPage,
   ProfessionalReportsPage, ProfessionalSettingsPage
 } from './pages/professional/ProfessionalPages';
 
@@ -58,6 +62,7 @@ const Root = () => {
 export default function App() {
   return (
     <AuthProvider>
+      <WorkspaceProvider>
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Root/>}/>
@@ -66,8 +71,12 @@ export default function App() {
           <Route path="/forgot-password" element={<ForgotPasswordPage/>}/>
           <Route path="/reset-password"  element={<ResetPasswordPage/>}/>
 
+          <Route path="/get-app"         element={<GetAppPage/>}/>
+
           {/* ── ADMIN ── */}
-          <Route path="/admin"                  element={<PR roles={['admin']}><AdminDashboard/></PR>}/>
+          <Route path="/admin"                  element={<PR roles={['admin']}><TodayPage/></PR>}/>
+          <Route path="/admin/planner"          element={<PR roles={['admin']}><PlannerPage/></PR>}/>
+          <Route path="/admin/overview"         element={<PR roles={['admin']}><AdminDashboard/></PR>}/>
           <Route path="/admin/clients"          element={<PR roles={['admin']}><ClientsPage/></PR>}/>
           <Route path="/admin/projects"         element={<PR roles={['admin']}><ProjectsPage adminView={true}/></PR>}/>
           <Route path="/admin/tasks"            element={<PR roles={['admin']}><TasksPage role="admin"/></PR>}/>
@@ -89,7 +98,8 @@ export default function App() {
           <Route path="/admin/export"       element={<PR roles={['admin']}><ExportPage/></PR>}/>
 
           {/* ── PROFESSIONAL ── */}
-          <Route path="/professional"                element={<PR roles={['professional','admin']}><ProfessionalDashboard/></PR>}/>
+          <Route path="/professional"                element={<PR roles={['professional','admin']}><TodayPage/></PR>}/>
+          <Route path="/professional/planner"        element={<PR roles={['professional','admin']}><PlannerPage/></PR>}/>
           <Route path="/professional/projects"       element={<PR roles={['professional','admin']}><ProfessionalProjectsPage/></PR>}/>
           <Route path="/professional/tasks"          element={<PR roles={['professional','admin']}><ProfessionalTasksPage/></PR>}/>
           <Route path="/professional/reports"        element={<PR roles={['professional','admin']}><ProfessionalReportsPage/></PR>}/>
@@ -114,6 +124,7 @@ export default function App() {
         </Routes>
         <ToastContainer/>
       </BrowserRouter>
+      </WorkspaceProvider>
     </AuthProvider>
   );
 }

@@ -111,6 +111,15 @@ Then sign in at `http://localhost:5173/login`.
 
 ---
 
+## 📱 Mobile app
+
+- **Android:** `frontend/public/app/Filmelo.apk` (also served at `/app/Filmelo.apk`). Source and build script: `mobile/android`.
+- **iPhone:** open the site in Safari, Share, Add to Home Screen.
+- The app opens the live site, so design changes reach it without a reinstall. Rebuild only to change the icon, name or address.
+- The signing key is private. Never commit it; without it, updates can't install over the existing app.
+
+---
+
 ## 👤 Portals & Roles
 
 | Role           | Portal URL     | Access                                             |

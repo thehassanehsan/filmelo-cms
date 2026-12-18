@@ -296,7 +296,10 @@ export const ExportPage = () => {
       const data = await api.get(`/export/monthly?year=${year}&month=${month}`);
       const html = buildReportHTML(data);
 
-      if (openPreview) {
+      if (window.FilmeloApp?.print) {
+        // Inside the Android app: the system print screen, which can save a PDF
+        window.FilmeloApp.print(html, `Filmelo report ${MONTHS[month-1]} ${year}`);
+      } else if (openPreview) {
         const win = window.open('', '_blank');
         win.document.write(html);
         win.document.close();

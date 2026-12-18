@@ -1,31 +1,21 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
-import { Bell, Menu, Trash2, X } from 'lucide-react';
-import { Sidebar } from './Sidebar';
+import { Bell, Image, Menu, Plus, Search, Timer, Trash2, X } from 'lucide-react';
+import { motion } from 'motion/react';
+import { Sidebar, homePath, isHere, navSections } from './Sidebar';
 import { MobileNav, MenuSheet } from './MobileNav';
 import { ThemeSwitch } from './ThemeSwitch';
 import { timeAgo } from './ui';
 import { api } from '../utils/api';
 import { useAuth } from '../context/AuthContext';
+import { clock, useWorkspace } from '../context/WorkspaceContext';
+import { CommandBar } from './CommandBar';
+import { CreateTask } from './CreateTask';
+import { FocusMode } from './FocusMode';
+import { ScenePicker } from './ScenePicker';
 
-const PAGE_TITLES = {
-  '/admin':'Dashboard','/admin/clients':'Clients','/admin/projects':'Projects',
-  '/admin/tasks':'Tasks','/admin/reports':'Reports','/admin/invoices':'Invoices',
-  '/admin/team':'Team','/admin/activity':'Activity Log','/admin/settings':'Settings',
-  '/admin/messages':'Messages','/admin/teamchat':'Team Chat','/admin/drive':'Google Drive',
-  '/admin/dailyreports':'Daily Reports','/admin/deliverables':'Deliverables',
-  '/admin/sales':'Sales Pipeline','/admin/accounting':'Accounting','/admin/earnings':'Pro Earnings',
-  '/admin/more':'More','/admin/export':'Monthly Export',
-  '/professional':'Dashboard','/professional/projects':'Projects',
-  '/professional/tasks':'My Tasks','/professional/reports':'Reports',
-  '/professional/settings':'Settings','/professional/messages':'Messages',
-  '/professional/teamchat':'Team Chat','/professional/drive':'Google Drive',
-  '/professional/dailyreports':'Daily Reports','/professional/deliverables':'Deliverables',
-  '/professional/earnings':'My Earnings',
-  '/client':'Dashboard','/client/projects':'My Projects','/client/reports':'Reports',
-  '/client/invoices':'Invoices','/client/settings':'Settings','/client/messages':'Messages',
-  '/client/deliverables':'Deliverables',
-};
+// Pages that sit straight on the landscape
+const SCENE_PAGES = /^\/(admin|professional)(\/(tasks|planner))?\/?$/;
 
 const NotifPanel = ({ onClose, onCountChange }) => {
   const [notifs, setNotifs] = useState([]);
@@ -96,64 +86,79 @@ const NotifPanel = ({ onClose, onCountChange }) => {
   );
 };
 
+const typing = (el) => el?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el?.tagName);
+
 export const AppLayout = ({ children }) => {
   const { user } = useAuth();
+  const { panel, setPanel, closePanel, focus, focusLeft, setFocusOpen } = useWorkspace();
   const loc = useLocation();
+  const navigate = useNavigate();
   const [notifOpen, setNotifOpen] = useState(false);
   const [unread, setUnread] = useState(0);
-  const [menuOpen, setMenuOpen] = useState(false);
   const closeNotif = useCallback(() => setNotifOpen(false), []);
-  const closeMenu = useCallback(() => setMenuOpen(false), []);
+  const base = homePath(user.role);
+  const onScene = SCENE_PAGES.test(loc.pathname);
+  const page = navSections(user.role).flatMap(s => s.items).filter(i => isHere(loc.pathname, i.to)).pop();
+  const title = page?.label || 'Filmelo';
 
   const loadUnread = () => {
     api.get('/notifications').then(d => setUnread(d.filter(n => !n.is_read).length)).catch(() => {});
   };
+  useEffect(() => { loadUnread(); window.scrollTo(0, 0); }, [loc.pathname]);
+  useEffect(() => { document.title = `${title} · Filmelo`; }, [title]);
 
-  useEffect(() => { loadUnread(); }, [loc.pathname]);
-
-  const title = PAGE_TITLES[loc.pathname] || 'Filmelo';
-
-  const dashLink = user?.role === 'admin' ? '/admin'
-    : user?.role === 'professional' ? '/professional' : '/client';
+  // Keyboard: Ctrl/Cmd+K or / to search, C to create, T, B and P to move around
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPanel('command'); return; }
+      if (e.ctrlKey || e.metaKey || e.altKey || typing(e.target) || document.querySelector('[role="dialog"]')) return;
+      const k = e.key.toLowerCase();
+      if (k === '/') { e.preventDefault(); setPanel('command'); }
+      else if (k === 'c' && user.role === 'admin') { e.preventDefault(); setPanel('create'); }
+      else if (user.role !== 'client' && 'tbp'.includes(k)) navigate({ t: base, b: `${base}/tasks`, p: `${base}/planner` }[k]);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [base, navigate, setPanel, user.role]);
 
   return (
-    <div className="app-layout">
-      {/* Desktop sidebar — hidden on mobile via CSS */}
-      <div className="desktop-sidebar">
-        <Sidebar />
-      </div>
-
+    <div className={`app-layout ${onScene ? 'on-scene' : ''}`}>
+      {onScene && <div className="scene" aria-hidden="true"/>}
+      <Sidebar/>
       <div className="main-area">
         <header className="topbar">
-          <Link to={dashLink} className="topbar-logo" aria-label="Go to dashboard">
-            <div className="fm-logo-mark" />
-          </Link>
-
+          <Link to={base} className="topbar-logo" aria-label="Go to your home page"><div className="fm-logo-mark"/></Link>
           <div className="topbar-title">{title}</div>
-
+          <button className="search-open" onClick={() => setPanel('command')} aria-label="Search or jump to">
+            <Search size={18}/><span>Search or jump to…</span><kbd>Ctrl K</kbd>
+          </button>
           <div className="topbar-actions">
-            <ThemeSwitch />
+            {focus && <button className="focus-pill" onClick={() => setFocusOpen(true)} aria-label="Back to focus session"><Timer size={16}/>{clock(focusLeft)}</button>}
+            {user.role === 'admin' && <button className="btn btn-primary create-btn" onClick={() => setPanel('create')}><Plus size={18}/> New task</button>}
+            <button className="topbar-icon-btn only-wide" onClick={() => setPanel('scenes')} aria-label="Change the landscape"><Image size={18}/></button>
+            <span className="only-wide"><ThemeSwitch/></span>
             <div style={{ position: 'relative' }}>
               <button className="topbar-icon-btn" onMouseDown={e => e.stopPropagation()} onClick={() => setNotifOpen(o => !o)}
                 aria-label={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'} aria-expanded={notifOpen}>
-                <Bell size={18} />
-                {unread > 0 && <span className="notif-dot" />}
+                <Bell size={18}/>{unread > 0 && <span className="notif-dot"/>}
               </button>
-              {notifOpen && <NotifPanel onClose={closeNotif} onCountChange={loadUnread} />}
+              {notifOpen && <NotifPanel onClose={closeNotif} onCountChange={loadUnread}/>}
             </div>
-            <button className="topbar-icon-btn menu-btn" onClick={() => setMenuOpen(true)} aria-label="Open menu">
-              <Menu size={20} />
-            </button>
+            <button className="topbar-icon-btn menu-btn" onClick={() => setPanel('menu')} aria-label="Open menu"><Menu size={20}/></button>
           </div>
         </header>
 
-        <main className="page">
+        <motion.main key={loc.pathname} className="page" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .35, ease: [.16, 1, .3, 1] }}>
           {children}
-        </main>
-
-        <MobileNav />
-        {menuOpen && <MenuSheet onClose={closeMenu} />}
+        </motion.main>
+        <MobileNav/>
       </div>
+
+      {panel === 'menu' && <MenuSheet onClose={closePanel}/>}
+      {panel === 'command' && <CommandBar/>}
+      {panel === 'scenes' && <ScenePicker/>}
+      {panel === 'create' && <CreateTask onClose={closePanel}/>}
+      <FocusMode/>
     </div>
   );
 };
