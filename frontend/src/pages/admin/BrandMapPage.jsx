@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Check, Film, Palette } from 'lucide-react';
+import { Check, Film, Palette } from '../../lib/icons';
 import { useGet } from '../../lib/useGet';
 import { artFor } from '../../lib/art';
 import { Art } from '../../components/Art';

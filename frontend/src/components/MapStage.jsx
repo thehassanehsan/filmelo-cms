@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useImperativeHandle, useRef, forwardRef } from 'react';
-import { Maximize, Minus, Plus } from 'lucide-react';
+import { Maximize, Minus, Plus } from '../lib/icons';
 
 // A surface you can drag, pinch and zoom. World point 0,0 sits in the middle.
 export const MapStage = forwardRef(({ bounds, children, label }, ref) => {

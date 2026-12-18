@@ -1,6 +1,6 @@
 import { motion } from 'motion/react';
 import { useDraggable } from '@dnd-kit/core';
-import { Check, Clock, GripVertical } from 'lucide-react';
+import { Check, Clock, GripVertical } from '../lib/icons';
 import { Avatar, PrivateTag } from './ui';
 import { dueDay, dueLabel, today } from '../lib/tasks';
 

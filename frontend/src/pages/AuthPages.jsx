@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { api } from '../utils/api';
 import { Art } from '../components/Art';
 import { Spinner } from '../components/ui';
-import { Eye, EyeOff, Mail, Lock, User, ArrowLeft } from 'lucide-react';
+import { Eye, EyeOff, Mail, Lock, User, ArrowLeft } from '../lib/icons';
 
 // Signature moment: three word screens wipe in once, then settle on the promise
 export const BrandPanel = () => (

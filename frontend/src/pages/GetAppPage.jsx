@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Download, Monitor, Smartphone } from 'lucide-react';
+import { ArrowLeft, Download, Monitor, Smartphone } from '../lib/icons';
 
 const APK = '/app/Filmelo.apk';
 

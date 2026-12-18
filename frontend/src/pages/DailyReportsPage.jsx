@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Plus, Trash2, Edit2, FolderOpen, ExternalLink, ClipboardList, ChevronDown, ChevronRight } from 'lucide-react';
+import { Plus, Trash2, Edit2, FolderOpen, ExternalLink, ClipboardList, ChevronDown, ChevronRight } from '../lib/icons';
 import { formFrom } from '../lib/form';
 import { today } from '../lib/tasks';
 import { api } from '../utils/api';

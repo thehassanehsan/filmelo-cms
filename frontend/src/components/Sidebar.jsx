@@ -1,116 +1,84 @@
-import { NavLink, Link, useLocation } from 'react-router-dom';
+import { useEffect, useRef } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import {
-  LayoutDashboard, Users, Briefcase, CheckSquare, FileText, Receipt,
-  Activity, Settings, Building2, MessageSquare, HardDrive,
-  ClipboardList, Film, Users2, TrendingUp, DollarSign, Network, Orbit, Waves, Download, Sun, CalendarRange, LayoutGrid, Smartphone, EyeOff
-} from 'lucide-react';
+  Activity, Briefcase, Building2, CalendarCheck, CalendarRange, CheckSquare, ClipboardList, DollarSign, Download, EyeOff, FileText, Film, HardDrive, LayoutDashboard, LayoutGrid, MessageSquare, Network, Orbit, Plugs, Receipt, Settings, Smartphone, Sun, TrendingUp, Users, Users2, Wallet, Waves
+} from '../lib/icons';
 import { useAuth } from '../context/AuthContext';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { Avatar } from './ui';
 
-const ADMIN_MAIN = [
-  { label:'Today',         icon:Sun,             to:'/admin' },
-  { label:'Clients',       icon:Building2,       to:'/admin/clients' },
-  { label:'Projects',      icon:Briefcase,       to:'/admin/projects' },
-  { label:'Board',         icon:CheckSquare,     to:'/admin/tasks' },
-  { label:'Planner',       icon:CalendarRange,   to:'/admin/planner' },
-  { label:'Deliverables',  icon:Film,            to:'/admin/deliverables' },
-  { label:'Team map',      icon:Orbit,           to:'/admin/team-map' },
-  { label:'Brand map',     icon:Network,         to:'/admin/brand-map' },
-];
-const ADMIN_REPORTS = [
-  { label:'Reports',       icon:FileText,        to:'/admin/reports' },
-  { label:'Daily Reports', icon:ClipboardList,   to:'/admin/dailyreports' },
-  { label:'Invoices',      icon:Receipt,         to:'/admin/invoices' },
-];
-const ADMIN_COMMS = [
-  { label:'Messages',      icon:MessageSquare,   to:'/admin/messages' },
-  { label:'Team Chat',     icon:Users2,          to:'/admin/teamchat' },
-  { label:'Google Drive',  icon:HardDrive,       to:'/admin/drive' },
-];
-const ADMIN_BUSINESS = [
-  { label:'Overview',      icon:LayoutDashboard, to:'/admin/overview' },
-  { label:'Sales Pipeline',icon:TrendingUp,      to:'/admin/sales' },
-  { label:'Accounting',    icon:Waves,           to:'/admin/accounting' },
-  { label:'Pro Earnings',  icon:DollarSign,      to:'/admin/earnings' },
-];
-const ADMIN_MANAGE = [
-  { label:'Team',          icon:Users,           to:'/admin/team' },
-  { label:'Activity',      icon:Activity,        to:'/admin/activity' },
-  { label:'Monthly Export',icon:Download,        to:'/admin/export' },
-  { label:'Settings',      icon:Settings,        to:'/admin/settings' },
-  { label:'Get the app',   icon:Smartphone,      to:'/get-app' },
-];
+// Each place in the menu can hold a few related pages, shown as tabs at the top.
+const place = (label, icon, base, ...tabs) => ({ label, icon, to: tabs[0].to, tabs, base });
+const tab = (label, to, icon) => ({ label, to, icon });
+const SETTINGS = (b, isSuper) => [tab('Settings', `${b}/settings`, Settings), ...(isSuper ? [tab('Private', `${b}/private`, EyeOff), tab('ORION', `${b}/orion`, Plugs)] : []), tab('Get the app', '/get-app', Smartphone)];
 
-const PROF_NAV = [
-  { label:'Today',         icon:Sun,             to:'/professional' },
-  { label:'Projects',      icon:Briefcase,       to:'/professional/projects' },
-  { label:'Board',         icon:CheckSquare,     to:'/professional/tasks' },
-  { label:'Planner',       icon:CalendarRange,   to:'/professional/planner' },
-  { label:'Deliverables',  icon:Film,            to:'/professional/deliverables' },
-  { label:'Reports',       icon:FileText,        to:'/professional/reports' },
-  { label:'Daily Reports', icon:ClipboardList,   to:'/professional/dailyreports' },
-  { label:'My Earnings',   icon:DollarSign,      to:'/professional/earnings' },
-  { label:'Messages',      icon:MessageSquare,   to:'/professional/messages' },
-  { label:'Team Chat',     icon:Users2,          to:'/professional/teamchat' },
-  { label:'Google Drive',  icon:HardDrive,       to:'/professional/drive' },
-  { label:'Settings',      icon:Settings,        to:'/professional/settings' },
-  { label:'Get the app',   icon:Smartphone,      to:'/get-app' },
-];
-
-const CLIENT_NAV = [
-  { label:'Home',          icon:LayoutDashboard, to:'/client' },
-  { label:'Projects',      icon:Briefcase,       to:'/client/projects' },
-  { label:'Deliverables',  icon:Film,            to:'/client/deliverables' },
-  { label:'Reports',       icon:FileText,        to:'/client/reports' },
-  { label:'Invoices',      icon:Receipt,         to:'/client/invoices' },
-  { label:'Messages',      icon:MessageSquare,   to:'/client/messages' },
-  { label:'Settings',      icon:Settings,        to:'/client/settings' },
-  { label:'Get the app',   icon:Smartphone,      to:'/get-app' },
-];
+const ADMIN = (s) => { const b = '/admin'; return [
+  place('Today', Sun, b, tab('Today', b, Sun)),
+  place('Board', CheckSquare, b, tab('Board', `${b}/tasks`, CheckSquare)),
+  place('Planner', CalendarRange, b, tab('Planner', `${b}/planner`, CalendarRange)),
+  place('Posting', CalendarCheck, b, tab('Posting schedule', `${b}/posting`, CalendarCheck)),
+  place('Brands', Building2, b, tab('Brands', `${b}/brands`, Building2), tab('Clients', `${b}/clients`, Users), tab('Brand map', `${b}/brand-map`, Network)),
+  place('Work', Briefcase, b, tab('Projects', `${b}/projects`, Briefcase), tab('Files', `${b}/deliverables`, Film), tab('Drive', `${b}/drive`, HardDrive)),
+  place('Chat', MessageSquare, b, tab('Messages', `${b}/messages`, MessageSquare), tab('Team', `${b}/teamchat`, Users2)),
+  place('Money', Wallet, b, tab('Overview', `${b}/overview`, LayoutDashboard), tab('Invoices', `${b}/invoices`, Receipt), tab('Accounting', `${b}/accounting`, Waves), tab('Sales', `${b}/sales`, TrendingUp), tab('Team pay', `${b}/earnings`, DollarSign)),
+  place('Team', Users, b, tab('People', `${b}/team`, Users), tab('Daily reports', `${b}/dailyreports`, ClipboardList), tab('Team map', `${b}/team-map`, Orbit), tab('Activity', `${b}/activity`, Activity)),
+  place('Reports', FileText, b, tab('Reports', `${b}/reports`, FileText), tab('Monthly export', `${b}/export`, Download)),
+  place('Settings', Settings, b, ...SETTINGS(b, s)),
+]; };
+const PRO = () => { const b = '/professional'; return [
+  place('Today', Sun, b, tab('Today', b, Sun)),
+  place('Board', CheckSquare, b, tab('Board', `${b}/tasks`, CheckSquare)),
+  place('Planner', CalendarRange, b, tab('Planner', `${b}/planner`, CalendarRange)),
+  place('Posting', CalendarCheck, b, tab('Posting schedule', `${b}/posting`, CalendarCheck)),
+  place('Brands', Building2, b, tab('Brands', `${b}/brands`, Building2)),
+  place('Work', Briefcase, b, tab('Projects', `${b}/projects`, Briefcase), tab('Files', `${b}/deliverables`, Film), tab('Drive', `${b}/drive`, HardDrive)),
+  place('Chat', MessageSquare, b, tab('Messages', `${b}/messages`, MessageSquare), tab('Team', `${b}/teamchat`, Users2)),
+  place('Reports', FileText, b, tab('Reports', `${b}/reports`, FileText), tab('My day', `${b}/dailyreports`, ClipboardList)),
+  place('My pay', DollarSign, b, tab('My pay', `${b}/earnings`, DollarSign)),
+  place('Settings', Settings, b, ...SETTINGS(b)),
+]; };
+const CLIENT = () => { const b = '/client'; return [
+  place('Home', LayoutDashboard, b, tab('Home', b, LayoutDashboard)),
+  place('Projects', Briefcase, b, tab('Projects', `${b}/projects`, Briefcase)),
+  place('Files', Film, b, tab('Files', `${b}/deliverables`, Film)),
+  place('Reports', FileText, b, tab('Reports', `${b}/reports`, FileText)),
+  place('Invoices', Receipt, b, tab('Invoices', `${b}/invoices`, Receipt)),
+  place('Chat', MessageSquare, b, tab('Messages', `${b}/messages`, MessageSquare)),
+  place('Settings', Settings, b, ...SETTINGS(b)),
+]; };
+export const places = (role, isSuper) => role === 'admin' ? ADMIN(isSuper) : role === 'professional' ? PRO() : CLIENT();
+export const placeOf = (list, path) => list.map(p => ({ p, n: Math.max(0, ...p.tabs.map(t => isHere(path, t.to) ? t.to.length : 0)) })).sort((x, y) => y.n - x.n).filter(x => x.n)[0]?.p;
 
 export const roleLabels = { super:'Super admin', admin:'Admin portal', professional:'Team portal', client:'Client portal' };
 
-export const navSections = (role, isSuper) =>
-  role === 'admin' ? [
-    { label:'Work',     items:ADMIN_MAIN },
-    { label:'Reports',  items:ADMIN_REPORTS },
-    { label:'Talk',     items:ADMIN_COMMS },
-    { label:'Business', items:ADMIN_BUSINESS },
-    { label:'Manage',   items: isSuper ? [...ADMIN_MANAGE, { label:'Private', icon:EyeOff, to:'/admin/private' }] : ADMIN_MANAGE },
-  ] : [{ label:'', items: role === 'professional' ? PROF_NAV : CLIENT_NAV }];
+// Every page, for search and links
+export const navSections = (role, isSuper) => [{ label: '', items: places(role, isSuper).flatMap(p => p.tabs) }];
 
 export const homePath = (role) => role === 'admin' ? '/admin' : role === 'professional' ? '/professional' : '/client';
 export const isHere = (path, to) => to.split('/').length === 2 ? path === to : path === to || path.startsWith(`${to}/`);
 
-// The few places used every day. Everything else is one tap away in All.
-const DAILY = {
-  admin: ['/admin', '/admin/tasks', '/admin/planner', '/admin/team-map', '/admin/brand-map', '/admin/projects', '/admin/deliverables', '/admin/messages'],
-  professional: ['/professional', '/professional/tasks', '/professional/planner', '/professional/projects', '/professional/deliverables', '/professional/dailyreports', '/professional/messages'],
-  client: ['/client', '/client/projects', '/client/deliverables', '/client/reports', '/client/messages'],
-};
-const SHORT = { 'Daily Reports': 'Daily' };
-
 export const Sidebar = () => {
   const { user } = useAuth();
   const { panel, setPanel } = useWorkspace();
-  const loc = useLocation();
-  const all = navSections(user.role).flatMap(s => s.items);
-  const items = DAILY[user.role].map(to => all.find(i => i.to === to));
-  const elsewhere = !items.some(i => isHere(loc.pathname, i.to));
-
+  const here = placeOf(places(user.role, user.is_super), useLocation().pathname);
+  const all = places(user.role, user.is_super), shown = all.filter(p => p.label !== 'Settings' && p.label !== 'Reports');
   return (
     <nav className="rail" aria-label="Main">
       <Link to={homePath(user.role)} className="rail-logo" aria-label="Go to your home page"><div className="fm-logo-mark"/></Link>
       <div className="rail-items">
-        {items.map(i => (
-          <NavLink key={i.to} to={i.to} data-vt={i.to.endsWith('-map') ? 'mask' : undefined} end={i.to.split('/').length === 2} className={isHere(loc.pathname, i.to) ? 'active' : ''}>
-            <i.icon size={21}/><span>{SHORT[i.label] || i.label}</span>
-          </NavLink>
-        ))}
-        <button className={elsewhere ? 'active' : ''} onClick={() => setPanel('menu')} aria-expanded={panel === 'menu'}><LayoutGrid size={21}/><span>All</span></button>
+        {shown.map(p => <Link key={p.label} to={p.to} className={here?.label === p.label ? 'active' : ''} aria-current={here?.label === p.label ? 'page' : undefined}><p.icon size={23}/><span>{p.label}</span></Link>)}
+        <button className={here && !shown.some(p => p.label === here.label) ? 'active' : ''} onClick={() => setPanel('menu')} aria-expanded={panel === 'menu'}><LayoutGrid size={23}/><span>More</span></button>
       </div>
       <button className="rail-me" onClick={() => setPanel('menu')} aria-label="Your account"><Avatar initials={user.avatar_initials || user.name?.[0] || '?'} size="md"/></button>
     </nav>
   );
+};
+
+// The tabs of the place you are in
+export const PlaceTabs = ({ place: p }) => {
+  const path = useLocation().pathname;
+  const row = useRef();
+  useEffect(() => { const el = row.current?.querySelector('.active'); if (el) row.current.scrollLeft = el.offsetLeft - (row.current.clientWidth - el.offsetWidth) / 2; }, [path]);
+  if (!p || p.tabs.length < 2) return null;
+  return <nav ref={row} className="place-tabs" aria-label={p.label}>{p.tabs.map(t => <Link key={t.to} to={t.to} className={isHere(path, t.to) ? 'active' : ''} aria-current={isHere(path, t.to) ? 'page' : undefined}><t.icon size={17}/>{t.label}</Link>)}</nav>;
 };

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { DollarSign, CheckSquare, Clock } from 'lucide-react';
+import { DollarSign, CheckSquare, Clock } from '../lib/icons';
 import { api } from '../utils/api';
 import { Spinner, fmtDate, fmtCurrency, Badge, Roll } from '../components/ui';
 import { useAuth } from '../context/AuthContext';

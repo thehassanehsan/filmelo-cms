@@ -13,6 +13,7 @@ export const fillWithPhoneFrame = (root) => {
     const scale = innerWidth / screen.width;
     frame.style.cssText = `position:fixed;left:0;top:0;border:0;transform-origin:0 0;width:${innerWidth / scale}px;height:${innerHeight / scale}px;transform:scale(${scale})`;
   };
+  document.documentElement.style.cssText = 'overflow:hidden;overscroll-behavior:none;touch-action:none';
   fit(); addEventListener('resize', fit); root.replaceChildren(frame);
 };
 

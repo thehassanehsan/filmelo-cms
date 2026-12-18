@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Plus, Search, Edit2, Trash2, Receipt, CheckCircle } from 'lucide-react';
+import { Plus, Search, Edit2, Trash2, Receipt, CheckCircle } from '../../lib/icons';
 import { today } from '../../lib/tasks';
 import { formFrom } from '../../lib/form';
 import { api } from '../../utils/api';

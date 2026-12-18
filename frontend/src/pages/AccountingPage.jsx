@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Plus, Edit2, Trash2, TrendingUp, TrendingDown, DollarSign, BarChart2 } from 'lucide-react';
+import { Plus, Edit2, Trash2, TrendingUp, TrendingDown, DollarSign, BarChart2 } from '../lib/icons';
 import { formFrom } from '../lib/form';
 import { today } from '../lib/tasks';
 import { api } from '../utils/api';

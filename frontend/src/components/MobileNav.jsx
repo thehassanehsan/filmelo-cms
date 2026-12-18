@@ -1,36 +1,25 @@
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { NavLink, useLocation } from 'react-router-dom';
-import { LogOut, Plus, X } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
+import { ChevronRight, LogOut, Plus, X } from '../lib/icons';
 import { useAuth } from '../context/AuthContext';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { homePath, isHere, navSections, roleLabels } from './Sidebar';
+import { placeOf, places, roleLabels } from './Sidebar';
 import { ThemeSwitch } from './ThemeSwitch';
 import { Avatar } from './ui';
 
-const DOCK = {
-  admin: ['/admin', '/admin/tasks', '+', '/admin/planner', '/admin/messages'],
-  professional: ['/professional', '/professional/tasks', '/professional/planner', '/professional/deliverables', '/professional/messages'],
-  client: ['/client', '/client/projects', '/client/deliverables', '/client/reports', '/client/messages'],
-};
-
-const SHORT = { Deliverables: 'Files', Messages: 'Chat' }; // five tabs have to fit a small phone
+const DOCK = { admin: ['Today', 'Board', '+', 'Posting', 'Brands'], professional: ['Today', 'Board', 'Posting', 'Brands', 'Chat'], client: ['Home', 'Projects', 'Files', 'Reports', 'Chat'] };
 
 export const MobileNav = () => {
   const { user } = useAuth();
   const { setPanel } = useWorkspace();
-  const loc = useLocation();
-  const all = navSections(user.role).flatMap(s => s.items);
+  const all = places(user.role), here = placeOf(all, useLocation().pathname);
   return (
     <nav className="dock" aria-label="Main">
-      {DOCK[user.role].map(to => {
-        if (to === '+') return <button key="+" className="dock-add" onClick={() => setPanel('create')} aria-label="New task"><Plus size={26} strokeWidth={2.6}/></button>;
-        const tab = all.find(i => i.to === to);
-        return (
-          <NavLink key={to} to={to} end={to === homePath(user.role)} className={isHere(loc.pathname, to) ? 'active' : ''}>
-            <i><tab.icon size={22}/></i>{SHORT[tab.label] || tab.label}
-          </NavLink>
-        );
+      {DOCK[user.role].map(name => {
+        if (name === '+') return <button key="+" className="dock-add" onClick={() => setPanel('create')} aria-label="New task"><Plus size={26}/></button>;
+        const p = all.find(i => i.label === name);
+        return <Link key={name} to={p.to} className={here?.label === name ? 'active' : ''} aria-current={here?.label === name ? 'page' : undefined}><i><p.icon size={24}/></i>{name}</Link>;
       })}
     </nav>
   );
@@ -40,7 +29,7 @@ export const MobileNav = () => {
 export const MenuSheet = ({ onClose }) => {
   const { user, logout } = useAuth();
   const loc = useLocation();
-  const isActive = (to) => isHere(loc.pathname, to);
+  const all = places(user.role, user.is_super), here = placeOf(all, loc.pathname);
 
   useEffect(() => {
     const esc = (e) => { if (e.key === 'Escape') onClose(); };
@@ -61,20 +50,12 @@ export const MenuSheet = ({ onClose }) => {
           </div>
           <button className="modal-close" onClick={onClose} aria-label="Close menu"><X size={18}/></button>
         </div>
-        {navSections(user?.role, user?.is_super).map((sec, i) => (
-          <div key={i}>
-            <div className="sheet-label">{sec.label}</div>
-            <div className="sheet-tiles">
-              {sec.items.map(item => (
-                <NavLink key={item.to} to={item.to} data-vt={item.to.endsWith('-map') ? 'mask' : undefined} data-close end={item.to.split('/').length === 2}
-                  className={`sheet-tile ${isActive(item.to) ? 'active' : ''}`}>
-                  <item.icon size={20} />
-                  {item.label}
-                </NavLink>
-              ))}
-            </div>
-          </div>
-        ))}
+        <div className="sheet-tiles">
+          {all.slice(0, 6).map(p => <Link key={p.label} to={p.to} data-close className={`sheet-tile ${here?.label === p.label ? 'active' : ''}`}><p.icon size={28}/>{p.label}</Link>)}
+        </div>
+        {all.length > 6 && <div className="sheet-rows">
+          {all.slice(6).map(p => <Link key={p.label} to={p.to} data-close className={here?.label === p.label ? 'active' : ''}><p.icon size={22}/><b>{p.label}</b><small>{p.tabs.length > 1 ? p.tabs.map(x => x.label).join(', ') : ''}</small><ChevronRight size={15}/></Link>)}
+        </div>}
         <div className="sheet-foot">
           <span>Dark mode</span><ThemeSwitch />
         </div>

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { HardDrive, Save, ExternalLink, X } from 'lucide-react';
+import { HardDrive, Save, ExternalLink, X } from '../lib/icons';
 import { api } from '../utils/api';
 import { Spinner, toast } from '../components/ui';
 import { useAuth } from '../context/AuthContext';

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Plus, Search, Edit2, Trash2, CheckSquare, ChevronDown, ChevronRight, X } from 'lucide-react';
+import { Plus, Search, Edit2, Trash2, CheckSquare, ChevronDown, ChevronRight, X } from '../../lib/icons';
 import { api } from '../../utils/api';
 import { Modal, Confirm, Badge, PriorityBadge, EmptyState, Spinner, Avatar, fmtDate, toast } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';

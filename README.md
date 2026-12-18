@@ -146,6 +146,12 @@ Then sign in at `http://localhost:5173/login`.
 - Private items and everything under them are left out of every answer the server gives to anyone else, including counts, totals, search, notifications and exports.
 - The rules live in `backend/lib/access.js`. Any new query that touches clients, projects or deals must use `visible()`.
 
+### Brands, posting and ORION
+
+- **Brands** (`brands` table) is one list made from clients and what ORION knows. `backend/lib/brands.js` decides who receives what: ad money for admins, ORION notes for the super admin.
+- **Posting schedule** works out days from each brand's posting days. Only days someone touched are stored, in `posting`.
+- **ORION** posts a copy of its brand data to `/api/orion/feed` every 10 minutes. The super admin approves the sender once in Settings, ORION. `/server.json`, made at build time, tells ORION where the server is.
+
 ### Creating users
 
 - **Admin** creates all users from **Team** page (`/admin/team`). People can also ask to join on the sign-up page; an admin approves them there.

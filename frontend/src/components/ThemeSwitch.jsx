@@ -1,4 +1,4 @@
-import { Sun, Moon } from 'lucide-react';
+import { Sun, Moon } from '../lib/icons';
 import { useAuth } from '../context/AuthContext';
 
 export const ThemeSwitch = () => {

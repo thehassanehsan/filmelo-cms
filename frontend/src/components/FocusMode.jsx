@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Check, Minimize2, Pause, Play, Square } from 'lucide-react';
+import { Check, Minimize2, Pause, Play, Square } from '../lib/icons';
 import { clock, useWorkspace } from '../context/WorkspaceContext';
 import { api } from '../utils/api';
 import { tasksChanged } from '../lib/tasks';

@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react';
+import { Check } from '../lib/icons';
 import { SCENES, sceneUrl } from '../lib/scenes';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { Modal } from './ui';

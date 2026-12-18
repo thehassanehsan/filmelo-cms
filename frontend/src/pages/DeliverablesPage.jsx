@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Plus, Edit2, Trash2, Search, Play, MessageSquare, ExternalLink, Film } from 'lucide-react';
+import { Plus, Edit2, Trash2, Search, Play, MessageSquare, ExternalLink, Film } from '../lib/icons';
 import { formFrom } from '../lib/form';
 import { api } from '../utils/api';
 import { Modal, Confirm, Badge, EmptyState, Spinner, Avatar, fmtDate, timeAgo, toast } from '../components/ui';

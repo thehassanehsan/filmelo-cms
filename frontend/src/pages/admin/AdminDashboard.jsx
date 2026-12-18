@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { Building2, Briefcase, CheckSquare, DollarSign, Users, TrendingUp } from 'lucide-react';
+import { Building2, Briefcase, CheckSquare, DollarSign, Users, TrendingUp } from '../../lib/icons';
 import { activityText } from './ActivityAndSettings';
 import { api } from '../../utils/api';
 import { Avatar, Badge, fmtCurrency, timeAgo, Hero, plural, Spinner, Roll } from '../../components/ui';

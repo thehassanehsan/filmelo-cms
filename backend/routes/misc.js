@@ -56,6 +56,7 @@ router.delete('/invoices/:id', admin, route(async (req, res) => {
 const activity = async (user, limit) => {
   const open = user.sees_private ? 'TRUE' : `a.visibility<>'hidden'
     AND NOT EXISTS (SELECT 1 FROM clients c WHERE a.entity_type='client' AND c.id=a.entity_id AND c.is_hidden)
+    AND NOT EXISTS (SELECT 1 FROM brands b LEFT JOIN clients c ON c.id=b.client_id WHERE a.entity_type='brand' AND b.id=a.entity_id AND (b.is_hidden OR COALESCE(c.is_hidden,false)))
     AND NOT EXISTS (SELECT 1 FROM users cu JOIN clients c ON c.user_id=cu.id WHERE c.is_hidden AND (cu.id=a.user_id OR (a.entity_type='user' AND cu.id=a.entity_id)))
     AND NOT EXISTS (SELECT 1 FROM projects p LEFT JOIN clients c ON c.id=p.client_id WHERE (p.is_hidden OR COALESCE(c.is_hidden,false)) AND p.id=CASE a.entity_type WHEN 'project' THEN a.entity_id
       WHEN 'task' THEN (SELECT project_id FROM tasks WHERE id=a.entity_id) WHEN 'deliverable' THEN (SELECT project_id FROM deliverables WHERE id=a.entity_id) WHEN 'report' THEN (SELECT project_id FROM reports WHERE id=a.entity_id) WHEN 'invoice' THEN (SELECT project_id FROM invoices WHERE id=a.entity_id) END)
@@ -66,7 +67,7 @@ const activity = async (user, limit) => {
 router.get('/activity', admin, route(async (req, res) => res.json(await activity(req.user, 200))));
 
 // ── Super admin: private items ── nothing is ever erased, only shown to fewer people
-const KIND = { client: ['clients', 'company_name'], project: ['projects', 'title'], deal: ['sales_pipeline', 'company_name'] };
+const KIND = { client: ['clients', 'company_name'], project: ['projects', 'title'], deal: ['sales_pipeline', 'company_name'], brand: ['brands', 'name'] };
 router.put('/private/log/:id', requireSuper, route(async (req, res) => {
   if (!['all', 'nameless', 'hidden'].includes(req.body.visibility)) fail(400, 'Choose who can see this');
   const r = await pool.query('UPDATE activity_log SET visibility=$1 WHERE id=$2 RETURNING id,visibility', [req.body.visibility, req.params.id]);
@@ -76,7 +77,7 @@ router.put('/private/:kind/:id', requireSuper, route(async (req, res) => {
   const [table, name] = Object.hasOwn(KIND, req.params.kind) ? KIND[req.params.kind] : fail(404, 'Not found'), hidden = req.body.hidden === true, id = req.params.id;
   const r = await pool.query(`UPDATE ${table} SET is_hidden=$1 WHERE id=$2 RETURNING id,${name} AS name,is_hidden`, [hidden, id]);
   if (!r.rowCount) fail(404, 'Not found');
-  if (hidden && req.params.kind !== 'deal') {
+  if (hidden && ['client', 'project'].includes(req.params.kind)) {
     // Clear alerts already sitting in other people's bells that name this work
     const p = req.params.kind === 'project' ? 'p.id=$1' : 'p.client_id=$1', c = req.params.kind === 'client' ? 'OR x.client_id=$1' : '';
     await pool.query(`UPDATE notifications n SET is_cleared=true WHERE n.is_cleared=false AND n.user_id<>$2 AND EXISTS (
@@ -88,13 +89,14 @@ router.put('/private/:kind/:id', requireSuper, route(async (req, res) => {
   res.json(r.rows[0]);
 }));
 router.get('/private', requireSuper, route(async (req, res) => {
-  const [clients, projects, deals, logs] = await Promise.all([
+  const [clients, projects, deals, logs, brands] = await Promise.all([
     pool.query('SELECT id,company_name AS name,industry AS note FROM clients WHERE is_hidden ORDER BY company_name'),
     pool.query('SELECT p.id,p.title AS name,c.company_name AS note FROM projects p LEFT JOIN clients c ON c.id=p.client_id WHERE p.is_hidden ORDER BY p.title'),
     pool.query('SELECT id,company_name AS name,stage AS note FROM sales_pipeline WHERE is_hidden ORDER BY company_name'),
     pool.query(`SELECT COUNT(*)::int AS n FROM activity_log WHERE visibility<>'all' AND action NOT IN ('made_private','made_visible')`),
+    pool.query('SELECT id,name,NULL AS note FROM brands WHERE is_hidden ORDER BY name'),
   ]);
-  res.json({ client: clients.rows, project: projects.rows, deal: deals.rows, logs: logs.rows[0].n });
+  res.json({ client: clients.rows, project: projects.rows, deal: deals.rows, brand: brands.rows, logs: logs.rows[0].n });
 }));
 
 // ── Notifications ──

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { Briefcase, Building2, CheckSquare, Image, Moon, Plus, Search, Timer } from 'lucide-react';
+import { Briefcase, Building2, CheckSquare, Image, Moon, Plus, Search, Timer } from '../lib/icons';
 import { api } from '../utils/api';
 import { useAuth } from '../context/AuthContext';
 import { useWorkspace } from '../context/WorkspaceContext';

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowRight, X } from 'lucide-react';
+import { ArrowRight, X } from '../../lib/icons';
 import { api } from '../../utils/api';
 import { useGet } from '../../lib/useGet';
 import { artFor } from '../../lib/art';

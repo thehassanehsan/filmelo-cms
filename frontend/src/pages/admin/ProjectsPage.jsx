@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Plus, Search, Edit2, Trash2, Briefcase, ChevronRight, X, Calendar, Tag, Users } from 'lucide-react';
+import { Plus, Search, Edit2, Trash2, Briefcase, ChevronRight, X, Calendar, Tag, Users } from '../../lib/icons';
 import { HideButton } from '../../components/HideButton';
 import { Art } from '../../components/Art';
 import { artFor } from '../../lib/art';

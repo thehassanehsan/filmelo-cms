@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Inbox } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Inbox } from '../lib/icons';
 import { useAuth } from '../context/AuthContext';
 import { Confirm, Modal, Spinner, plural, toast } from '../components/ui';
 import { TaskCard } from '../components/TaskCard';

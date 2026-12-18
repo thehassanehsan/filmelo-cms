@@ -10,11 +10,11 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Filmelo" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="theme-color" content="#EBF1F1" />
+    <meta name="theme-color" content="#04100F" />
     <script>
       // Set the theme before first paint so dark mode never flashes white
       try {
-        var t = localStorage.getItem('fm_theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        var t = localStorage.getItem('fm_look') || 'dark';
         document.documentElement.setAttribute('data-theme', t);
       } catch (e) {}
     </script>

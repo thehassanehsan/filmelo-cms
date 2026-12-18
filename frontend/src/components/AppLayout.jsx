@@ -1,8 +1,8 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
-import { Bell, Eye, Image, Menu, Plus, Search, Timer, Trash2, X } from 'lucide-react';
+import { Bell, Eye, Image, Menu, Plus, Search, Timer, Trash2, X } from '../lib/icons';
 import { motion } from 'motion/react';
-import { Sidebar, homePath, isHere, navSections } from './Sidebar';
+import { PlaceTabs, Sidebar, homePath, isHere, navSections, placeOf, places } from './Sidebar';
 import { MobileNav, MenuSheet } from './MobileNav';
 import { ThemeSwitch } from './ThemeSwitch';
 import { timeAgo } from './ui';
@@ -20,6 +20,7 @@ import { ScenePicker } from './ScenePicker';
 // Pages that sit straight on the landscape
 const MAP_PAGES = /^\/admin\/(team|brand)-map/;
 const SCENE_PAGES = /^\/(admin|professional)(\/(tasks|planner))?\/?$/;
+const OWN_TITLE = /^\/(admin|professional)\/brands\/./; // a single brand has its own header
 
 const NotifPanel = ({ onClose, onCountChange }) => {
   const [notifs, setNotifs] = useState([]);
@@ -111,7 +112,8 @@ export const AppLayout = ({ children }) => {
   const onScene = SCENE_PAGES.test(loc.pathname);
   const onMap = MAP_PAGES.test(loc.pathname);
   const page = navSections(user.role, user.is_super).flatMap(s => s.items).filter(i => isHere(loc.pathname, i.to)).pop();
-  const title = page?.label || 'Filmelo';
+  const here = placeOf(places(user.role, user.is_super), loc.pathname), alone = OWN_TITLE.test(loc.pathname);
+  const title = here ? (here.tabs.length > 1 ? here.label : here.tabs[0].label) : 'Filmelo';
 
   const loadUnread = () => {
     api.get('/notifications').then(d => setUnread(d.filter(n => !n.is_read).length)).catch(() => {});
@@ -123,7 +125,7 @@ export const AppLayout = ({ children }) => {
     onScroll(); window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
-  useEffect(() => { document.title = `${title} · Filmelo`; }, [title]);
+  useEffect(() => { document.title = `${page?.label || title} · Filmelo`; }, [title, page]);
 
   // Every inside link travels with a transition from the studio guide
   useEffect(() => {
@@ -154,13 +156,13 @@ export const AppLayout = ({ children }) => {
   }, [base, loc.pathname, navigate, setPanel, user.role]);
 
   return (
-    <div className={`app-layout ${onScene ? 'on-scene' : ''} ${onMap ? 'on-map' : ''} ${scrolled ? 'scrolled' : ''}`}>
-      {onScene && <div className="scene" aria-hidden="true"/>}
+    <div className={`app-layout ${onScene ? 'on-scene' : ''} ${onMap ? 'on-map' : ''} ${scrolled ? 'scrolled' : ''} ${!onScene && !alone ? 'has-place' : ''}`}>
+      <div className={`scene ${onScene ? '' : 'soft'}`} aria-hidden="true"><i/><i/><i/></div>
       <Sidebar/>
       <div className="main-area" ref={area}>
         <header className="topbar">
           <Link to={base} className="topbar-logo" aria-label="Go to your home page"><div className="fm-logo-mark"/></Link>
-          <div className="topbar-title">{title}</div>
+          <div className="topbar-title">{here?.label || title}</div>
           <button className="search-open" onClick={() => setPanel('command')} aria-label="Search or jump to">
             <Search size={18}/><span>Search or jump to…</span><kbd>Ctrl K</kbd>
           </button>
@@ -181,6 +183,7 @@ export const AppLayout = ({ children }) => {
           </div>
         </header>
 
+        {!onScene && !alone && <div className="place-head">{!onMap && <div className="place-title">{title}</div>}<PlaceTabs place={here}/></div>}
         <motion.main key={loc.pathname} className="page" initial={canMorph ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .35, ease: [.16, 1, .3, 1] }}>
           {children}
         </motion.main>

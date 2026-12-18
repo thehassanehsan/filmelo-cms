@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowRight, Check, Play, Timer } from 'lucide-react';
+import { ArrowRight, Check, Play, Timer } from '../lib/icons';
 import { api } from '../utils/api';
 import { useAuth } from '../context/AuthContext';
 import { clock, useWorkspace } from '../context/WorkspaceContext';
+import { PostingPeek } from '../components/PostingPeek';
 import { DueChip } from '../components/TaskCard';
 import { Roll, Spinner, fmtCurrency, greeting, plural } from '../components/ui';
 import { byPriority, dueDay, today, workDay } from '../lib/tasks';
@@ -101,6 +102,8 @@ export const TodayPage = () => {
         )}
         <Link to={`${base}/planner`} className="btn btn-secondary">Plan the week <ArrowRight size={16}/></Link>
       </section>
+
+      <PostingPeek base={base}/>
 
       {numbers.length > 0 && (
         <section className="strip" aria-label="Numbers">

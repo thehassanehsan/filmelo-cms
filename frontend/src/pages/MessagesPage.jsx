@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { ArrowLeft, Send, Search, MessageSquare, Edit2, Trash2, CornerUpRight, Check, CheckCheck, X } from 'lucide-react';
+import { ArrowLeft, Send, Search, MessageSquare, Edit2, Trash2, CornerUpRight, Check, CheckCheck, X } from '../lib/icons';
 import { api } from '../utils/api';
 import { Avatar, Spinner, timeAgo, toast } from '../components/ui';
 import { useAuth } from '../context/AuthContext';

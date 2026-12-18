@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Briefcase, Building2, Eye, TrendingUp } from 'lucide-react';
+import { Briefcase, Building2, Eye, TrendingUp, Plugs } from '../../lib/icons';
 import { api, viewAsTeam } from '../../utils/api';
 import { Art } from '../../components/Art';
 import { Hero, Spinner, plural, toast } from '../../components/ui';
 
-const GROUPS = [['client', 'Clients', Building2, '/admin/clients'], ['project', 'Projects', Briefcase, '/admin/projects'], ['deal', 'Deals', TrendingUp, '/admin/sales']];
+const GROUPS = [['brand', 'Brands from ORION', Plugs, '/admin/brands'], ['client', 'Clients', Building2, '/admin/clients'], ['project', 'Projects', Briefcase, '/admin/projects'], ['deal', 'Deals', TrendingUp, '/admin/sales']];
 
 // Super admin only
 export const PrivatePage = () => {
@@ -25,11 +25,11 @@ export const PrivatePage = () => {
         actions={<><button className="btn btn-primary" onClick={() => viewAsTeam(true)}><Eye size={17}/> See what others see</button><Link to="/admin/activity" className="btn btn-secondary">Manage activity</Link></>}>
         {total ? <>{plural(total, 'thing')} <span className="marker">kept private.</span></> : <>Nothing is <span className="marker">hidden.</span></>}
       </Hero>
-      <div className="grid-3">
+      <div className="grid-2">
         {GROUPS.map(([kind, title, Icon, to]) => (
           <section className="card" key={kind}>
             <div className="card-header"><h2 className="card-title">{title}</h2><Link to={to} className="btn btn-ghost btn-sm">Open</Link></div>
-            {data[kind].length === 0 ? <p>None. Use the eye on any {title.toLowerCase().slice(0, -1)} to hide it.</p> : data[kind].map(i => (
+            {data[kind].length === 0 ? <p>None. Use the eye on any {kind} to hide it.</p> : data[kind].map(i => (
               <div className="private-row" key={i.id}><Icon size={18}/><div><b>{i.name}</b>{i.note && <small>{i.note}</small>}</div><button className="btn btn-secondary btn-sm" onClick={() => show(kind, i)}>Show</button></div>))}
           </section>))}
       </div>

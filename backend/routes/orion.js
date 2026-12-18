@@ -1,0 +1,71 @@
+// ORION sends a copy of its brand data here every 10 minutes. Filmelo never holds a key to ORION.
+// A new sender waits until the super admin approves its fingerprint; until then nothing it sends is kept.
+const router = require('express').Router();
+const { pool } = require('../db/schema');
+const { auth, requireSuper } = require('../middleware/auth');
+const { fail, route } = require('../lib/http');
+const { getSetting, setSetting, dropSetting } = require('../lib/settings');
+const { matchClient, daysFrom, addMissing } = require('../lib/brands');
+const { sha } = require('../lib/super');
+
+const text = (v, n) => typeof v === 'string' || typeof v === 'number' ? String(v).slice(0, n) : '';
+const web = (v) => /^https?:\/\//i.test(v || '') ? String(v).slice(0, 900) : '';
+const num = (v) => Number.isFinite(Number(v)) && v !== null && v !== '' ? Number(v) : null;
+const list = (v, n) => Array.isArray(v) ? v.slice(0, n) : [];
+const day = (v) => v && !Number.isNaN(Date.parse(v)) ? new Date(v).toISOString() : null;
+// keep only the fields Filmelo shows
+const tidy = (b) => ({
+  ig: text(b.ig, 80).replace(/[^\w.]/g, ''), posting: text(b.posting, 60), deliver: text(b.deliver, 160), note: text(b.note, 400), flag: text(b.flag, 300), site: web(b.site), followers: num(b.followers), picture: web(b.picture),
+  project: b.project ? { name: text(b.project.name, 120), url: web(b.project.url), done: num(b.project.done) || 0, total: num(b.project.total) || 0, updated: day(b.project.updated), items: list(b.project.items, 40).filter(i => i?.name).map(i => ({ name: text(i.name, 200), status: text(i.status, 12), posted: i.posted === true })) } : null,
+  cards: list(b.cards, 40).map(c => ({ id: text(c.id, 40), name: text(c.name, 200), url: web(c.url), due: day(c.due), done: c.done === true, labels: list(c.labels, 5).map(l => text(l, 40)), checklist: c.checklist ? { done: num(c.checklist.done) || 0, total: num(c.checklist.total) || 0 } : null })),
+  posted: b.posted ? { total: num(b.posted.total) || 0, reels: num(b.posted.reels) || 0, images: num(b.posted.images) || 0, carousels: num(b.posted.carousels) || 0, views: num(b.posted.views) || 0, follows: num(b.posted.follows) || 0, at: day(b.posted.at) } : null,
+  posts: list(b.posts, 40).map(p => ({ id: text(p.id, 120), at: day(p.at), type: text(p.type, 20), caption: text(p.caption, 240), url: web(p.url), picture: web(p.picture), views: num(p.views) || 0, likes: num(p.likes) || 0 })).filter(p => p.at),
+  ads: b.ads ? { budget: num(b.ads.budget), spentMonth: num(b.ads.spentMonth) || 0, spentYesterday: num(b.ads.spentYesterday) || 0, active: list(b.ads.active, 20).map(a => text(a, 160)), verifiedAt: day(b.ads.verifiedAt) } : null,
+});
+
+router.post('/feed', route(async (req, res) => {
+  const token = (req.headers.authorization || '').replace(/^Bearer /, '');
+  if (!/^[0-9a-f]{64}$/.test(token)) fail(401, 'Not connected');
+  const print = sha(token), link = await getSetting('orion_link');
+  if (link?.fingerprint !== print) {
+    const waiting = await getSetting('orion_pending');
+    if (waiting?.fingerprint !== print) await setSetting('orion_pending', { fingerprint: print, at: new Date().toISOString() });
+    fail(403, 'Waiting for the super admin to approve ORION in Filmelo');
+  }
+  const feed = list(req.body.brands, 60).filter(b => /^[\w-]{1,60}$/.test(b?.key || '') && text(b.name, 200).trim());
+  await addMissing();
+  const db = await pool.connect();
+  try {
+    await db.query('BEGIN'); await db.query('SELECT pg_advisory_xact_lock(4202)');
+    for (const b of feed) {
+      const data = tidy(b), name = text(b.name, 200).trim(), days = daysFrom(b.posting);
+      const old = (await db.query('SELECT id,orion FROM brands WHERE orion_key=$1', [b.key])).rows[0];
+      if (old) {
+        // posting days changed here stay, unless they are changed in ORION afterwards
+        const moved = days.length && old.orion?.posting !== data.posting;
+        await db.query(`UPDATE brands SET orion=$1,orion_at=NOW(),name=CASE WHEN client_id IS NULL THEN $2 ELSE name END${moved ? ',posting_days=$4' : ''} WHERE id=$3`, [JSON.stringify(data), name, old.id, ...(moved ? [days] : [])]);
+        continue;
+      }
+      const free = (await db.query('SELECT b.id, c.company_name AS name FROM brands b JOIN clients c ON c.id=b.client_id WHERE b.orion_key IS NULL')).rows;
+      const same = matchClient(name, free), pd = days.length ? days : [2, 5];
+      if (same) await db.query('UPDATE brands SET orion_key=$1,orion=$2,orion_at=NOW(),posting_days=$3 WHERE id=$4', [b.key, JSON.stringify(data), pd, same.id]);
+      // a brand with no list on the team's Trello board isn't team work, so it starts private
+      else await db.query('INSERT INTO brands (name,orion_key,orion,orion_at,posting_days,is_hidden) VALUES ($1,$2,$3,NOW(),$4,$5)', [name, b.key, JSON.stringify(data), pd, !text(b.trello, 80)]);
+    }
+    await db.query('COMMIT');
+  } catch (e) { await db.query('ROLLBACK').catch(() => {}); throw e; } finally { db.release(); }
+  await setSetting('orion_link', { ...link, last: new Date().toISOString(), brands: feed.length, trelloAt: day(req.body.trelloAt), metaAt: day(req.body.metaAt) });
+  res.json({ ok: true, brands: feed.length });
+}));
+
+router.use(auth, requireSuper);
+const state = async () => { const [link, pending] = [await getSetting('orion_link'), await getSetting('orion_pending')]; return { link, pending: pending ? { ...pending, code: pending.fingerprint.slice(0, 8) } : null }; };
+router.get('/link', route(async (req, res) => res.json(await state())));
+router.post('/link', route(async (req, res) => {
+  const p = await getSetting('orion_pending');
+  if (!p || p.fingerprint !== req.body.fingerprint) fail(409, 'That request has changed. Please look again.');
+  await setSetting('orion_link', { fingerprint: p.fingerprint, approved: new Date().toISOString() }); await dropSetting('orion_pending');
+  res.json(await state());
+}));
+router.delete('/link', route(async (req, res) => { await dropSetting('orion_link'); await dropSetting('orion_pending'); res.json(await state()); }));
+module.exports = router;

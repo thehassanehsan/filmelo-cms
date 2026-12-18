@@ -10,19 +10,18 @@ export const AuthProvider = ({ children }) => {
 
   // Theme management
   const [theme, setTheme] = useState(() => {
-    const saved = localStorage.getItem('fm_theme');
-    return saved || (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    try { return localStorage.getItem('fm_look') || 'dark'; } catch { return 'dark'; }
   });
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#020F11' : '#EBF1F1');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#04100F' : '#E9F1F2');
     window.FilmeloApp?.theme?.(theme === 'dark');
   }, [theme]);
 
   const toggleTheme = () => {
     const next = theme === 'light' ? 'dark' : 'light';
-    localStorage.setItem('fm_theme', next);
+    localStorage.setItem('fm_look', next);
     setTheme(next);
   };
 

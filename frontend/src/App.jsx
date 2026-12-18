@@ -7,6 +7,10 @@ import { PlannerPage } from './pages/PlannerPage';
 import { TeamMapPage } from './pages/admin/TeamMapPage';
 import { BrandMapPage } from './pages/admin/BrandMapPage';
 import { PrivatePage } from './pages/admin/PrivatePage';
+import { BrandsPage } from './pages/BrandsPage';
+import { BrandPage } from './pages/BrandPage';
+import { PostingPage } from './pages/PostingPage';
+import { OrionPage } from './pages/admin/OrionPage';
 import { SetupPage } from './pages/SetupPage';
 import { GetAppPage } from './pages/GetAppPage';
 import { ToastContainer } from './components/ui';
@@ -86,6 +90,10 @@ export default function App() {
           <Route path="/admin/team-map"         element={<PR roles={['admin']}><TeamMapPage/></PR>}/>
           <Route path="/admin/brand-map"        element={<PR roles={['admin']}><BrandMapPage/></PR>}/>
           <Route path="/admin/private"          element={<PR roles={['admin']}><SuperOnly><PrivatePage/></SuperOnly></PR>}/>
+          <Route path="/admin/orion"            element={<PR roles={['admin']}><SuperOnly><OrionPage/></SuperOnly></PR>}/>
+          <Route path="/admin/posting"          element={<PR roles={['admin']}><PostingPage/></PR>}/>
+          <Route path="/admin/brands"           element={<PR roles={['admin']}><BrandsPage/></PR>}/>
+          <Route path="/admin/brands/:id"       element={<PR roles={['admin']}><BrandPage/></PR>}/>
           <Route path="/admin/overview"         element={<PR roles={['admin']}><AdminDashboard/></PR>}/>
           <Route path="/admin/clients"          element={<PR roles={['admin']}><ClientsPage/></PR>}/>
           <Route path="/admin/projects"         element={<PR roles={['admin']}><ProjectsPage adminView={true}/></PR>}/>
@@ -110,6 +118,9 @@ export default function App() {
           {/* ── PROFESSIONAL ── */}
           <Route path="/professional"                element={<PR roles={['professional','admin']}><TodayPage/></PR>}/>
           <Route path="/professional/planner"        element={<PR roles={['professional','admin']}><PlannerPage/></PR>}/>
+          <Route path="/professional/posting"        element={<PR roles={['professional']}><PostingPage/></PR>}/>
+          <Route path="/professional/brands"         element={<PR roles={['professional']}><BrandsPage/></PR>}/>
+          <Route path="/professional/brands/:id"     element={<PR roles={['professional']}><BrandPage/></PR>}/>
           <Route path="/professional/projects"       element={<PR roles={['professional','admin']}><ProfessionalProjectsPage/></PR>}/>
           <Route path="/professional/tasks"          element={<PR roles={['professional','admin']}><ProfessionalTasksPage/></PR>}/>
           <Route path="/professional/reports"        element={<PR roles={['professional','admin']}><ProfessionalReportsPage/></PR>}/>

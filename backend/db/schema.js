@@ -262,6 +262,37 @@ const initDB = async () => {
           created_at TIMESTAMPTZ DEFAULT NOW(),
           updated_at TIMESTAMPTZ DEFAULT NOW()
         );` },
+      // a brand is a client, a brand ORION knows, or both
+      { name: 'brands', sql: `CREATE TABLE IF NOT EXISTS brands (
+          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+          name VARCHAR(255) NOT NULL,
+          client_id UUID UNIQUE REFERENCES clients(id) ON DELETE SET NULL,
+          orion_key VARCHAR(60) UNIQUE,
+          posting_days INTEGER[] NOT NULL DEFAULT '{2,5}',
+          orion JSONB,
+          orion_at TIMESTAMPTZ,
+          is_active BOOLEAN NOT NULL DEFAULT true,
+          is_hidden BOOLEAN NOT NULL DEFAULT false,
+          created_at TIMESTAMPTZ DEFAULT NOW()
+        );` },
+      // only days someone touched; untouched posting days are worked out from posting_days
+      { name: 'posting', sql: `CREATE TABLE IF NOT EXISTS posting (
+          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+          brand_id UUID NOT NULL REFERENCES brands(id) ON DELETE CASCADE,
+          post_date DATE NOT NULL,
+          status VARCHAR(12) NOT NULL DEFAULT 'planned' CHECK (status IN ('planned','skipped')),
+          title VARCHAR(255),
+          note TEXT,
+          post_url VARCHAR(500),
+          checks JSONB NOT NULL DEFAULT '{}',
+          updated_at TIMESTAMPTZ DEFAULT NOW(),
+          UNIQUE (brand_id, post_date)
+        );` },
+      { name: 'app_settings', sql: `CREATE TABLE IF NOT EXISTS app_settings (
+          key VARCHAR(60) PRIMARY KEY,
+          value JSONB NOT NULL,
+          updated_at TIMESTAMPTZ DEFAULT NOW()
+        );` },
     ];
 
     for (const t of tables) {

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Plus, Search, Edit2, Trash2, Building2 } from 'lucide-react';
+import { Plus, Search, Edit2, Trash2, Building2 } from '../../lib/icons';
 import { Link } from 'react-router-dom';
 import { HideButton } from '../../components/HideButton';
 import { Art } from '../../components/Art';

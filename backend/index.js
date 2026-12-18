@@ -15,7 +15,7 @@ app.use((req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 
 app.get('/health', (req, res) => res.json({ status: 'ok', time: new Date().toISOString(), build: 'v5-studio' }));
 
-for (const name of ['auth', 'users', 'clients', 'projects', 'tasks', 'reports', 'messages', 'deliverables', 'dailyreports', 'teamchat', 'drive', 'sales', 'accounting', 'export']) {
+for (const name of ['auth', 'users', 'clients', 'projects', 'tasks', 'reports', 'messages', 'deliverables', 'dailyreports', 'teamchat', 'drive', 'sales', 'accounting', 'export', 'brands', 'posting', 'orion']) {
   app.use(`/api/${name}`, require(`./routes/${name}`));
 }
 app.use('/api', require('./routes/misc'));

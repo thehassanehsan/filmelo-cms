@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CalendarDays, MessageSquare, Pencil, Timer, Trash2 } from 'lucide-react';
+import { CalendarDays, MessageSquare, Pencil, Timer, Trash2 } from '../lib/icons';
 import { api } from '../utils/api';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { Avatar, Modal, Spinner, fmtCurrency, timeAgo, toast } from './ui';

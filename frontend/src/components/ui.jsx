@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { X, CheckCircle, AlertCircle, Info, EyeOff } from 'lucide-react';
+import { X, CheckCircle, AlertCircle, Info, EyeOff } from '../lib/icons';
 
 // ── TOAST SYSTEM ──
 let toastHandlers = [];

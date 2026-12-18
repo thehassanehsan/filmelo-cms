@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Lock } from 'lucide-react';
+import { Lock } from '../lib/icons';
 import { api, serverState } from '../utils/api';
 import { useAuth } from '../context/AuthContext';
 import { Spinner } from '../components/ui';

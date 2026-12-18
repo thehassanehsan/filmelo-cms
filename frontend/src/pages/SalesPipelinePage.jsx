@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Plus, Edit2, Trash2, Search, TrendingUp, DollarSign } from 'lucide-react';
+import { Plus, Edit2, Trash2, Search, TrendingUp, DollarSign } from '../lib/icons';
 import { formFrom } from '../lib/form';
 import { HideButton } from '../components/HideButton';
 import { api } from '../utils/api';

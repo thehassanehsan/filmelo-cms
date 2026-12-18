@@ -3,7 +3,7 @@ import {
   Building2, Briefcase, FileText, Receipt, Users, Activity,
   Settings, MessageSquare, HardDrive, ClipboardList, Film,
   Users2, TrendingUp, DollarSign, BarChart2, LogOut, Download, EyeOff
-} from 'lucide-react';
+} from '../../lib/icons';
 import { useAuth } from '../../context/AuthContext';
 
 const SECTIONS = [

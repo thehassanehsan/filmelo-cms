@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Plus, Search, Edit2, Trash2, FileText, Eye, Send, ExternalLink, FolderOpen } from 'lucide-react';
+import { Plus, Search, Edit2, Trash2, FileText, Eye, Send, ExternalLink, FolderOpen } from '../../lib/icons';
 import { formFrom } from '../../lib/form';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../utils/api';

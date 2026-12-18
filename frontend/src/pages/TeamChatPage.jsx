@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Send, Users } from 'lucide-react';
+import { Send, Users } from '../lib/icons';
 import { api } from '../utils/api';
 import { Avatar, Spinner, timeAgo, toast } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
