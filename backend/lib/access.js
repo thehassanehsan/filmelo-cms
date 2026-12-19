@@ -18,10 +18,11 @@ const initialled = (user, a = 'u') => masked(user, a, 'avatar_initials', '·');
 const hiddenNames = async (user) => user.sees_private ? new Set() : new Set((await pool.query('SELECT name FROM users WHERE is_hidden AND id<>$1', [user.id])).rows.map(r => r.name));
 
 // A team member only reaches the businesses that are theirs right now: ones an admin added them to,
-// ones where they have an open task, and ones whose running project they belong to. Everyone else is unaffected.
+// ones where they have an open task or are on an open card, and ones whose running project they belong to. Everyone else is unaffected.
 const mine = (user, client) => user.role !== 'professional' ? 'TRUE' : `${client} IN (SELECT cp.client_id FROM client_people cp WHERE cp.user_id='${user.id}'
   UNION SELECT mp.client_id FROM tasks mt JOIN projects mp ON mp.id=mt.project_id WHERE mt.assigned_to='${user.id}' AND mt.status<>'done' AND mp.client_id IS NOT NULL
-  UNION SELECT mq.client_id FROM project_members mm JOIN projects mq ON mq.id=mm.project_id WHERE mm.user_id='${user.id}' AND mq.status='active' AND mq.archived_at IS NULL AND mq.client_id IS NOT NULL)`;
+  UNION SELECT mq.client_id FROM project_members mm JOIN projects mq ON mq.id=mm.project_id WHERE mm.user_id='${user.id}' AND mq.status='active' AND mq.archived_at IS NULL AND mq.client_id IS NOT NULL
+  UNION SELECT kb.client_id FROM cards k JOIN brands kb ON kb.id=k.brand_id WHERE '${user.id}'=ANY(k.people) AND k.archived_at IS NULL AND k.stage<>'done' AND kb.client_id IS NOT NULL)`;
 
 const canSeeClient = async (user, id) => {
   if (!id) return true;

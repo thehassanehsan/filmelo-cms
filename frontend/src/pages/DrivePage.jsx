@@ -96,6 +96,7 @@ export const DrivePage = () => {
           <button className="btn btn-primary" onClick={save} disabled={saving}>
             {saving ? <Spinner /> : <><Save size={14} /> Save Drive Link</>}
           </button>
+          <button className="btn btn-secondary" style={{ marginLeft: 10 }} onClick={() => { setSettings(saved); setEditing(false); }}>Cancel</button>
         </div>
       )}
 

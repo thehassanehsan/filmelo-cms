@@ -99,6 +99,10 @@
   "Clock",
   "duotone"
  ],
+ "Coins": [
+  "Coins",
+  "duotone"
+ ],
  "Copy": [
   "Copy",
   "duotone"
@@ -155,6 +159,10 @@
   "Fire",
   "duotone"
  ],
+ "Flag": [
+  "Flag",
+  "duotone"
+ ],
  "Flame": [
   "Fire",
   "duotone"
@@ -209,6 +217,10 @@
  ],
  "Link2": [
   "LinkSimple",
+  "duotone"
+ ],
+ "ListChecks": [
+  "ListChecks",
   "duotone"
  ],
  "Loader": [
@@ -339,6 +351,10 @@
  "Square": [
   "Square",
   "duotone"
+ ],
+ "Star": [
+  "Star",
+  "fill"
  ],
  "Sun": [
   "SunHorizon",

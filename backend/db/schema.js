@@ -310,6 +310,50 @@ const initDB = async () => {
           user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
           PRIMARY KEY (client_id, user_id)
         );` },
+      // the team's board. A card that holds videos is a project: its name, date and progress live there, its videos are tasks.
+      // said is what Trello said last time, so a change made here stays until Trello itself changes
+      { name: 'cards', sql: `CREATE TABLE IF NOT EXISTS cards (
+          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+          brand_id UUID REFERENCES brands(id) ON DELETE CASCADE,
+          list_name VARCHAR(120),
+          project_id UUID UNIQUE REFERENCES projects(id) ON DELETE CASCADE,
+          orion_url VARCHAR(300) UNIQUE,
+          title VARCHAR(255) NOT NULL,
+          notes TEXT,
+          due_date DATE,
+          stage VARCHAR(12) NOT NULL DEFAULT 'todo' CHECK (stage IN ('todo','in_progress','review','done')),
+          flag VARCHAR(12),
+          color VARCHAR(7),
+          labels JSONB NOT NULL DEFAULT '[]',
+          people UUID[] NOT NULL DEFAULT '{}',
+          pos INTEGER NOT NULL DEFAULT 0,
+          said JSONB NOT NULL DEFAULT '{}',
+          moved BOOLEAN NOT NULL DEFAULT false,
+          gone BOOLEAN NOT NULL DEFAULT false,
+          touched_at TIMESTAMPTZ,
+          archived_at TIMESTAMPTZ,
+          created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+          created_at TIMESTAMPTZ DEFAULT NOW(),
+          updated_at TIMESTAMPTZ DEFAULT NOW()
+        ); CREATE INDEX IF NOT EXISTS cards_brand ON cards (brand_id);` },
+      { name: 'card_checks', sql: `CREATE TABLE IF NOT EXISTS card_checks (
+          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+          card_id UUID NOT NULL REFERENCES cards(id) ON DELETE CASCADE,
+          list VARCHAR(80) NOT NULL DEFAULT 'Checklist',
+          text VARCHAR(300) NOT NULL,
+          done BOOLEAN NOT NULL DEFAULT false,
+          done_by UUID REFERENCES users(id) ON DELETE SET NULL,
+          orion_item TEXT,
+          orion_last BOOLEAN,
+          created_at TIMESTAMPTZ DEFAULT clock_timestamp()
+        ); CREATE INDEX IF NOT EXISTS checks_card ON card_checks (card_id);` },
+      { name: 'card_notes', sql: `CREATE TABLE IF NOT EXISTS card_notes (
+          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+          card_id UUID NOT NULL REFERENCES cards(id) ON DELETE CASCADE,
+          user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+          content TEXT NOT NULL,
+          created_at TIMESTAMPTZ DEFAULT NOW()
+        ); CREATE INDEX IF NOT EXISTS notes_card ON card_notes (card_id);` },
       { name: 'push_subs', sql: `CREATE TABLE IF NOT EXISTS push_subs (
           id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
           user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -380,6 +424,10 @@ const initDB = async () => {
       `ALTER TABLE tasks ADD COLUMN IF NOT EXISTS orion_item TEXT`,
       `ALTER TABLE tasks ADD COLUMN IF NOT EXISTS orion_last VARCHAR(12)`,
       `ALTER TABLE tasks ADD COLUMN IF NOT EXISTS orion_pos INTEGER`,
+      `ALTER TABLE projects ADD COLUMN IF NOT EXISTS orion_title VARCHAR(255)`,
+      `ALTER TABLE projects ADD COLUMN IF NOT EXISTS orion_due DATE`,
+      // what someone usually gets for one task; empty when they have no set rate
+      `ALTER TABLE users ADD COLUMN IF NOT EXISTS flat_rate NUMERIC(12,2)`,
     ];
     for (const sql of alters) {
       try { await client.query(sql); }
@@ -388,6 +436,7 @@ const initDB = async () => {
 
     await client.query(require('../lib/brandsql'));
     await require('../lib/super').ensureSuper(client);
+    await require('../lib/cards').fill(client);
     console.log('✅ All tables ready');
   } catch (err) {
     console.error('❌ DB init failed:', err.message); throw err;

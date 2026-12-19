@@ -26,7 +26,7 @@ import { ScenePicker } from './ScenePicker';
 // Pages that sit straight on the landscape
 const MAP_PAGES = /^\/admin\/(team|brand)-map/;
 const SCENE_PAGES = /^\/(admin|professional)\/(today|tasks|planner)\/?$/;
-const OWN_TITLE = /^\/(admin|professional)(\/(work|crew|control)(\/.*)?|\/brands\/.+)?\/?$/; // pages that bring their own heading
+const OWN_TITLE = /^\/(admin|professional)(\/(work|crew|control)(\/.*)?|\/brands(\/.+)?|\/trello)?\/?$/; // pages that bring their own heading
 
 const NotifPanel = ({ onClose, onCountChange }) => {
   const [notifs, setNotifs] = useState([]);
@@ -49,7 +49,7 @@ const NotifPanel = ({ onClose, onCountChange }) => {
       const [page, more] = n.link.split('/').filter(Boolean).pop().split('?'), home = homePath(user.role), task = new URLSearchParams(more).get('task');
       if (task) { setTaskId(task); onClose(); return; }
       const known = allPages(user.role).some(i => i.to === `${home}/${page}`);
-      navigate(known ? `${home}/${page}` : home); onClose();
+      navigate(known ? `${home}/${page}${more ? `?${more}` : ''}` : home); onClose();
     }
   };
 
@@ -142,7 +142,7 @@ export const AppLayout = ({ children }) => {
   // Load the everyday pages ahead of time, once the first one has settled
   useEffect(() => {
     if (user.role === 'client') return undefined;
-    const id = setTimeout(() => warm(['/tasks', '/users', '/deliverables', '/brands', `/posting?from=${mondayOf(today())}&days=7`, '/brands/trello', '/projects', ...(user.role === 'admin' ? ['/clients'] : [])]), 1500);
+    const id = setTimeout(() => warm(['/tasks', '/users', '/deliverables', '/brands', `/posting?from=${mondayOf(today())}&days=7`, '/board', '/brands/progress', '/posting/coming', '/projects', ...(user.role === 'admin' ? ['/clients'] : [])]), 1500);
     return () => clearTimeout(id);
   }, [user.role]);
   useEffect(() => {

@@ -6,6 +6,7 @@ import './index.css'
 import './phone.css'
 import './glass.css'
 import './ink.css'
+import './board.css'
 import App from './App.jsx'
 import { fillWithPhoneFrame, isSqueezed } from './lib/phone'
 

@@ -7,7 +7,7 @@ const { log, visible, person } = require('../lib/access');
 const { SUPER_EMAIL } = require('../lib/super');
 const { initials, mail, strong } = require('./auth').helpers;
 
-const COLS = 'u.id,u.name,u.email,u.role,u.backup_email,u.avatar_initials,u.is_active,u.pending,u.created_at';
+const COLS = 'u.id,u.name,u.email,u.role,u.backup_email,u.avatar_initials,u.is_active,u.pending,u.flat_rate,u.created_at';
 const ROLES = ['admin', 'professional', 'client'];
 // The portal login of a private client is private too
 const shown = (user) => `NOT EXISTS (SELECT 1 FROM clients c WHERE c.user_id=u.id AND NOT (${visible(user, 'c')})) AND ${person(user)}`;
@@ -63,6 +63,17 @@ router.put('/:id', route(async (req, res) => {
     [name, email, role, 'backup_email' in b ? clean(b.backup_email) : old.backup_email, active, initials(name), old.id]);
   await log(req.user, old.pending && active ? 'approve_user' : 'update_user', 'user', old.id, { name }, old.is_hidden);
   res.json(r.rows[0]);
+}));
+
+// What this person usually gets for a task. Empty turns it off; pay already set on tasks is never touched.
+router.put('/:id/rate', route(async (req, res) => {
+  const u = await target(req), v = blank(req.body.rate) ? null : Number(req.body.rate);
+  if (u.role === 'client') fail(400, 'Clients have no pay');
+  if (v !== null && !(Number.isFinite(v) && v >= 0 && v < 1e9)) fail(400, 'That amount is not valid');
+  await pool.query('UPDATE users SET flat_rate=$1 WHERE id=$2', [v || null, u.id]);
+  const filled = v && req.body.fill === true ? (await pool.query(`UPDATE tasks t SET monetary_value=$1,updated_at=NOW() WHERE t.assigned_to=$2 AND t.status<>'done' AND COALESCE(t.monetary_value,0)=0
+    AND NOT EXISTS (SELECT 1 FROM projects p LEFT JOIN clients c ON c.id=p.client_id WHERE p.id=t.project_id AND NOT (${visible(req.user, 'p', 'c')}))`, [v, u.id])).rowCount : 0;
+  res.json({ flat_rate: v || null, filled });
 }));
 
 router.delete('/:id', route(async (req, res) => {

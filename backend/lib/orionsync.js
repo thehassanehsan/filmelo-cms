@@ -26,10 +26,10 @@ const syncBrand = async (db, brand, name, data) => {
     const items = (c.url === p0?.url && p0.items?.length ? p0.items : c.items) || []; // this month's also says what was posted
     const total = c.checklist?.total || items.length, done = c.checklist?.total ? c.checklist.done : items.filter(i => STATUS[i.status] === 'done').length;
     const state = c.done || (total > 0 && done >= total) ? 'completed' : 'active';
-    const old = (await db.query('SELECT id,orion_last,client_id FROM projects WHERE orion_card=$1', [c.url])).rows[0];
+    const old = (await db.query('SELECT p.id,p.orion_last,(SELECT b.client_id FROM cards k JOIN brands b ON b.id=k.brand_id WHERE k.project_id=p.id AND k.moved) AS moved_to FROM projects p WHERE p.orion_card=$1', [c.url])).rows[0];
     let id = old?.id;
-    if (old) await db.query(`UPDATE projects SET title=$2::text,due_date=$3,client_id=$4,status=CASE WHEN COALESCE(orion_last,'')<>$5::text THEN $5::text ELSE status END,orion_last=$5::text,updated_at=CASE WHEN title<>$2::text OR COALESCE(orion_last,'')<>$5::text THEN NOW() ELSE updated_at END WHERE id=$1`, [id, c.name, c.due ? c.due.slice(0, 10) : null, clientId, state]);
-    else id = (await db.query(`INSERT INTO projects (title,client_id,status,due_date,orion_card,orion_last) VALUES ($1,$2,$3::text,$4,$5,$3::text) RETURNING id`, [c.name, clientId, state, c.due ? c.due.slice(0, 10) : null, c.url])).rows[0].id;
+    if (old) await db.query(`UPDATE projects SET title=CASE WHEN COALESCE(orion_title,'')<>$2::text THEN $2::text ELSE title END,orion_title=$2::text,due_date=CASE WHEN orion_title IS NULL OR orion_due IS DISTINCT FROM $3::date THEN $3::date ELSE due_date END,orion_due=$3::date,client_id=$4,status=CASE WHEN COALESCE(orion_last,'')<>$5::text THEN $5::text ELSE status END,orion_last=$5::text,updated_at=CASE WHEN COALESCE(orion_title,'')<>$2::text OR COALESCE(orion_last,'')<>$5::text THEN NOW() ELSE updated_at END WHERE id=$1`, [id, c.name, c.due ? c.due.slice(0, 10) : null, old.moved_to || clientId, state]);
+    else id = (await db.query(`INSERT INTO projects (title,client_id,status,due_date,orion_card,orion_last,orion_title,orion_due) VALUES ($1,$2,$3::text,$4::date,$5,$3::text,$1,$4::date) RETURNING id`, [c.name, clientId, state, c.due ? c.due.slice(0, 10) : null, c.url])).rows[0].id;
     if (items.length) await syncItems(db, id, items);
   }
 };

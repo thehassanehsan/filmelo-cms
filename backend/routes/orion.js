@@ -7,6 +7,7 @@ const { fail, route } = require('../lib/http');
 const { getSetting, setSetting, dropSetting } = require('../lib/settings');
 const { matchClient, daysFrom, addMissing } = require('../lib/brands');
 const { syncBrand, takeOver } = require('../lib/orionsync');
+const { syncBoard } = require('../lib/cards');
 const { sha } = require('../lib/super');
 
 // Cutting a caption can split an emoji in two, and the database refuses half an emoji (or a zero byte), so those are dropped
@@ -17,7 +18,7 @@ const num = (v) => Number.isFinite(Number(v)) && v !== null && v !== '' ? Number
 const list = (v, n) => Array.isArray(v) ? v.slice(0, n) : [];
 const day = (v) => v && !Number.isNaN(Date.parse(v)) ? new Date(v).toISOString() : null;
 const items = (v) => list(v, 40).filter(i => i?.name).map(i => ({ name: text(i.name, 200), status: text(i.status, 12), posted: i.posted === true }));
-const card = (c) => ({ id: text(c.id, 40), name: text(c.name, 200), url: web(c.url).slice(0, 300), due: day(c.due), done: c.done === true, updated: day(c.updated), comments: num(c.comments) || 0, labels: list(c.labels, 5).map(l => text(l, 40)), checklist: c.checklist ? { done: num(c.checklist.done) || 0, total: num(c.checklist.total) || 0 } : null, ...(c.items ? { items: items(c.items) } : {}) });
+const card = (c) => ({ id: text(c.id, 40), name: text(c.name, 200), url: web(c.url).slice(0, 300), due: day(c.due), done: c.done === true, updated: day(c.updated), comments: num(c.comments) || 0, labels: list(c.labels, 8).map(l => text(l, 40)), colors: list(c.colors, 8).map(l => text(l, 20)), cover: text(c.cover, 20) || null, checklist: c.checklist ? { done: num(c.checklist.done) || 0, total: num(c.checklist.total) || 0 } : null, ...(c.items ? { items: items(c.items) } : {}) });
 // keep only the fields Filmelo shows
 const tidy = (b) => ({
   trello: text(b.trello, 80), ig: text(b.ig, 80).replace(/[^\w.]/g, ''), posting: text(b.posting, 60), deliver: text(b.deliver, 160), note: text(b.note, 400), flag: text(b.flag, 300), site: web(b.site), followers: num(b.followers), picture: web(b.picture),
@@ -67,9 +68,9 @@ router.post('/feed', route(async (req, res) => {
       await syncBrand(db, (await db.query('SELECT id,client_id,is_hidden FROM brands WHERE id=$1', [id])).rows[0], name, data);
     }
     if (feed.length && !(await db.query(`SELECT 1 FROM app_settings WHERE key='orion_replaced'`)).rowCount) await db.query(`INSERT INTO app_settings (key,value) VALUES ('orion_replaced',$1)`, [JSON.stringify(await takeOver(db))]);
+    if (Array.isArray(req.body.board)) { const board = list(req.body.board, 40).map(l => ({ name: text(l?.name, 120), cards: list(l?.cards, 80).map(card) })); await syncBoard(db, board); await db.query(`INSERT INTO app_settings (key,value) VALUES ('orion_board',$1) ON CONFLICT (key) DO UPDATE SET value=$1,updated_at=NOW()`, [JSON.stringify(board)]); }
     await db.query('COMMIT');
   } catch (e) { await db.query('ROLLBACK').catch(() => {}); throw e; } finally { db.release(); }
-  if (Array.isArray(req.body.board)) await setSetting('orion_board', list(req.body.board, 40).map(l => ({ name: text(l?.name, 120), cards: list(l?.cards, 80).map(card) })));
   await setSetting('orion_link', { ...link, last: new Date().toISOString(), brands: feed.length, trelloAt: day(req.body.trelloAt), metaAt: day(req.body.metaAt) });
   res.json({ ok: true, brands: feed.length });
 }));

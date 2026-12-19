@@ -5,17 +5,12 @@ const { fail, route } = require('../lib/http');
 const { current, visible, canSeeClient, canSeeProject } = require('../lib/access');
 const { getSetting } = require('../lib/settings');
 const { rows, one, shape } = require('../lib/brands');
+const { progress } = require('../lib/progress');
 
 router.use(auth, staff);
 router.get('/', route(async (req, res) => res.json((await rows(req.user)).map(b => shape(req.user, b)))));
-// The team's whole Trello board. Lists of private brands are left out; lists that belong to no brand are for admins.
-router.get('/trello', route(async (req, res) => {
-  const all = (await pool.query('SELECT b.id,b.orion,COALESCE(c.company_name,b.name) AS name,c.industry,c.color FROM brands b LEFT JOIN clients c ON c.id=b.client_id WHERE b.orion_key IS NOT NULL')).rows;
-  const seen = new Set((await rows(req.user)).map(b => b.id)), link = await getSetting('orion_link'), same = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
-  const board = await getSetting('orion_board') || all.filter(b => b.orion?.cards?.length).map(b => ({ name: b.orion.trello || b.name, cards: b.orion.cards }));
-  const lists = board.flatMap(l => { const b = all.find(x => x.orion?.trello && same(x.orion.trello, l.name)); if (b ? !seen.has(b.id) : req.user.role !== 'admin') return []; return [{ name: l.name, cards: l.cards, brand: b ? { id: b.id, name: b.name, industry: b.industry, color: b.color, picture: b.orion.picture || null } : null }]; });
-  res.json({ lists, read_at: link?.trelloAt || null });
-}));
+// How far each brand's month is, for Home and the brand columns
+router.get('/progress', route(async (req, res) => res.json(await progress(req.user))));
 // What ORION's brands replaced. Nothing was deleted, so any of it can come back.
 const archive = requireRole('admin');
 router.get('/archive', archive, route(async (req, res) => {
@@ -50,7 +45,10 @@ router.put('/:id', requireRole('admin'), route(async (req, res) => {
     if (d.some(x => !(Number.isInteger(x) && x >= 0 && x <= 6))) fail(400, 'Choose days of the week');
     await pool.query('UPDATE brands SET posting_days=$1 WHERE id=$2', [d, b.id]);
   }
-  if ('active' in req.body) await pool.query('UPDATE brands SET is_active=$1 WHERE id=$2', [req.body.active === true, b.id]);
+  if ('active' in req.body) { // a brand and its client are the same business, so both follow
+    const on = req.body.active === true; await pool.query('UPDATE brands SET is_active=$1 WHERE id=$2', [on, b.id]);
+    if (b.client_id && (b.client_status === 'inactive') === on) await pool.query('UPDATE clients SET status=$1,updated_at=NOW() WHERE id=$2', [on ? 'active' : 'inactive', b.client_id]);
+  }
   res.json(shape(req.user, await one(req.user, b.id), true));
 }));
 module.exports = router;

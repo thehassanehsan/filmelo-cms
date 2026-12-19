@@ -3,10 +3,13 @@ import { api } from '../utils/api';
 import { toast } from '../components/ui';
 import { play } from './sound';
 import { celebrate } from './celebrate';
+import { finished } from './payday';
+import { useAuth } from '../context/AuthContext';
 import { COLS, savePlan } from './tasks';
 
 // Tasks with instant updates: the screen changes first, and rolls back if the server says no
 export const useTasks = () => {
+  const { user } = useAuth();
   const [tasks, setTasks] = useState(() => api.peek('/tasks') || []);
   const [loading, setLoading] = useState(() => !api.peek('/tasks'));
 
@@ -27,10 +30,10 @@ export const useTasks = () => {
     patch(task.id, { status });
     if (status === 'done') celebrate(point?.x, point?.y); else play('stage', COLS.findIndex(c => c.key === status));
     try {
-      patch(task.id, await api.put(`/tasks/${task.id}`, { status }));
+      const saved = await api.put(`/tasks/${task.id}`, { status }); patch(task.id, saved); finished(saved, user);
       toast.success(`Moved to ${COLS.find(c => c.key === status).label}`, { label: 'Undo', run: () => setStatus({ ...task, status }, task.status) });
     } catch (err) { patch(task.id, { status: task.status }); toast.error(err.message); }
-  }, []);
+  }, [user]);
 
   const plan = useCallback(async (task, day) => {
     const before = task.planned_for;

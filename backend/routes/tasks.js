@@ -13,11 +13,11 @@ const EARNED = `CASE WHEN t.status<>'done' OR COALESCE(t.monetary_value,0)=0 THE
   WHEN (COALESCE(t.completed_at,NOW())::date-t.due_date)=1 THEN ROUND(t.monetary_value*0.5,2)
   WHEN (COALESCE(t.completed_at,NOW())::date-t.due_date)=2 THEN ROUND(t.monetary_value*0.25,2) ELSE 0 END`;
 const JOINS = `FROM tasks t LEFT JOIN projects p ON p.id=t.project_id LEFT JOIN clients cl ON cl.id=p.client_id LEFT JOIN users u ON u.id=t.assigned_to LEFT JOIN users cr ON cr.id=t.created_by`;
-const cols = (user) => `t.*, p.title AS project_title, cl.company_name AS client_name, cl.color AS client_color, ${named(user)} AS assignee_name, ${initialled(user)} AS assignee_initials, ${named(user, 'cr')} AS creator_name`;
+const cols = (user) => `t.*, p.title AS project_title, cl.company_name AS client_name, cl.color AS client_color, ${named(user)} AS assignee_name, ${initialled(user)} AS assignee_initials, ${named(user, 'cr')} AS creator_name, (SELECT k.id FROM cards k WHERE k.project_id=t.project_id) AS card_id`;
 
 const fetch = async (user, where = 'TRUE', params = []) => {
   const mine = user.role === 'admin' ? 'TRUE' : `t.assigned_to='${user.id}'`;
-  const r = await pool.query(`SELECT ${cols(user)}${privateFlag(user, 'p', 'cl')} ${JOINS} WHERE ${visible(user, 'p', 'cl')} AND ${mine} AND ${where}
+  const r = await pool.query(`SELECT ${cols(user)}, ${EARNED} AS earned${privateFlag(user, 'p', 'cl')} ${JOINS} WHERE ${visible(user, 'p', 'cl')} AND ${mine} AND ${where}
     ORDER BY CASE t.priority WHEN 'urgent' THEN 1 WHEN 'high' THEN 2 WHEN 'medium' THEN 3 ELSE 4 END, t.due_date ASC NULLS LAST, t.orion_pos ASC NULLS FIRST, t.created_at DESC`, params);
   return r.rows;
 };
@@ -61,22 +61,31 @@ const moved = async (req, t, from) => {
     const to = maker?.length ? maker : (await pool.query(`SELECT id FROM users WHERE role='admin' AND is_active`)).rows;
     for (const a of to) if (a.id !== req.user.id) await notify(a.id, 'Ready for review', `${t.title}${t.client_name ? ` for ${t.client_name}` : ''}, from ${name}`, 'task', `tasks?task=${t.id}`);
   } else if (from === 'review' && t.assigned_to && t.assigned_to !== req.user.id)
-    await notify(t.assigned_to, t.status === 'done' ? 'Approved' : 'Changes needed', t.title, 'task', `tasks?task=${t.id}`);
+    await notify(t.assigned_to, t.status === 'done' ? (Number(t.earned) ? `Approved, +${Number(t.earned).toLocaleString('en-US')}` : 'Approved') : 'Changes needed', t.title, 'task', `tasks?task=${t.id}`);
 };
 
-router.post('/', requireRole('admin'), route(async (req, res) => {
-  if (blank(req.body.title)) fail(400, 'Title required');
-  if (!(await canSeeProject(req.user, req.body.project_id || null))) fail(400, 'That project no longer exists');
-  const { sets, values } = changes(req.body, FIELDS), cols = sets.map(s => s.split('=')[0]);
-  cols.push('created_by', 'completed_at'); values.push(req.user.id, req.body.status === 'done' ? new Date() : null);
+// Someone with a flat rate brings it to every task they are given. An amount typed for that task always wins.
+const rateOf = async (id) => id ? Number((await pool.query('SELECT flat_rate FROM users WHERE id=$1', [id])).rows[0]?.flat_rate) || 0 : 0;
+const create = async (req, given) => {
+  const body = { ...given };
+  if (blank(body.title)) fail(400, 'Title required');
+  if (blank(body.monetary_value)) body.monetary_value = await rateOf(body.assigned_to);
+  if (!(await canSeeProject(req.user, body.project_id || null))) fail(400, 'That project no longer exists');
+  const { sets, values } = changes(body, FIELDS), cols = sets.map(s => s.split('=')[0]);
+  cols.push('created_by', 'completed_at'); values.push(req.user.id, body.status === 'done' ? new Date() : null);
   const id = (await pool.query(`INSERT INTO tasks (${cols}) VALUES (${values.map((_, i) => `$${i + 1}`)}) RETURNING id`, values)).rows[0].id;
   const t = await one(req.user, id);
   await log(req.user, 'create_task', 'task', id, { title: t.title }, !!t.is_private);
   await tell(req, t);
-  res.status(201).json(t);
-}));
+  return t;
+};
+router.post('/', requireRole('admin'), route(async (req, res) => res.status(201).json(await create(req, req.body))));
 router.put('/:id', route(async (req, res) => {
   const old = await one(req.user, req.params.id);
+  if (req.user.role === 'admin' && 'assigned_to' in req.body && (req.body.assigned_to || null) !== old.assigned_to && !('monetary_value' in req.body)) {
+    const [was, now] = [await rateOf(old.assigned_to), await rateOf(req.body.assigned_to)];
+    if (now) req.body.monetary_value = now; else if (was && was === Number(old.monetary_value)) req.body.monetary_value = 0; // the last person's rate leaves with them
+  }
   const { sets, values } = changes(req.body, req.user.role === 'admin' ? FIELDS : OWN);
   if (req.user.role === 'admin' && 'project_id' in req.body && !(await canSeeProject(req.user, req.body.project_id || null))) fail(400, 'That project no longer exists');
   if (req.body.status === 'done' && old.status !== 'done' && !old.completed_at) sets.push('completed_at=NOW()');
@@ -102,3 +111,4 @@ router.post('/:id/comments', route(async (req, res) => {
 }));
 module.exports = router;
 module.exports.EARNED = EARNED;
+module.exports.create = create;

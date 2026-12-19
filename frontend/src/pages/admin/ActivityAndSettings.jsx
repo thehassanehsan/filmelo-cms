@@ -125,6 +125,7 @@ export const SettingsPage = () => {
             <button type="submit" className="btn btn-primary" disabled={loading}>
               {loading ? <Spinner /> : <><Save size={14}/> Save Changes</>}
             </button>
+            {(form.name !== (user?.name || '') || form.backup_email !== (user?.backup_email || '') || form.current_password || form.new_password || form.confirm_password) && <button type="button" className="btn btn-secondary" style={{ marginLeft: 10 }} onClick={() => setForm({ name: user.name || '', backup_email: user.backup_email || '', current_password: '', new_password: '', confirm_password: '' })}>Cancel</button>}
           </form>
         </div>
       </div>

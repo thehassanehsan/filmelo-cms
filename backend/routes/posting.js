@@ -27,6 +27,7 @@ const build = (b, date, row, veiled) => {
 };
 
 router.use(auth, staff);
+router.get('/coming', route(async (req, res) => res.json(await require('../lib/progress').coming(req.user))));
 router.get('/', route(async (req, res) => {
   const { from } = req.query, n = Math.min(42, Math.max(1, Number(req.query.days) || 7));
   if (!isDay(from)) fail(400, 'Choose a week');
@@ -48,7 +49,8 @@ router.put('/:brand/:date', route(async (req, res) => {
   if (!isDay(date)) fail(400, 'That date is not valid');
   const { sets, values } = changes(req.body, { status: { required: true }, title: {}, note: {}, post_url: { link: true } });
   const steps = await getSetting('posting_checklist', CHECKLIST), before = await slot(req.user, b.id, date);
-  const patch = Object.fromEntries(Object.entries(req.body.checks || {}).filter(([k]) => steps.some(s => s.id === k)).map(([k, v]) => [k, v ? { done: true, by: req.user.name, at: new Date().toISOString() } : { done: false }]));
+  const patch = Object.fromEntries(Object.entries(req.body.checks || {}).filter(([k]) => k === 'ready' || steps.some(s => s.id === k)) // ready is asked before the day, the steps after it
+    .map(([k, v]) => [k, v ? { done: true, by: req.user.name, at: new Date().toISOString() } : { done: false }]));
   await pool.query('INSERT INTO posting (brand_id,post_date) VALUES ($1,$2) ON CONFLICT DO NOTHING', [b.id, date]);
   // merged inside the database, so two people ticking at once both count
   await pool.query(`UPDATE posting SET ${[...sets, `checks=checks||$${values.length + 1}::jsonb`, 'updated_at=NOW()']} WHERE brand_id=$${values.length + 2} AND post_date=$${values.length + 3}`, [...values, JSON.stringify(patch), b.id, date]);
@@ -72,3 +74,4 @@ router.post('/:brand/:date/move', route(async (req, res) => {
   res.json({ ok: true });
 }));
 module.exports = router;
+module.exports.build = build;

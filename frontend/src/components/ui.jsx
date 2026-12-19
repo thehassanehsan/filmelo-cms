@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { play } from '../lib/sound';
 import { X, CheckCircle, AlertCircle, Info, EyeOff } from '../lib/icons';
@@ -38,21 +38,28 @@ export const ToastContainer = () => {
 
 // ── MODAL ──
 export const Modal = ({ open, onClose, title, children, size = '', footer }) => {
+  const box = useRef(), [ask, setAsk] = useState(false), leave = useRef();
+  // Closing with something typed but not saved asks first
+  leave.current = () => { if (box.current?.querySelector('.is-dirty')) setAsk(true); else onClose(); };
   useEffect(() => {
-    const handler = (e) => { if (e.key === 'Escape') onClose(); };
-    if (open) document.addEventListener('keydown', handler);
+    if (!open) return undefined;
+    setAsk(false);
+    const handler = (e) => { if (e.key === 'Escape' && [...document.querySelectorAll('.modal-overlay')].pop() === box.current) leave.current(); };
+    document.addEventListener('keydown', handler);
     return () => document.removeEventListener('keydown', handler);
-  }, [open, onClose]);
+  }, [open]);
+  const saveAll = async () => { box.current.querySelectorAll('.is-dirty .edit-save').forEach(b => b.click()); for (let i = 0; i < 40; i++) { await new Promise(r => setTimeout(r, 100)); if (!box.current?.querySelector('.is-dirty')) { setAsk(false); onClose(); return; } } setAsk(false); };
 
   if (!open) return null;
   return createPortal(
-    <div className="modal-overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="modal-overlay" ref={box} onMouseDown={(e) => e.target === e.currentTarget && leave.current()}>
       <div className={`modal ${size}`} role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : undefined}>
         <div className="modal-header">
           <h3 className="modal-title">{title}</h3>
-          <button className="modal-close" onClick={onClose} aria-label="Close"><X size={18}/></button>
+          <button className="modal-close" onClick={() => leave.current()} aria-label="Close"><X size={18}/></button>
         </div>
         <div className="modal-body">{children}</div>
+        {ask && <div className="unsaved" role="alert"><b>You have a change that isn’t saved</b><div><button className="btn btn-primary" onClick={saveAll}>Save it</button><button className="btn btn-secondary" onClick={() => { setAsk(false); onClose(); }}>Throw it away</button></div></div>}
         {footer && <div className="modal-footer">{footer}</div>}
       </div>
     </div>,

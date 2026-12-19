@@ -46,7 +46,20 @@ const morning = async () => {
     WHERE t.status<>'done' AND t.due_date<=$1::date AND u.is_active AND p.archived_at IS NULL AND c.archived_at IS NULL
       AND (u.is_super OR (COALESCE(p.is_hidden,false)=false AND COALESCE(c.is_hidden,false)=false)) GROUP BY u.id,u.role`, [day]);
   for (const x of r.rows) await push(x.id, { title: [x.now && `${x.now} due today`, x.late && `${x.late} late`].filter(Boolean).join(', '), body: x.now + x.late === 1 ? x.one : `Starting with: ${x.one}`, url: `/${x.role}`, tag: 'morning' });
+  await postingSoon();
+};
+// Every day until a posting day: which brands still have no video for it
+const postingSoon = async () => {
+  const { coming } = require('./progress'), { rows } = require('./brands'), { notify } = require('./access');
+  for (const u of (await pool.query(`SELECT id,role,name,is_super AS sees_private FROM users WHERE is_active AND role<>'client'`)).rows) {
+    const missing = (await coming(u)).filter(s => !s.ready); if (!missing.length) continue;
+    const names = new Map((await rows(u)).map(b => [b.id, b.name]));
+    for (const date of [...new Set(missing.map(s => s.date))]) {
+      const list = missing.filter(s => s.date === date), n = list[0].days, when = n === 0 ? 'today' : n === 1 ? 'tomorrow' : `on ${new Date(`${date}T00:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' })}`;
+      await notify(u.id, `Posting ${when}: ${list.length} ${list.length === 1 ? 'video' : 'videos'} not ready`, list.map(s => names.get(s.brand_id)).join(', '), 'posting', 'posting');
+    }
+  }
 };
 const start = () => setInterval(() => morning().catch(e => console.error('Morning:', e.message)), 5 * 60000).unref();
 
-module.exports = { keys, push, okEndpoint, morning, start };
+module.exports = { keys, push, okEndpoint, morning, postingSoon, start };

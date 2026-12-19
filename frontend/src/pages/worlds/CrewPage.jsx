@@ -6,7 +6,8 @@ import { BrandFace } from '../../components/BrandFace';
 import { MindMap } from '../../components/MindMap';
 import { personTree, teamTree } from '../../lib/mind';
 import { HideButton } from '../../components/HideButton';
-import { Avatar, PrivateTag, toast } from '../../components/ui';
+import { EditField, SaveBar } from '../../components/EditField';
+import { Avatar, PrivateTag, fmtCurrency, toast } from '../../components/ui';
 import { dueDay, prettyDay, tasksChanged } from '../../lib/tasks';
 import { brandOf, useWorld } from '../../lib/worldData';
 import { worlds } from '../../lib/worlds';
@@ -14,9 +15,12 @@ import { useWorkspace } from '../../context/WorkspaceContext';
 import { api } from '../../utils/api';
 import { Wait } from './WorkPage';
 
-const Give = ({ t, people, onGive }) => (
-  <div className="line give"><span className="line-text"><b>{t.title}</b><small className={isLate(t) ? 'late' : ''}>{[t.client_name, dueWords(t)].filter(Boolean).join(' · ')}</small></span>
-    <select className="form-select" value="" aria-label={`Who takes ${t.title}`} onChange={e => onGive(t, e.target.value)}><option value="" disabled>Give to</option>{people.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>);
+const Give = ({ t, people, onGive }) => {
+  const [to, setTo] = useState(''), name = people.find(p => p.id === to)?.name.split(' ')[0];
+  return <div className={`line give ${to ? 'is-dirty' : ''}`}><span className="line-text"><b>{t.title}</b><small className={isLate(t) ? 'late' : ''}>{[t.client_name, dueWords(t)].filter(Boolean).join(' · ')}</small></span>
+    <select className="form-select" value={to} aria-label={`Who takes ${t.title}`} onChange={e => setTo(e.target.value)}><option value="" disabled>Give to</option>{people.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+    {to && <SaveBar label={`Give to ${name}`} onSave={() => onGive(t, to)} onCancel={() => setTo('')}/>}</div>;
+};
 
 export const CrewPage = () => {
   const w = useWorld(), [gone, setGone] = useState([]);
@@ -45,6 +49,15 @@ const Access = ({ w, p }) => {
   return <div className="access"><h3>Businesses {p.name.split(' ')[0]} can open</h3><p>A business also opens by itself while they have a task for it.</p><div className="picks wrap">{w.clients.map(c => <button key={c.id} className="pick" aria-pressed={on.has(c.id) || has.has(c.company_name)} disabled={has.has(c.company_name) && !on.has(c.id)} onClick={() => flip(c)}>{c.company_name}</button>)}</div></div>;
 };
 
+// What someone gets for each task they are given. It can always be changed on the task itself.
+const Rate = ({ p }) => {
+  const [rate, setRate] = useState(Number(p.flat_rate) || ''), [fill, setFill] = useState(true), name = p.name.split(' ')[0], unpaid = p.open.filter(t => !Number(t.monetary_value)).length;
+  const save = async (v) => { const r = await api.put(`/users/${p.id}/rate`, { rate: v, fill: fill && unpaid > 0 }); setRate(Number(r.flat_rate) || ''); tasksChanged(); toast.success(r.flat_rate ? `${name} gets ${fmtCurrency(r.flat_rate)} a task${r.filled ? `, ${r.filled} open ${r.filled === 1 ? 'task' : 'tasks'} filled in` : ''}` : `${name} has no flat rate now`); };
+  return <div className="rate-box"><p>{rate ? <>Every new task given to {name} starts at <b>{fmtCurrency(rate)}</b>. You can still change it on any task.</> : `Optional. Set an amount and every task you give ${name} starts with it.`}</p>
+    <EditField label="Flat rate for one task" type="number" min="0" inputMode="decimal" placeholder="No flat rate" value={rate} onSave={save}/>
+    {unpaid > 0 && <label className="rate-fill"><input type="checkbox" checked={fill} onChange={e => setFill(e.target.checked)}/> When I save, also put it on {unpaid === 1 ? 'the open task' : `the ${unpaid} open tasks`} with no pay yet</label>}</div>;
+};
+
 const Person = ({ w, id }) => {
   const [hidden, setHidden] = useState(null), { setTaskId } = useWorkspace();
   const p = w.people.find(x => x.id === id), { base } = w, me = id === w.user.id;
@@ -59,6 +72,7 @@ const Person = ({ w, id }) => {
         <Fold id="brands" label="Brands" count={names.length} hint={me ? 'Who you make videos for' : `Who ${p.name.split(' ')[0]} makes videos for`}><Few empty="No brands yet.">{names.map(({ n, list }) => { const b = brandOf(w, n), o = list.filter(isOpen).length; return <Line key={n} to={b.id ? `${base}/brands/${b.id}` : undefined} face={<BrandFace brand={b} size={48}/>} name={n} note={o ? `${o} open` : 'All finished'} end={<Meter done={list.length - o} total={list.length}/>}/>; })}</Few>{w.admin && p.role === 'professional' && <Access w={w} p={p}/>}</Fold>
         <Fold id="progress" label="In progress" count={moving.length} hint="How far each video is"><Few empty="Nothing is being worked on.">{moving.map(t => <div key={t.id} className="video-line"><TaskLine t={t} base={base} who={false} stage={false}/><Stage status={t.status}/></div>)}</Few></Fold>
         <Fold id="done" label="Completed" count={p.done.length} hint="Finished videos and tasks"><Few n={8} empty="Nothing finished yet.">{[...p.done].sort((a, b) => String(b.completed_at || '').localeCompare(String(a.completed_at || ''))).map(t => <Line key={t.id} onClick={() => setTaskId(t.id)} name={t.title} note={[t.client_name, t.completed_at && `finished ${prettyDay(String(t.completed_at).slice(0, 10), { day: 'numeric', month: 'short' })}`].filter(Boolean).join(' · ')}/>)}</Few></Fold>
+        {w.admin && 'flat_rate' in p && <Fold id="rate" label="Flat rate" count={Number(p.flat_rate) ? fmtCurrency(p.flat_rate) : null} hint="What one task pays"><Rate p={p}/></Fold>}
         <Fold id="map" label="Map" hint={`${me ? 'Your' : 'Their'} brands and videos, branch by branch`} all={w.admin ? ['Open the map', `${base}/team-map?who=${p.id}`] : null}>{names.length ? <MindMap inline root={personTree(w, p)} start={{ [`${p.id}/b:${names[0].n}`]: true }} label={`Mind map of ${p.name}’s work`}/> : <p className="quiet">No brand work yet.</p>}</Fold>
         {!w.admin && <Fold id="more" label="More" hint="Chat, my day, pay, settings"><Tools pages={worlds('professional')[1].pages}/></Fold>}
       </Folds></div>
