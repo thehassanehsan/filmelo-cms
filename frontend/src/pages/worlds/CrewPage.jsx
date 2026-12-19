@@ -13,7 +13,7 @@ import { brandOf, useWorld } from '../../lib/worldData';
 import { worlds } from '../../lib/worlds';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { api } from '../../utils/api';
-import { Wait } from './WorkPage';
+import { Wait } from '../../components/WorkBits';
 
 const Give = ({ t, people, onGive }) => {
   const [to, setTo] = useState(''), name = people.find(p => p.id === to)?.name.split(' ')[0];
@@ -62,16 +62,15 @@ const Person = ({ w, id }) => {
   const [hidden, setHidden] = useState(null), { setTaskId } = useWorkspace();
   const p = w.people.find(x => x.id === id), { base } = w, me = id === w.user.id;
   if (!p) return <div className="world"><p className="quiet">This person is no longer here.</p><Link className="btn btn-secondary" to={`${base}/crew`}>Back to Team</Link></div>;
-  const moving = p.open.filter(t => t.status !== 'todo'), late = p.open.filter(isLate).length;
+  const late = p.open.filter(isLate).length;
   const timed = p.done.filter(t => dueDay(t) && t.completed_at), onTime = timed.filter(t => String(t.completed_at).slice(0, 10) <= dueDay(t)).length;
   const names = [...new Set(p.list.map(t => t.client_name).filter(Boolean))].map(n => ({ n, list: p.list.filter(t => t.client_name === n) })).sort((a, b) => b.list.filter(isOpen).length - a.list.filter(isOpen).length);
   return (
     <div className="world"><div className="who-head"><Avatar initials={p.initials} size="xl"/><div><h1>{p.name}</h1><p>{p.open.length ? `${p.open.length} open${late ? `, ${late} late` : ''}` : 'Free right now'}{timed.length > 2 ? ` · ${Math.round(onTime / timed.length * 100)}% on time` : ''} <PrivateTag on={hidden ?? p.is_hidden}/></p></div>{!me && 'is_hidden' in p && <HideButton kind="user" item={{ id: p.id, is_hidden: hidden ?? p.is_hidden }} name={p.name} onChange={setHidden}/>}</div>
       <Folds start="tasks">
-        <Fold id="tasks" label={me ? 'My tasks' : 'Tasks'} count={p.open.length} hint="Soonest first"><Few n={6} empty="Nothing open.">{[...p.open].sort(byDue).map(t => <TaskLine key={t.id} t={t} base={base} who={false} stage={false}/>)}</Few></Fold>
+        <Fold id="tasks" label={me ? 'My tasks' : 'Tasks'} count={p.open.length} hint="Soonest first, with how far each one is"><Few n={8} empty="Nothing open.">{[...p.open].sort(byDue).map(t => <TaskLine key={t.id} t={t} base={base} who={false}/>)}</Few></Fold>
         <Fold id="brands" label="Brands" count={names.length} hint={me ? 'Who you make videos for' : `Who ${p.name.split(' ')[0]} makes videos for`}><Few empty="No brands yet.">{names.map(({ n, list }) => { const b = brandOf(w, n), o = list.filter(isOpen).length; return <Line key={n} to={b.id ? `${base}/brands/${b.id}` : undefined} face={<BrandFace brand={b} size={48}/>} name={n} note={o ? `${o} open` : 'All finished'} end={<Meter done={list.length - o} total={list.length}/>}/>; })}</Few>{w.admin && p.role === 'professional' && <Access w={w} p={p}/>}</Fold>
-        <Fold id="progress" label="In progress" count={moving.length} hint="How far each video is"><Few empty="Nothing is being worked on.">{moving.map(t => <div key={t.id} className="video-line"><TaskLine t={t} base={base} who={false} stage={false}/><Stage status={t.status}/></div>)}</Few></Fold>
-        <Fold id="done" label="Completed" count={p.done.length} hint="Finished videos and tasks"><Few n={8} empty="Nothing finished yet.">{[...p.done].sort((a, b) => String(b.completed_at || '').localeCompare(String(a.completed_at || ''))).map(t => <Line key={t.id} onClick={() => setTaskId(t.id)} name={t.title} note={[t.client_name, t.completed_at && `finished ${prettyDay(String(t.completed_at).slice(0, 10), { day: 'numeric', month: 'short' })}`].filter(Boolean).join(' · ')}/>)}</Few></Fold>
+        <Fold id="done" label="Finished" count={p.done.length} hint="Finished videos and tasks"><Few n={8} empty="Nothing finished yet.">{[...p.done].sort((a, b) => String(b.completed_at || '').localeCompare(String(a.completed_at || ''))).map(t => <Line key={t.id} onClick={() => setTaskId(t.id)} name={t.title} note={[t.client_name, t.completed_at && `finished ${prettyDay(String(t.completed_at).slice(0, 10), { day: 'numeric', month: 'short' })}`].filter(Boolean).join(' · ')}/>)}</Few></Fold>
         {w.admin && 'flat_rate' in p && <Fold id="rate" label="Flat rate" count={Number(p.flat_rate) ? fmtCurrency(p.flat_rate) : null} hint="What one task pays"><Rate p={p}/></Fold>}
         <Fold id="map" label="Map" hint={`${me ? 'Your' : 'Their'} brands and videos, branch by branch`} all={w.admin ? ['Open the map', `${base}/team-map?who=${p.id}`] : null}>{names.length ? <MindMap inline root={personTree(w, p)} start={{ [`${p.id}/b:${names[0].n}`]: true }} label={`Mind map of ${p.name}’s work`}/> : <p className="quiet">No brand work yet.</p>}</Fold>
         {!w.admin && <Fold id="more" label="More" hint="Chat, my day, pay, settings"><Tools pages={worlds('professional')[1].pages}/></Fold>}

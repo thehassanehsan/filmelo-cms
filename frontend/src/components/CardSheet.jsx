@@ -1,20 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../utils/api';
 import { useAuth } from '../context/AuthContext';
-import { useWorkspace } from '../context/WorkspaceContext';
 import { useGet } from '../lib/useGet';
 import { celebrate } from '../lib/celebrate';
-import { finished } from '../lib/payday';
 import { play } from '../lib/sound';
 import { cardColor, monthIn, onColor } from '../lib/color';
-import { COLS, dueLabel, prettyDay, tasksChanged } from '../lib/tasks';
-import { Archive, CalendarDays, Check, ExternalLink, Film, Flag, ListChecks, MessageSquare, Palette, Plus, Tag, Users, X } from '../lib/icons';
+import { COLS, prettyDay, tasksChanged } from '../lib/tasks';
+import { Archive, CalendarDays, Check, ExternalLink, Flag, ListChecks, MessageSquare, Palette, Plus, Tag, Users, X } from '../lib/icons';
 import { FLAGS, cardStyle } from './CardFace';
 import { ColorWheel } from './ColorWheel';
 import { EditField, SaveBar } from './EditField';
+import { AddLine } from './AddLine';
 import { StageBar } from './TaskSheet';
+import { Videos } from './Videos';
 import { When, Who } from './TaskPicks';
-import { Avatar, Modal, PrivateTag, Spinner, fmtCurrency, timeAgo, toast } from './ui';
+import { Avatar, Modal, PrivateTag, Spinner, timeAgo, toast } from './ui';
 
 const cap = (s) => s[0].toUpperCase() + s.slice(1), esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -34,29 +34,6 @@ const Tags = ({ c, known, onSave }) => {
     <div className="tag-new"><button type="button" className="tag-dot" style={{ background: color }} aria-label="Colour of the new tag" aria-expanded={wheel} onClick={() => setWheel(!wheel)}/><input className="form-input" value={name} maxLength={40} onChange={e => setName(e.target.value)} onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), add())} placeholder="New tag" aria-label="New tag"/></div>
     {wheel && <ColorWheel value={color} onChange={setColor}/>}
     {name.trim() && <SaveBar label="Add tag" onSave={add} onCancel={() => { setName(''); setWheel(false); }}/>}</div>;
-};
-
-// Type, then Add or Cancel
-const AddLine = ({ label, placeholder, onAdd, children }) => {
-  const [v, setV] = useState(''), [busy, setBusy] = useState(false), box = useRef();
-  const add = async () => { if (!v.trim() || busy) return; setBusy(true); try { await onAdd(v.trim()); setV(''); box.current?.focus(); } catch (e) { toast.error(e.message); } finally { setBusy(false); } };
-  return <div className={`add-line ${v.trim() ? 'is-dirty' : ''}`}><div><Plus size={18} strokeWidth={3}/><input ref={box} value={v} maxLength={255} onChange={e => setV(e.target.value)} onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), add())} placeholder={placeholder} aria-label={placeholder} enterKeyHint="done"/></div>{v.trim() && <>{children}<SaveBar label={label} busy={busy} onSave={add} onCancel={() => setV('')}/></>}</div>;
-};
-
-const Videos = ({ c, team, admin, me, setC, run }) => {
-  const { setTaskId } = useWorkspace(), [who, setWho] = useState(null), [give, setGive] = useState(null);
-  const put = async (v, patch) => { setC(o => ({ ...o, video_list: o.video_list.map(x => x.id === v.id ? { ...x, ...patch } : x) })); try { const r = await api.put(`/tasks/${v.id}`, patch); if (patch.status) finished(r, me); tasksChanged(); } catch (e) { toast.error(e.message); tasksChanged(); } };
-  const tick = (v, e) => { const done = v.status !== 'done', r = e.currentTarget.getBoundingClientRect(); if (done) celebrate(r.left + r.width / 2, r.top); put(v, { status: done ? 'done' : 'in_progress' }); };
-  const n = c.video_list.filter(v => v.status === 'done').length;
-  return <section className="card-part"><h4><Film size={20}/> Videos{c.video_list.length > 0 && <span>{n} of {c.video_list.length} finished</span>}</h4>
-    {c.video_list.length > 0 && <div className="part-bar"><i style={{ transform: `scaleX(${n / c.video_list.length})` }}/></div>}
-    <ul className="vids">{c.video_list.map(v => { const own = admin || v.assigned_to === me.id; return <li key={v.id} className={v.status === 'done' ? 'is-done' : ''}>
-      <div><button type="button" className="kc-tick" data-quiet disabled={!own} aria-pressed={v.status === 'done'} aria-label={v.status === 'done' ? `Open ${v.title} again` : `Mark ${v.title} completed`} onClick={e => tick(v, e)}><Check size={15} strokeWidth={3.5}/></button>
-        <button type="button" className="vid-name" disabled={!own} onClick={() => setTaskId(v.id)}><b>{v.title}</b><small className={`st-${v.status}`}>{v.posted ? 'Posted' : COLS.find(x => x.key === v.status).label}{v.due_date ? ` · ${dueLabel(v.due_date)}` : ''}{Number(v.monetary_value) > 0 ? ` · ${fmtCurrency(v.monetary_value)}` : ''}</small></button>
-        {admin ? <button type="button" className="vid-who" aria-expanded={who === v.id} aria-label={v.assignee_name ? `${v.assignee_name} has it. Change` : 'Give it to someone'} onClick={() => setWho(who === v.id ? null : v.id)}><Avatar initials={v.assignee_initials || '?'} size="md"/></button> : v.assignee_name && <span title={v.assignee_name}><Avatar initials={v.assignee_initials} size="md"/></span>}</div>
-      {who === v.id && <Who people={team} value={v.assigned_to} onChange={id => { const p = team.find(x => x.id === id); setWho(null); put(v, { assigned_to: id, assignee_name: p?.name || null, assignee_initials: p?.avatar_initials || null }); if (p) toast.success(`${p.name.split(' ')[0]} has it now`); }}/>}</li>; })}</ul>
-    {admin && <AddLine label={give ? `Add for ${team.find(p => p.id === give)?.name.split(' ')[0]}` : 'Add video'} placeholder="Add a video" onAdd={title => run(() => api.post(`/board/cards/${c.id}/videos`, { title, assigned_to: give }), () => play('stage', 1))}><p className="add-hint">Who makes it?</p><Who people={team} value={give} onChange={setGive}/></AddLine>}
-    {!admin && !c.video_list.length && <p className="quiet">No videos on this card yet.</p>}</section>;
 };
 
 const Checks = ({ c, admin, run, setC }) => {
@@ -110,7 +87,7 @@ export const CardSheet = ({ id, known, onClose }) => {
         {open === 'people' && <div className="card-panel"><p className="add-hint">They hear about this card and can open this client while it’s running.</p><Who people={team} many value={c.people} onChange={p => save({ people: c.people.includes(p) ? c.people.filter(x => x !== p) : [...c.people, p] }, false)}/></div>}
         {open === 'flag' && <div className="card-panel picks wrap">{Object.entries(FLAGS).map(([k, [l, I, f]]) => <button type="button" key={k} className="pick flag-pick" style={{ '--f': f }} aria-pressed={c.flag === k} onClick={() => save({ flag: c.flag === k ? null : k })}><I size={18}/> {l}</button>)}</div>}
         {c.people.length > 0 && open !== 'people' && <div className="card-people">{c.people.map(x => team.find(p => p.id === x)).filter(Boolean).map(p => <span key={p.id}><Avatar initials={p.avatar_initials || p.name[0]} size="sm"/> {p.name}</span>)}</div>}
-        <div className="card-cols"><div><Videos c={c} team={team} admin={admin} me={user} setC={setC} run={run}/><Checks c={c} admin={admin} run={run} setC={setC}/></div>
+        <div className="card-cols"><div><Videos c={c} team={team} admin={admin} me={user} setC={setC} load={load}/><Checks c={c} admin={admin} run={run} setC={setC}/></div>
           <div>{admin ? <section className="card-part"><EditField area label="About this card" rows={3} placeholder="Links, ideas, what the client asked for" value={c.notes} onSave={v => save({ notes: v })}/></section> : c.notes && <section className="card-part"><h4>About this card</h4><p className="selectable task-text">{c.notes}</p></section>}
             <Talk c={c} team={team} admin={admin} me={user} run={run}/></div></div>
         <div className="card-end">{c.url && <a className="btn btn-secondary" href={c.url} target="_blank" rel="noopener noreferrer">Open in Trello <ExternalLink size={15}/></a>}{admin && <button type="button" className="btn btn-secondary" onClick={away}><Archive size={17}/> Put away</button>}</div>

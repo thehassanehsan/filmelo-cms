@@ -1,30 +1,21 @@
-import { Children, createContext, useContext, useRef, useState } from 'react';
+import { Children, Fragment, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, ChevronDown, ChevronRight } from '../lib/icons';
+import { KINDS, kindStyle } from '../lib/kinds';
 
-// A page is a short list of closed sections. One opens at a time, and the address
-// remembers which, so going back lands where you left.
-const Ctx = createContext(null);
+// A page is a row of coloured tiles, and the one you picked is open underneath. Each kind of thing
+// keeps its colour and picture on every page. The address remembers which, so going back lands where you left.
+export const Fold = () => null; // described here, drawn by Folds and Tiles
+export const parts = (children) => Children.toArray(children).flatMap(c => c.type === Fragment ? parts(c.props.children) : c).filter(c => c.props?.id);
+export const Tiles = ({ list, at, onPick }) => <nav className="kinds" aria-label="Sections">{list.map(({ props: p }) => { const { icon: Icon } = KINDS[p.id] || KINDS.more, on = p.id === at; return (
+  <button key={p.id} data-kind={p.id} style={kindStyle(p.id)} aria-pressed={on} onClick={() => !on && onPick(p.id)}><i><Icon size={26}/></i><span>{p.label}</span>{p.count != null && p.count !== '' && <b className={p.hot ? 'hot' : ''}>{p.count}</b>}</button>); })}</nav>;
+export const Panel = ({ part: { props: p } }) => { const { icon: Icon } = KINDS[p.id] || KINDS.more; return (
+  <section className="panel" data-open={p.id} style={kindStyle(p.id)} key={p.id} aria-label={p.label}><header><Icon size={34}/><div><h2>{p.label}</h2>{p.hint && <p>{p.hint}</p>}</div>{p.all && <Link to={p.all[1]}>{p.all[0]} <ArrowRight size={17}/></Link>}</header>
+    <div className="panel-body">{p.children}</div></section>); };
 export const Folds = ({ start, children }) => {
-  const [params, setParams] = useSearchParams(), open = params.get('open') ?? start ?? '';
+  const [params, setParams] = useSearchParams(), list = parts(children), open = params.get('open'), now = list.find(f => f.props.id === open) || list.find(f => f.props.id === start) || list[0];
   const set = (id) => { const p = new URLSearchParams(params); p.set('open', id); setParams(p, { replace: true, preventScrollReset: true }); };
-  return <Ctx.Provider value={{ open, set }}><div className="folds">{children}</div></Ctx.Provider>;
-};
-export const useFold = () => useContext(Ctx);
-
-export const Fold = ({ id, label, count, hint, hot, all, children }) => {
-  const { open, set } = useContext(Ctx), on = open === id, row = useRef();
-  const flip = () => {
-    set(on ? '-' : id);
-    // Opening one closes another above it, so keep this heading in sight
-    if (!on) requestAnimationFrame(() => requestAnimationFrame(() => { const r = row.current?.getBoundingClientRect(); if (r && (r.top < 70 || r.top > innerHeight * .6)) window.scrollBy({ top: r.top - 90, behavior: 'smooth' }); }));
-  };
-  return (
-    <section className={`fold ${on ? 'on' : ''}`} ref={row}>
-      <h2><button onClick={flip} aria-expanded={on}><span className="fold-name">{label}</span><span className="fold-hint">{hint}</span>{count != null && <b className={hot ? 'hot' : ''}>{count}</b>}<ChevronDown size={22}/></button></h2>
-      {on && <div className="fold-body">{typeof children === 'function' ? children() : children}{all && <Link className="btn btn-secondary fold-all" to={all[1]}>{all[0]} <ArrowRight size={16}/></Link>}</div>}
-    </section>
-  );
+  return <div className="sections"><Tiles list={list} at={now?.props.id} onPick={set}/>{now && <Panel part={now}/>}</div>;
 };
 
 // The first few, and the rest when asked for
@@ -47,6 +38,6 @@ export const Line = ({ to, onClick, face, name, note, end, late, children, done 
 export const Tools = ({ pages }) => <div className="tools">{pages.map(p => <Link key={p.to} to={p.to}><p.icon size={24}/><span>{p.label}</span></Link>)}</div>;
 
 // Where a video is on its way to finished
-const STAGES = ['todo', 'in_progress', 'review', 'done'], NAMES = ['To do', 'Underway', 'In review', 'Completed'];
-export const Stage = ({ status }) => { const at = Math.max(0, STAGES.indexOf(status)); return <span className="stage-track" role="img" aria-label={NAMES[at]}>{STAGES.map((s, i) => <i key={s} className={i <= at && at > 0 ? 'on' : i === 0 ? 'on' : ''}/>)}<em>{NAMES[at]}</em></span>; };
+const STAGES = ['todo', 'in_progress', 'review', 'done'], NAMES = ['To do', 'Underway', 'Review', 'Completed'];
+export const Stage = ({ status }) => { const at = Math.max(0, STAGES.indexOf(status)); return <span className={`vid-stage s-${STAGES[at]}`}>{NAMES[at]}</span>; };
 export const Meter = ({ done, total }) => !total ? null : <span className="meter" role="img" aria-label={`${done} of ${total} finished`}><i style={{ '--done': total ? done / total : 0 }}/><em>{done}/{total}</em></span>;

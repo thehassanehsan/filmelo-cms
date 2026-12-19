@@ -6,7 +6,7 @@ import {
 const tab = (label, to, icon) => ({ label, to, icon });
 const WORK = (b, admin) => ({ key: 'work', label: 'Work', icon: Briefcase, to: `${b}/work`, pages: [
   tab('Today', `${b}/today`, Sun), tab('Tasks', `${b}/tasks`, CheckSquare), tab('Planner', `${b}/planner`, CalendarRange),
-  tab('Posting', `${b}/posting`, CalendarCheck), tab('Posted', `${b}/posted`, Videos), tab('Brands', `${b}/brands`, Building2), tab('Projects', `${b}/projects`, Briefcase), tab('Files', `${b}/deliverables`, Film),
+  tab('Posting', `${b}/posting`, CalendarCheck), tab('Posted', `${b}/posted`, Videos), tab('Projects', `${b}/projects`, Briefcase), tab('Files', `${b}/deliverables`, Film),
   tab('Trello', `${b}/trello`, Trello), tab('Drive', `${b}/drive`, HardDrive),
   ...(admin ? [tab('Brand map', `${b}/brand-map`, MapTrifold), tab('Client details', `${b}/clients`, Users), tab('Archive', `${b}/archive`, Archive)] : []),
 ] });
@@ -28,6 +28,7 @@ export const homeTab = (role) => tab('Home', homePath(role), Home);
 export const clientPages = CLIENT;
 export const allPages = (role, isSuper) => role === 'client' ? CLIENT : [homeTab(role), ...worlds(role, isSuper).flatMap(w => [tab(w.label, w.to, w.icon), ...w.pages])];
 export const isHere = (path, to) => to.split('/').length === 2 ? path === to : path === to || path.startsWith(`${to}/`);
-export const worldOf = (role, isSuper, path) => worlds(role, isSuper).find(w => isHere(path, w.to) || w.pages.some(p => isHere(path, p.to)));
-export const pageOf = (role, isSuper, path) => allPages(role, isSuper).filter(p => isHere(path, p.to)).sort((a, b) => b.to.length - a.to.length)[0];
+const BRAND = /^\/(admin|professional)\/brands\//; // a brand's own page sits under Work
+export const worldOf = (role, isSuper, path) => worlds(role, isSuper).find(w => (w.key === 'work' && BRAND.test(path)) || isHere(path, w.to) || w.pages.some(p => isHere(path, p.to)));
+export const pageOf = (role, isSuper, path) => BRAND.test(path) ? { label: 'Brand' } : allPages(role, isSuper).filter(p => isHere(path, p.to)).sort((a, b) => b.to.length - a.to.length)[0];
 export const roleLabels = { super: 'Super admin', admin: 'Admin portal', professional: 'Team portal', client: 'Client portal' };

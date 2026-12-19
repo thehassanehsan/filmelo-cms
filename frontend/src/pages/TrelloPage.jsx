@@ -7,7 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import { useGet } from '../lib/useGet';
 import { celebrate } from '../lib/celebrate';
 import { play } from '../lib/sound';
-import { Archive, Plus, Search, Sliders } from '../lib/icons';
+import { Archive, Plus, Search, Sliders, X } from '../lib/icons';
 import { tasksChanged } from '../lib/tasks';
 import { homePath } from '../lib/worlds';
 import { ActiveSwitch, ChooseActive, useActive } from '../components/ActiveOnly';
@@ -45,7 +45,7 @@ const Away = ({ onClose }) => {
 
 export const TrelloPage = () => {
   const { user } = useAuth(), admin = user.role === 'admin', home = homePath(user.role), got = useGet(['/board', '/users']), [params, setParams] = useSearchParams(), open = params.get('card');
-  const [lists, setLists] = useState(() => got?.[0].lists || null), [q, setQ] = useState(''), [active, setActive] = useActive(), [drag, setDrag] = useState(null), [drop, setDrop] = useState(null), [sheet, setSheet] = useState(null), board = useRef(), now = useRef(); now.current = lists;
+  const [lists, setLists] = useState(() => got?.[0].lists || null), [q, setQ] = useState(null), [active, setActive] = useActive(), [drag, setDrag] = useState(null), [drop, setDrop] = useState(null), [sheet, setSheet] = useState(null), board = useRef(), now = useRef(); now.current = lists;
   useEffect(() => { if (got) setLists(got[0].lists); }, [got]);
   const people = useMemo(() => new Map((got?.[1] || []).map(u => [u.id, u])), [got]);
   const known = useMemo(() => [...new Map((lists || []).flatMap(l => l.cards.flatMap(c => c.labels)).map(t => [t.n.toLowerCase(), t])).values()].slice(0, 30), [lists]);
@@ -77,14 +77,14 @@ export const TrelloPage = () => {
     try { await api.put(`/board/cards/${c.id}/move`, { list: to.list, after: to.after }); if (from.key !== to.list) { tasksChanged(); toast.success(`Moved to ${next.find(l => l.key === to.list).name}`); } } catch (e) { setLists(before); toast.error(e.message); }
   };
   if (!lists) return <div className="center-pad"><Spinner size="spinner-lg"/></div>;
-  const find = q.trim().toLowerCase(), brands = lists.filter(l => l.brand), base = lists.filter(l => !active || l.brand?.active);
+  const find = (q || '').trim().toLowerCase(), brands = lists.filter(l => l.brand), base = lists.filter(l => !active || l.brand?.active);
   const shown = !find ? base : base.map(l => l.name.toLowerCase().includes(find) ? l : { ...l, cards: l.cards.filter(c => `${c.title} ${c.labels.map(x => x.n).join(' ')} ${c.people.map(p => people.get(p)?.name).join(' ')}`.toLowerCase().includes(find)) }).filter(l => l.cards.length);
   const go = (key) => { const el = document.getElementById(`list-${key}`), b = board.current; b.scrollTo({ left: el.offsetLeft - b.offsetLeft - (b.clientWidth - el.offsetWidth) / (innerWidth < 769 ? 2 : 1e9), behavior: 'smooth' }); };
   return (
     <div className="kb-page">
       <div className="kb-top"><h1>Trello</h1><ActiveSwitch on={active} set={setActive} active={brands.filter(l => l.brand.active).length} all={lists.length}/>
-        <div className="search-bar"><Search size={16}/><input value={q} onChange={e => setQ(e.target.value)} placeholder="Find a card" aria-label="Find a card"/></div>
-        {admin && <div className="kb-more"><button className="task-find" onClick={() => setSheet('active')} aria-label="Choose active clients" title="Choose active clients"><Sliders size={20}/></button><button className="task-find" onClick={() => setSheet('away')} aria-label="Cards put away" title="Cards put away"><Archive size={20}/></button></div>}</div>
+        <div className="kb-more"><button className="task-find" onClick={() => setQ(q === null ? '' : null)} aria-label={q === null ? 'Find a card' : 'Stop searching'}>{q === null ? <Search size={20}/> : <X size={20}/>}</button>{admin && <><button className="task-find" onClick={() => setSheet('active')} aria-label="Choose active clients" title="Choose active clients"><Sliders size={20}/></button><button className="task-find" onClick={() => setSheet('away')} aria-label="Cards put away" title="Cards put away"><Archive size={20}/></button></>}</div>
+        {q !== null && <div className="search-bar"><Search size={16}/><input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder="Find a card" aria-label="Find a card"/></div>}</div>
       {shown.length > 2 && <nav className="kb-jump" aria-label="Go to a client">{shown.map(l => <button key={l.key} onClick={() => go(l.key)} aria-label={l.name} title={l.name}>{l.brand ? <BrandFace brand={l.brand} size={46}/> : <span>{l.name[0]}</span>}</button>)}</nav>}
       {!shown.length ? <div className="card"><p>{find ? 'No card matches that.' : lists.length ? 'No client is marked active.' : admin ? 'The board appears here once ORION has read Trello.' : 'Boards appear here once you have work for a client.'}</p></div> :
         <DndContext sensors={sensors} collisionDetection={hits} autoScroll={{ threshold: { x: .12, y: .12 } }} onDragStart={({ active: a }) => { setDrag(a.data.current.c); play('open'); navigator.vibrate?.(12); }} onDragMove={over} onDragCancel={() => { setDrag(null); setDrop(null); }} onDragEnd={end}>

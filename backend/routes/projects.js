@@ -57,7 +57,8 @@ router.put('/:id', route(async (req, res) => {
 router.delete('/:id', route(async (req, res) => {
   const p = await one(req.user, req.params.id);
   await log(req.user, 'delete_project', 'project', p.id, { title: p.title }, !!p.is_private);
-  await pool.query('DELETE FROM projects WHERE id=$1', [p.id]);
+  // one that comes from Trello is put in the archive, or the next sync would bring it back
+  await pool.query(p.orion_card ? 'UPDATE projects SET archived_at=NOW() WHERE id=$1' : 'DELETE FROM projects WHERE id=$1', [p.id]);
   res.json({ message: 'Project deleted' });
 }));
 module.exports = router;

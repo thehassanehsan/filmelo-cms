@@ -51,8 +51,9 @@ export const TaskSheet = ({ id, onClose }) => {
   const say = async (e) => { e.preventDefault(); if (!text.trim()) return; setBusy(true); try { const c = await api.post(`/tasks/${id}/comments`, { content: text.trim() }); setNotes(l => [...(l || []), c]); setText(''); } catch (err) { toast.error(err.message); } finally { setBusy(false); } };
   const remove = async () => { try { await api.delete(`/tasks/${id}`); tasksChanged(); toast.success('Task deleted'); onClose(); } catch (e) { toast.error(e.message); } };
   return (
-    <Modal open onClose={onClose} title={t.title} size="modal-task">
+    <Modal open onClose={onClose} title={t.title} size={`modal-task ${admin ? 'own-title' : ''}`}>
       <div className="task-sheet">
+        {admin && <EditField big area rows={1} label="Name of the task" required maxLength={255} value={t.title} onSave={v => save({ title: v })}/>}
         <StageBar status={t.status} onPick={stage}/>
         {next && <div className="task-next"><button className="btn btn-primary btn-lg" onClick={e => stage(next.to, e)}>{next.label} <ArrowRight size={18}/></button>{t.status === 'review' && <button className="btn btn-secondary btn-lg" onClick={e => stage('in_progress', e)}>Needs changes</button>}</div>}
         {!next && t.status === 'review' && <p className="task-wait"><Hourglass size={20}/> Waiting for someone to approve it.</p>}
@@ -72,8 +73,7 @@ export const TaskSheet = ({ id, onClose }) => {
           <div className="picks">{admin && <button type="button" className="pick" aria-pressed={t.priority === 'urgent'} onClick={() => save({ priority: t.priority === 'urgent' ? 'medium' : 'urgent' })}><Flame size={18}/> Urgent</button>}
             {t.status !== 'done' && <button type="button" className="pick" onClick={() => { onClose(); startFocus(t); }}><Timer size={18}/> Focus timer</button>}
             {t.card_id && <Link className="pick" to={`${homePath(user.role)}/trello?card=${t.card_id}`} onClick={onClose}><Trello size={18}/> See its card</Link>}</div>
-          {admin && <><EditField label="Name" value={t.title} maxLength={255} required onSave={v => save({ title: v })}/>
-            <EditField area label="Details" value={t.description} rows={3} onSave={v => save({ description: v })}/>
+          {admin && <><EditField area label="Details" value={t.description} rows={3} onSave={v => save({ description: v })}/>
             <EditField area label="Note for the team" value={t.notes} rows={2} onSave={v => save({ notes: v })}/>
             <button type="button" className="btn btn-danger" onClick={() => setDel(true)}><Trash2 size={16}/> Delete task</button></>}
         </section>}

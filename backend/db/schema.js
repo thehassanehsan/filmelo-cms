@@ -426,6 +426,10 @@ const initDB = async () => {
       `ALTER TABLE tasks ADD COLUMN IF NOT EXISTS orion_pos INTEGER`,
       `ALTER TABLE projects ADD COLUMN IF NOT EXISTS orion_title VARCHAR(255)`,
       `ALTER TABLE projects ADD COLUMN IF NOT EXISTS orion_due DATE`,
+      // videos deleted here, so Trello doesn't bring them back
+      `ALTER TABLE projects ADD COLUMN IF NOT EXISTS orion_gone TEXT[] NOT NULL DEFAULT '{}'`,
+      // what an admin typed for a brand; it wins over what ORION says
+      `ALTER TABLE brands ADD COLUMN IF NOT EXISTS own JSONB NOT NULL DEFAULT '{}'`,
       // what someone usually gets for one task; empty when they have no set rate
       `ALTER TABLE users ADD COLUMN IF NOT EXISTS flat_rate NUMERIC(12,2)`,
     ];

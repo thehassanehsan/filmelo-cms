@@ -36,10 +36,12 @@ const syncBrand = async (db, brand, name, data) => {
 
 const syncItems = async (db, projectId, items) => {
   const have = (await db.query(`SELECT t.id,t.orion_item,t.orion_last,t.orion_pos,(t.assigned_to IS NOT NULL OR COALESCE(t.monetary_value,0)>0 OR EXISTS (SELECT 1 FROM task_comments c WHERE c.task_id=t.id)) AS used FROM tasks t WHERE t.project_id=$1 AND t.orion_item IS NOT NULL ORDER BY t.orion_pos`, [projectId])).rows;
+  const gone = new Set((await db.query('SELECT orion_gone FROM projects WHERE id=$1', [projectId])).rows[0]?.orion_gone || []);
   const free = new Set(have), match = new Map();
   items.forEach((it, i) => { const t = [...free].find(x => x.orion_item === key(it.name)); if (t) { match.set(i, t); free.delete(t); } });
   items.forEach((it, i) => { if (match.has(i)) return; const t = [...free].find(x => x.orion_pos === i); if (t) { match.set(i, t); free.delete(t); } }); // renamed in Trello
   for (const [i, it] of items.entries()) {
+    if (gone.has(key(it.name))) continue;
     const said = it.posted ? 'POSTED' : it.status || '', status = STATUS[said] || 'todo', t = match.get(i);
     if (!t) await db.query(`INSERT INTO tasks (title,project_id,status,completed_at,orion_item,orion_last,orion_pos) VALUES ($1,$2,$3::text,CASE WHEN $3::text='done' THEN NOW() END,$4,$5,$6)`, [it.name, projectId, status, key(it.name), said, i]);
     else if (t.orion_item !== key(it.name) || t.orion_last !== said || t.orion_pos !== i) await db.query(`UPDATE tasks SET title=CASE WHEN orion_item<>$2::text THEN $3 ELSE title END,orion_item=$2::text,orion_pos=$4,

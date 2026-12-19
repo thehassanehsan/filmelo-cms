@@ -151,6 +151,10 @@
   "FileText",
   "duotone"
  ],
+ "Files": [
+  "Files",
+  "duotone"
+ ],
  "Film": [
   "FilmSlate",
   "duotone"
@@ -189,6 +193,10 @@
  ],
  "Hourglass": [
   "Hourglass",
+  "duotone"
+ ],
+ "IdCard": [
+  "IdentificationCard",
   "duotone"
  ],
  "Image": [

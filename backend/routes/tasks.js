@@ -98,6 +98,7 @@ router.put('/:id', route(async (req, res) => {
 router.delete('/:id', requireRole('admin'), route(async (req, res) => {
   const t = await one(req.user, req.params.id);
   await log(req.user, 'delete_task', 'task', t.id, { title: t.title }, !!t.is_private);
+  if (t.orion_item) await pool.query('UPDATE projects SET orion_gone=array_append(orion_gone,$1) WHERE id=$2', [t.orion_item, t.project_id]);
   await pool.query('DELETE FROM tasks WHERE id=$1', [t.id]);
   res.json({ message: 'Deleted' });
 }));
