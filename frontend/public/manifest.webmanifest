@@ -6,8 +6,8 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#052226",
-  "theme_color": "#052226",
+  "background_color": "#0B0D12",
+  "theme_color": "#0B0D12",
   "icons": [
     {
       "src": "/icons/icon-192.png",
@@ -28,12 +28,12 @@
   ],
   "shortcuts": [
     {
-      "name": "Board",
-      "url": "/admin/tasks"
+      "name": "Work",
+      "url": "/admin/work"
     },
     {
-      "name": "Planner",
-      "url": "/admin/planner"
+      "name": "Admin",
+      "url": "/admin/control"
     }
   ]
 }

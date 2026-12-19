@@ -1,10 +1,11 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import '@fontsource-variable/funnel-display'
+import '@fontsource-variable/archivo/wdth-italic.css'
 import '@fontsource-variable/funnel-sans'
 import './index.css'
 import './phone.css'
 import './glass.css'
+import './ink.css'
 import App from './App.jsx'
 import { fillWithPhoneFrame, isSqueezed } from './lib/phone'
 

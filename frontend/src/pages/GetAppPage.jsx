@@ -24,6 +24,7 @@ export const GetAppPage = () => {
       <h2>iPhone</h2>
       <p>Apple doesn’t allow app files from a website, so you add Filmelo to the Home Screen. It opens full screen like any other app.</p>
       <ol><li>Open this site in <b>Safari</b>.</li><li>Tap the <b>Share</b> button.</li><li>Choose <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol>
+      <p>Already have the Filmelo icon from before 19 December? Remove it and add it again to get the new full-screen look.</p>
     </section>,
   ];
   return (

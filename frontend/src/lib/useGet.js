@@ -8,8 +8,9 @@ export const useGet = (paths) => {
   const [data, setData] = useState(() => { const c = paths.map(api.peek); return c.every(x => x !== undefined) ? c : null; });
   useEffect(() => {
     let on = true;
-    Promise.all(key.split('|').map(p => api.get(p))).then(d => on && setData(d)).catch(e => on && toast.error(e.message));
-    return () => { on = false; };
+    const load = () => Promise.all(key.split('|').map(p => api.get(p))).then(d => on && setData(d)).catch(e => on && toast.error(e.message));
+    load(); window.addEventListener('fm:tasks', load);
+    return () => { on = false; window.removeEventListener('fm:tasks', load); };
   }, [key]);
   return data;
 };

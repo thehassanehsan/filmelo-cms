@@ -5,7 +5,7 @@ import { useGet } from '../lib/useGet';
 import { Plugs, Search } from '../lib/icons';
 import { daysText, nextDay } from '../lib/posting';
 import { prettyDay, today } from '../lib/tasks';
-import { homePath } from '../components/Sidebar';
+import { homePath } from '../lib/worlds';
 import { BrandFace, Pace } from '../components/BrandFace';
 import { PrivateTag, Spinner } from '../components/ui';
 

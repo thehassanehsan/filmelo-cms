@@ -6,7 +6,7 @@ import { celebrate } from '../lib/celebrate';
 import { Check, ChevronDown, ExternalLink, EyeOff, Skip } from '../lib/icons';
 import { addDays, prettyDay, today } from '../lib/tasks';
 import { doneCount, mondayOf } from '../lib/posting';
-import { homePath } from './Sidebar';
+import { homePath } from '../lib/worlds';
 import { BrandFace, Ring } from './BrandFace';
 import { toast } from './ui';
 

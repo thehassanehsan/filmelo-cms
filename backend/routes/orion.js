@@ -28,7 +28,7 @@ const tidy = (b) => ({
   ads: b.ads ? { budget: num(b.ads.budget), spentMonth: num(b.ads.spentMonth) || 0, spentYesterday: num(b.ads.spentYesterday) || 0, active: list(b.ads.active, 20).map(a => text(a, 160)), verifiedAt: day(b.ads.verifiedAt) } : null,
 });
 
-router.post('/feed', route(async (req, res) => {
+const linked = async (req) => {
   const token = (req.headers.authorization || '').replace(/^Bearer /, '');
   if (!/^[0-9a-f]{64}$/.test(token)) fail(401, 'Not connected');
   const print = sha(token), link = await getSetting('orion_link');
@@ -37,6 +37,11 @@ router.post('/feed', route(async (req, res) => {
     if (waiting?.fingerprint !== print) await setSetting('orion_pending', { fingerprint: print, at: new Date().toISOString() });
     fail(403, 'Waiting for the super admin to approve ORION in Filmelo');
   }
+  return link;
+};
+
+router.post('/feed', route(async (req, res) => {
+  const link = await linked(req);
   const feed = list(req.body.brands, 60).filter(b => /^[\w-]{1,60}$/.test(b?.key || '') && text(b.name, 200).trim());
   await addMissing();
   const db = await pool.connect();
@@ -45,6 +50,7 @@ router.post('/feed', route(async (req, res) => {
     for (const b of feed) {
       const data = tidy(b), name = text(b.name, 200).trim(), days = daysFrom(b.posting);
       const old = (await db.query('SELECT id,orion FROM brands WHERE orion_key=$1', [b.key])).rows[0];
+      if (!old || (old.orion?.ig || '') !== data.ig) await db.query(`DELETE FROM app_settings WHERE key='orion_posts_at'`); // a new account: ask for its older posts too
       if (old) {
         // posting days changed here stay, unless they are changed in ORION afterwards
         const moved = days.length && old.orion?.posting !== data.posting;
@@ -66,6 +72,29 @@ router.post('/feed', route(async (req, res) => {
   if (Array.isArray(req.body.board)) await setSetting('orion_board', list(req.body.board, 40).map(l => ({ name: text(l?.name, 120), cards: list(l?.cards, 80).map(card) })));
   await setSetting('orion_link', { ...link, last: new Date().toISOString(), brands: feed.length, trelloAt: day(req.body.trelloAt), metaAt: day(req.body.metaAt) });
   res.json({ ok: true, brands: feed.length });
+}));
+
+// The posted library. ORION asks how far Filmelo has got, then sends what is new or has changed since.
+// A post is never removed here, so the history stays even when ORION or Instagram lets go of it.
+const STATS = ['views', 'reach', 'likes', 'shares', 'saves', 'follows', 'comments'];
+router.get('/posts', (req, res, next) => /^Bearer [0-9a-f]{64}$/.test(req.headers.authorization || '') ? route(async () => { await linked(req); res.json({ since: await getSetting('orion_posts_at') }); })(req, res, next) : next());
+router.post('/posts', route(async (req, res) => {
+  await linked(req);
+  const brands = new Map((await pool.query(`SELECT id,lower(orion->>'ig') AS ig FROM brands WHERE orion_key IS NOT NULL AND COALESCE(orion->>'ig','')<>''`)).rows.map(b => [b.ig, b.id]));
+  let kept = 0, upTo = await getSetting('orion_posts_at');
+  for (const p of list(req.body.posts, 400)) {
+    const brand = brands.get(text(p?.account, 80).toLowerCase()), at = day(p?.posted_at), id = text(p?.id, 160), seen = day(p?.fetched_at);
+    if (brand && at && id) {
+      const stats = Object.fromEntries(STATS.map(k => [k, num(p.stats?.[k])]).filter(([, v]) => v != null));
+      await pool.query(`INSERT INTO posts (brand_id,orion_id,posted_on,posted_at,platform,type,caption,url,picture,stats) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+        ON CONFLICT (brand_id,orion_id) DO UPDATE SET posted_on=$3,posted_at=$4,type=$6,caption=CASE WHEN length($7::text)>=length(posts.caption) OR left(posts.caption,40)<>left($7::text,40) THEN $7::text ELSE posts.caption END,url=COALESCE($8,posts.url),picture=COALESCE($9,posts.picture),stats=posts.stats||$10::jsonb,updated_at=NOW()`,
+      [brand, id, at.slice(0, 10), at, text(p.platform, 20) || 'instagram', text(p.type, 20) || 'Post', text(p.caption, 2200), web(p.url) || null, web(p.picture) || null, JSON.stringify(stats)]);
+      kept++;
+    }
+    if (seen && (!upTo || seen > upTo)) upTo = seen;
+  }
+  if (upTo) await setSetting('orion_posts_at', upTo);
+  res.json({ ok: true, posts: kept });
 }));
 
 router.use(auth, requireSuper);

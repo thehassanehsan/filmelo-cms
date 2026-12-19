@@ -1,0 +1,35 @@
+import { useState } from 'react';
+import { Check, Copy, ExternalLink, Play } from '../lib/icons';
+import { prettyDay } from '../lib/tasks';
+import { BrandFace } from './BrandFace';
+import { Modal, toast } from './ui';
+
+export const big = (n) => n >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : n >= 1e4 ? `${+(n / 1e3).toFixed(1)}k` : Number(n || 0).toLocaleString('en-US');
+const firstLine = (c) => String(c || '').split('\n').map(x => x.trim()).find(Boolean) || 'No caption';
+const NUMBERS = [['views', 'Views'], ['reach', 'People reached'], ['likes', 'Likes'], ['comments', 'Comments'], ['shares', 'Shares'], ['saves', 'Saves'], ['follows', 'New followers']];
+
+const Sheet = ({ p, brand, onClose }) => {
+  const [copied, setCopied] = useState(false), [play, setPlay] = useState(false), stats = NUMBERS.filter(([k]) => p.stats?.[k] != null);
+  const embed = /^https:\/\/www\.instagram\.com\/(?:[\w.]+\/)?(p|reel|tv)\/([\w-]+)/.exec(p.url || '');
+  const copy = async () => { try { await navigator.clipboard.writeText(p.caption); setCopied(true); setTimeout(() => setCopied(false), 1600); } catch { toast.error('Copying is not allowed here. Press and hold the text instead.'); } };
+  return <Modal open onClose={onClose} title={`${p.type}, ${prettyDay(p.day, { weekday: 'long', day: 'numeric', month: 'long' })}`} size="modal-lg">
+    <div className="post-sheet">
+      {brand && <div className="post-who"><BrandFace brand={brand} size={40}/><b>{brand.name}</b></div>}
+      {stats.length > 0 && <dl className="post-nums">{stats.map(([k, l]) => <div key={k}><dd>{big(p.stats[k])}</dd><dt>{l}</dt></div>)}</dl>}
+      {play && embed && <iframe title="The post on Instagram" src={`https://www.instagram.com/${embed[1]}/${embed[2]}/embed/`} loading="lazy" allow="autoplay; encrypted-media; fullscreen"/>}
+      <p className="post-caption selectable">{p.caption || 'This post has no caption.'}</p>
+      <div className="post-sheet-acts">{embed && !play && <button className="btn btn-primary" onClick={() => setPlay(true)}><Play size={16}/> Show it here</button>}
+        {p.url && <a className="btn btn-secondary" href={p.url} target="_blank" rel="noopener noreferrer">Instagram <ExternalLink size={15}/></a>}
+        {p.caption && <button className="btn btn-secondary" onClick={copy}>{copied ? <Check size={16}/> : <Copy size={16}/>} {copied ? 'Copied' : 'Copy caption'}</button>}</div>
+    </div></Modal>;
+};
+
+// One post that went out: the day, what it was, how it did. Tap for everything else.
+export const PostLine = ({ p, brand }) => {
+  const [open, setOpen] = useState(false);
+  return <><button className="line post-line" onClick={() => setOpen(true)}>
+    <span className="post-date"><b>{Number(p.day.slice(8))}</b><small>{prettyDay(p.day, { month: 'short' })}</small></span>
+    <span className="line-text"><b>{firstLine(p.caption)}</b><small>{[brand?.name, p.type].filter(Boolean).join(' · ')}</small></span>
+    {p.stats?.views > 0 && <span className="post-views"><b>{big(p.stats.views)}</b><small>views</small></span>}</button>
+    {open && <Sheet p={p} brand={brand} onClose={() => setOpen(false)}/>}</>;
+};

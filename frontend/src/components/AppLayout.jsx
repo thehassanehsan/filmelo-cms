@@ -1,8 +1,9 @@
 import { Suspense, useState, useRef, useEffect, useCallback } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
-import { Bell, Eye, Image, Menu, Plus, Search, Timer, Trash2, X } from '../lib/icons';
+import { ArrowLeft, Bell, Eye, Menu, Plus, Search, Timer, Trash2, X } from '../lib/icons';
 import { motion } from 'motion/react';
-import { PlaceTabs, Sidebar, homePath, isHere, navSections, placeOf, places } from './Sidebar';
+import { Sidebar } from './Sidebar';
+import { allPages, homePath, pageOf, worldOf } from '../lib/worlds';
 import { MobileNav, MenuSheet } from './MobileNav';
 import { ThemeSwitch } from './ThemeSwitch';
 import { Spinner, timeAgo } from './ui';
@@ -16,13 +17,13 @@ import { Intro } from './Intro';
 import { mondayOf } from '../lib/posting';
 import { today } from '../lib/tasks';
 import { labelTables, tellFrame } from '../lib/phone';
-import { canMorph, travel } from '../lib/transitions';
+import { travel } from '../lib/transitions';
 import { ScenePicker } from './ScenePicker';
 
 // Pages that sit straight on the landscape
 const MAP_PAGES = /^\/admin\/(team|brand)-map/;
-const SCENE_PAGES = /^\/(admin|professional)(\/(tasks|planner))?\/?$/;
-const OWN_TITLE = /^\/(admin|professional)\/brands\/./; // a single brand has its own header
+const SCENE_PAGES = /^\/(admin|professional)\/(today|tasks|planner)\/?$/;
+const OWN_TITLE = /^\/(admin|professional)(\/(work|crew|control)(\/.*)?|\/brands\/.+)?\/?$/; // pages that bring their own heading
 
 const NotifPanel = ({ onClose, onCountChange }) => {
   const [notifs, setNotifs] = useState([]);
@@ -43,7 +44,7 @@ const NotifPanel = ({ onClose, onCountChange }) => {
     onCountChange?.();
     if (n.link) {
       const page = n.link.split('/').filter(Boolean).pop(), home = homePath(user.role);
-      const known = navSections(user.role).flatMap(s => s.items).some(i => i.to === `${home}/${page}`);
+      const known = allPages(user.role).some(i => i.to === `${home}/${page}`);
       navigate(known ? `${home}/${page}` : home); onClose();
     }
   };
@@ -113,9 +114,10 @@ export const AppLayout = ({ children }) => {
   const base = homePath(user.role);
   const onScene = SCENE_PAGES.test(loc.pathname);
   const onMap = MAP_PAGES.test(loc.pathname);
-  const page = navSections(user.role, user.is_super).flatMap(s => s.items).filter(i => isHere(loc.pathname, i.to)).pop();
-  const here = placeOf(places(user.role, user.is_super), loc.pathname), alone = OWN_TITLE.test(loc.pathname);
-  const title = here ? (here.tabs.length > 1 ? here.label : here.tabs[0].label) : 'Filmelo';
+  const world = worldOf(user.role, user.is_super, loc.pathname), page = pageOf(user.role, user.is_super, loc.pathname), alone = OWN_TITLE.test(loc.pathname);
+  const title = page?.label || 'Filmelo', atTop = loc.pathname === base || loc.pathname === world?.to;
+  // Back goes where you came from; opened directly, it goes up to the world this page is in
+  const back = () => { if (window.history.state?.idx > 0) navigate(-1); else navigate(world?.to || base); };
 
   const loadUnread = () => {
     api.get('/notifications').then(d => setUnread(d.filter(n => !n.is_read).length)).catch(() => {});
@@ -125,7 +127,7 @@ export const AppLayout = ({ children }) => {
   // Load the everyday pages ahead of time, once the first one has settled
   useEffect(() => {
     if (user.role === 'client') return undefined;
-    const id = setTimeout(() => warm(['/tasks', '/brands', `/posting?from=${mondayOf(today())}&days=7`, '/brands/trello', '/projects', ...(user.role === 'admin' ? ['/clients'] : [])]), 1500);
+    const id = setTimeout(() => warm(['/tasks', '/users', '/deliverables', '/brands', `/posting?from=${mondayOf(today())}&days=7`, '/brands/trello', '/projects', ...(user.role === 'admin' ? ['/clients'] : [])]), 1500);
     return () => clearTimeout(id);
   }, [user.role]);
   useEffect(() => {
@@ -133,7 +135,7 @@ export const AppLayout = ({ children }) => {
     onScroll(); window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
-  useEffect(() => { document.title = `${page?.label || title} · Filmelo`; }, [title, page]);
+  useEffect(() => { document.title = `${title} · Filmelo`; }, [title]);
 
   // Every inside link travels with a transition from the studio guide
   useEffect(() => {
@@ -143,11 +145,11 @@ export const AppLayout = ({ children }) => {
       const to = link.getAttribute('href');
       e.preventDefault();
       if (to === loc.pathname + loc.search) { setPanel(null); return; }
-      travel(() => { setPanel(null); navigate(to); }, { from: loc.pathname, to: to.split('?')[0], link, event: e });
+      travel(() => { setPanel(null); navigate(to); }, { from: loc.pathname, to: to.split('?')[0], link, event: e, world: worldOf(user.role, user.is_super, to.split('?')[0])?.key, was: world?.key });
     };
     document.addEventListener('click', onClick, true);
     return () => document.removeEventListener('click', onClick, true);
-  }, [loc, navigate, setPanel]);
+  }, [loc, navigate, setPanel, user, world]);
 
   // Keyboard: Ctrl/Cmd+K or / to search, C to create, T, B and P to move around
   useEffect(() => {
@@ -157,20 +159,21 @@ export const AppLayout = ({ children }) => {
       const k = e.key.toLowerCase();
       if (k === '/') { e.preventDefault(); setPanel('command'); }
       else if (k === 'c' && user.role === 'admin') { e.preventDefault(); setPanel('create'); }
-      else if (user.role !== 'client' && 'tbp'.includes(k)) { const to = { t: base, b: `${base}/tasks`, p: `${base}/planner` }[k]; if (to !== loc.pathname) travel(() => navigate(to), { from: loc.pathname, to }); }
+      else if (user.role !== 'client' && 'tbp'.includes(k)) { const to = { t: `${base}/today`, b: `${base}/tasks`, p: `${base}/planner` }[k]; if (to !== loc.pathname) travel(() => navigate(to), { from: loc.pathname, to }); }
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [base, loc.pathname, navigate, setPanel, user.role]);
 
   return (
-    <div className={`app-layout ${onScene ? 'on-scene' : ''} ${onMap ? 'on-map' : ''} ${scrolled ? 'scrolled' : ''} ${!onScene && !alone ? 'has-place' : ''}`}>
+    <div data-w={world?.key} className={`app-layout ${loc.pathname === base ? 'at-home' : ''} ${onScene ? 'on-scene' : ''} ${onMap ? 'on-map' : ''} ${scrolled ? 'scrolled' : ''} ${!onScene && !alone ? 'has-place' : ''}`}>
       <div className={`scene ${onScene ? '' : 'soft'}`} aria-hidden="true"/>
       <Sidebar/>
       <div className="main-area" ref={area}>
         <header className="topbar">
-          <Link to={base} className="topbar-logo" aria-label="Go to your home page"><div className="fm-logo-mark"/></Link>
-          <div className="topbar-title">{here?.label || title}</div>
+          {atTop ? <Link to={base} className="topbar-logo" aria-label="Go to your home page"><div className="fm-logo-mark"/></Link>
+            : <button className="back-btn" onClick={back} aria-label="Back"><ArrowLeft size={20}/><span>Back</span></button>}
+          <div className="topbar-title">{title}</div>
           <button className="search-open" onClick={() => setPanel('command')} aria-label="Search or jump to">
             <Search size={18}/><span>Search or jump to…</span><kbd>Ctrl K</kbd>
           </button>
@@ -178,7 +181,6 @@ export const AppLayout = ({ children }) => {
             {viewingAsTeam() && <button className="focus-pill" onClick={() => viewAsTeam(false)}><Eye size={16}/><span>Viewing as others</span><X size={15}/></button>}
             {focus && <button className="focus-pill" onClick={() => setFocusOpen(true)} aria-label="Back to focus session"><Timer size={16}/>{clock(focusLeft)}</button>}
             {user.role === 'admin' && <button className="btn btn-primary create-btn" onClick={() => setPanel('create')}><Plus size={18}/> New task</button>}
-            <button className="topbar-icon-btn only-wide" onClick={() => setPanel('scenes')} aria-label="Change the landscape"><Image size={18}/></button>
             <span className="only-wide"><ThemeSwitch/></span>
             <div style={{ position: 'relative' }}>
               <button className="topbar-icon-btn" onMouseDown={e => e.stopPropagation()} onClick={() => setNotifOpen(o => !o)}
@@ -191,7 +193,7 @@ export const AppLayout = ({ children }) => {
           </div>
         </header>
 
-        {!onScene && !alone && <div className="place-head">{!onMap && <div className="place-title">{title}</div>}<PlaceTabs place={here}/></div>}
+        {!onScene && !alone && !onMap && <div className="place-head"><div className="place-title">{title}</div></div>}
         <motion.main key={loc.pathname} className="page" initial={false} animate={{ opacity: 1, y: 0 }} transition={{ duration: .35, ease: [.16, 1, .3, 1] }}>
           <Suspense fallback={<div className="center-pad"><Spinner size="spinner-lg"/></div>}>{children}</Suspense>
         </motion.main>

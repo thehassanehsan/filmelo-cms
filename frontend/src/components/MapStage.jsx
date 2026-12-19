@@ -13,10 +13,12 @@ export const MapStage = forwardRef(({ bounds, children, label }, ref) => {
   const fit = useCallback((smooth = true, panel = 0) => {
     const r = box.current.getBoundingClientRect(), small = r.width <= 768, W = r.width - (small ? 12 : 170) - panel, H = r.height - (small ? 330 : 265);
     const k = Math.min(1.15, Math.max(.3, Math.min(W / bounds.w, H / bounds.h)));
+    if (bounds.tall) { const q = Math.min(1, (r.width - 8) / bounds.w); v.current = { k: q, x: 0, y: bounds.h * q / 2 - r.height / 2 + 148 }; apply(smooth); return; } // a long street starts at its top
     v.current = { k, x: -(bounds.cx || 0) * k - panel / 2, y: -(bounds.cy || 0) * k }; apply(smooth);
   }, [bounds, apply]);
   const zoom = useCallback((f, px = 0, py = 0, smooth) => {
     const o = v.current, k = Math.min(2.4, Math.max(.25, o.k * f)), q = k / o.k;
+    if (bounds.tall) { const q = Math.min(1, (r.width - 8) / bounds.w); v.current = { k: q, x: 0, y: bounds.h * q / 2 - r.height / 2 + 148 }; apply(smooth); return; } // a long street starts at its top
     v.current = { k, x: px - (px - o.x) * q, y: py - (py - o.y) * q }; apply(smooth);
   }, [apply]);
   useImperativeHandle(ref, () => ({

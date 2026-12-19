@@ -20,7 +20,6 @@ export const WorkspaceProvider = ({ children }) => {
     const root = document.documentElement.style;
     root.setProperty('--scene', `url(${sceneUrl(scene.id)})`);
     root.setProperty('--scene-m', `url(${sceneUrl(scene.id, '-m')})`);
-    root.setProperty('--scene-b', `url(${sceneUrl(scene.id, '-b')})`);
     root.setProperty('--scene-color', scene.color);
     root.setProperty('--scene-tint', scene.tint);
     write('fm_scene', scene.id);

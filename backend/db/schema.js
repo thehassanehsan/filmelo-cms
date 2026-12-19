@@ -288,6 +288,22 @@ const initDB = async () => {
           updated_at TIMESTAMPTZ DEFAULT NOW(),
           UNIQUE (brand_id, post_date)
         );` },
+      // the library of everything that has been posted, kept for good
+      { name: 'posts', sql: `CREATE TABLE IF NOT EXISTS posts (
+          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+          brand_id UUID NOT NULL REFERENCES brands(id) ON DELETE CASCADE,
+          orion_id VARCHAR(160) NOT NULL,
+          posted_on DATE NOT NULL,
+          posted_at TIMESTAMPTZ NOT NULL,
+          platform VARCHAR(20) NOT NULL DEFAULT 'instagram',
+          type VARCHAR(20) NOT NULL DEFAULT 'Post',
+          caption TEXT NOT NULL DEFAULT '',
+          url TEXT,
+          picture TEXT,
+          stats JSONB NOT NULL DEFAULT '{}',
+          updated_at TIMESTAMPTZ DEFAULT NOW(),
+          UNIQUE (brand_id, orion_id)
+        ); CREATE INDEX IF NOT EXISTS posts_month ON posts (posted_on DESC, brand_id);` },
       { name: 'app_settings', sql: `CREATE TABLE IF NOT EXISTS app_settings (
           key VARCHAR(60) PRIMARY KEY,
           value JSONB NOT NULL,

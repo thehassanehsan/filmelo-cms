@@ -6,7 +6,7 @@ import { api } from '../utils/api';
 import { useAuth } from '../context/AuthContext';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { travel } from '../lib/transitions';
-import { navSections, homePath } from './Sidebar';
+import { allPages, homePath } from '../lib/worlds';
 
 // One box for everything: pages, tasks, projects, clients and quick actions
 export const CommandBar = () => {
@@ -33,11 +33,11 @@ export const CommandBar = () => {
       { label: 'Change the landscape', icon: Image, run: () => setPanel('scenes') },
       { label: 'Switch light or dark', icon: Moon, run: () => { toggleTheme(); closePanel(); } },
     ].filter(Boolean).map(a => ({ ...a, group: 'Do' }));
-    const pages = navSections(role, user.is_super).flatMap(s => s.items).map(i => ({ label: i.label, icon: i.icon, group: 'Go to', run: go(i.to) }));
+    const pages = allPages(role, user.is_super).map(i => ({ label: i.label, icon: i.icon, group: 'Go to', run: go(i.to) }));
     const found = q.trim() ? [
       ...data.tasks.map(t => ({ label: t.title, hint: t.client_name || t.project_title, icon: CheckSquare, group: 'Tasks', run: go(`${base}/tasks?task=${t.id}`) })),
       ...data.projects.map(p => ({ label: p.title, hint: p.client_name, icon: Briefcase, group: 'Projects', run: go(`${base}/projects`) })),
-      ...data.clients.map(c => ({ label: c.company_name, hint: c.industry, icon: Building2, group: 'Clients', run: go('/admin/clients') })),
+      ...data.clients.map(c => ({ label: c.company_name, hint: c.industry, icon: Building2, group: 'Clients', run: go(`/admin/work/${c.id}`) })),
     ] : [];
     const words = q.toLowerCase().split(/\s+/).filter(Boolean);
     const hit = (i) => words.every(w => `${i.label} ${i.hint || ''}`.toLowerCase().includes(w));

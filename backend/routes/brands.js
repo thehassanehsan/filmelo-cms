@@ -16,8 +16,6 @@ router.get('/trello', route(async (req, res) => {
   const lists = board.flatMap(l => { const b = all.find(x => x.orion?.trello && same(x.orion.trello, l.name)); if (b ? !seen.has(b.id) : req.user.role !== 'admin') return []; return [{ name: l.name, cards: l.cards, brand: b ? { id: b.id, name: b.name, industry: b.industry, color: b.color, picture: b.orion.picture || null } : null }]; });
   res.json({ lists, read_at: link?.trelloAt || null });
 }));
-// Every post ORION has seen, newest first
-router.get('/videos', route(async (req, res) => res.json((await rows(req.user)).flatMap(b => (b.orion?.posts || []).map(p => ({ ...p, brand_id: b.id, brand: b.name, color: b.color }))).sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 300))));
 // What ORION's brands replaced. Nothing was deleted, so any of it can come back.
 const archive = requireRole('admin');
 router.get('/archive', archive, route(async (req, res) => {

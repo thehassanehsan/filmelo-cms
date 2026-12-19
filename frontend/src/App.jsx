@@ -4,6 +4,10 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { AppLayout } from './components/AppLayout';
 import { WorkspaceProvider } from './context/WorkspaceContext';
 import { TodayPage } from './pages/TodayPage';
+import { HubPage } from './pages/worlds/HubPage';
+import { ClientFile, WorkPage } from './pages/worlds/WorkPage';
+import { CrewPage, PersonPage } from './pages/worlds/CrewPage';
+import { ControlPage } from './pages/worlds/ControlPage';
 import { ToastContainer } from './components/ui';
 
 import { LoginPage, RegisterPage, ForgotPasswordPage, ResetPasswordPage } from './pages/AuthPages';
@@ -22,8 +26,8 @@ const loadBrandsPage = () => import('./pages/BrandsPage');
 const BrandsPage = page(loadBrandsPage, 'BrandsPage');
 const loadTrelloPage = () => import('./pages/TrelloPage');
 const TrelloPage = page(loadTrelloPage, 'TrelloPage');
-const loadVideosPage = () => import('./pages/VideosPage');
-const VideosPage = page(loadVideosPage, 'VideosPage');
+const loadPostedPage = () => import('./pages/PostedPage');
+const PostedPage = page(loadPostedPage, 'PostedPage');
 const loadArchivePage = () => import('./pages/admin/ArchivePage');
 const ArchivePage = page(loadArchivePage, 'ArchivePage');
 const loadBrandPage = () => import('./pages/BrandPage');
@@ -88,7 +92,7 @@ const AccountingPage = page(loadAccountingPage, 'AccountingPage');
 const loadEarningsPage = () => import('./pages/EarningsPage');
 const EarningsPage = page(loadEarningsPage, 'EarningsPage');
 // Once the first page is up, fetch the rest quietly so every tap is instant
-const ahead = () => [loadTrelloPage, loadVideosPage, loadPlannerPage, loadTeamMapPage, loadBrandMapPage, loadPrivatePage, loadBrandsPage, loadBrandPage, loadPostingPage, loadOrionPage, loadSetupPage, loadGetAppPage, loadAdminDashboard, loadClientsPage, loadProjectsPage, loadTasksPage, loadReportsPage, loadInvoicesPage, loadTeamPage, loadActivityAndSettings, loadProfessionalEarningsDashboard, loadMorePage, loadExportPage, loadProfessionalPages, loadClientPages, loadMessagesPage, loadTeamChatPage, loadDrivePage, loadDailyReportsPage, loadDeliverablesPage, loadSalesPipelinePage, loadAccountingPage, loadEarningsPage].reduce((p, load) => p.then(load).catch(() => {}), Promise.resolve());
+const ahead = () => [loadTrelloPage, loadPostedPage, loadPlannerPage, loadTeamMapPage, loadBrandMapPage, loadPrivatePage, loadBrandsPage, loadBrandPage, loadPostingPage, loadOrionPage, loadSetupPage, loadGetAppPage, loadAdminDashboard, loadClientsPage, loadProjectsPage, loadTasksPage, loadReportsPage, loadInvoicesPage, loadTeamPage, loadActivityAndSettings, loadProfessionalEarningsDashboard, loadMorePage, loadExportPage, loadProfessionalPages, loadClientPages, loadMessagesPage, loadTeamChatPage, loadDrivePage, loadDailyReportsPage, loadDeliverablesPage, loadSalesPipelinePage, loadAccountingPage, loadEarningsPage].reduce((p, load) => p.then(load).catch(() => {}), Promise.resolve());
 if (typeof window !== 'undefined') window.addEventListener('load', () => setTimeout(ahead, 1200));
 
 const PR = ({ children, roles }) => {
@@ -130,14 +134,21 @@ export default function App() {
           <Route path="/get-app"         element={<GetAppPage/>}/>
 
           {/* ── ADMIN ── */}
-          <Route path="/admin"                  element={<PR roles={['admin']}><TodayPage/></PR>}/>
+          <Route path="/admin" element={<PR roles={['admin']}><HubPage/></PR>}/>
+          <Route path="/admin/today" element={<PR roles={['admin']}><TodayPage/></PR>}/>
+          <Route path="/admin/work" element={<PR roles={['admin']}><WorkPage/></PR>}/>
+          <Route path="/admin/crew" element={<PR roles={['admin']}><CrewPage/></PR>}/>
+          <Route path="/admin/work/:id" element={<PR roles={['admin']}><ClientFile/></PR>}/>
+          <Route path="/admin/crew/:id" element={<PR roles={['admin']}><PersonPage/></PR>}/>
+          <Route path="/admin/control" element={<PR roles={['admin']}><ControlPage/></PR>}/>
           <Route path="/admin/planner"          element={<PR roles={['admin']}><PlannerPage/></PR>}/>
           <Route path="/admin/team-map"         element={<PR roles={['admin']}><TeamMapPage/></PR>}/>
           <Route path="/admin/brand-map"        element={<PR roles={['admin']}><BrandMapPage/></PR>}/>
           <Route path="/admin/private"          element={<PR roles={['admin']}><SuperOnly><PrivatePage/></SuperOnly></PR>}/>
           <Route path="/admin/orion"            element={<PR roles={['admin']}><SuperOnly><OrionPage/></SuperOnly></PR>}/>
           <Route path="/admin/trello"           element={<PR roles={['admin']}><TrelloPage/></PR>}/>
-          <Route path="/admin/videos"           element={<PR roles={['admin']}><VideosPage/></PR>}/>
+          <Route path="/admin/posted" element={<PR roles={['admin']}><PostedPage/></PR>}/>
+          <Route path="/admin/videos" element={<Navigate to="/admin/posted" replace/>}/>
           <Route path="/admin/archive"          element={<PR roles={['admin']}><ArchivePage/></PR>}/>
           <Route path="/admin/posting"          element={<PR roles={['admin']}><PostingPage/></PR>}/>
           <Route path="/admin/brands"           element={<PR roles={['admin']}><BrandsPage/></PR>}/>
@@ -164,10 +175,14 @@ export default function App() {
           <Route path="/admin/export"       element={<PR roles={['admin']}><ExportPage/></PR>}/>
 
           {/* ── PROFESSIONAL ── */}
-          <Route path="/professional"                element={<PR roles={['professional','admin']}><TodayPage/></PR>}/>
+          <Route path="/professional" element={<PR roles={['professional','admin']}><HubPage/></PR>}/>
+          <Route path="/professional/today" element={<PR roles={['professional','admin']}><TodayPage/></PR>}/>
+          <Route path="/professional/work" element={<PR roles={['professional']}><WorkPage/></PR>}/>
+          <Route path="/professional/crew" element={<PR roles={['professional']}><CrewPage/></PR>}/>
           <Route path="/professional/planner"        element={<PR roles={['professional','admin']}><PlannerPage/></PR>}/>
           <Route path="/professional/trello"         element={<PR roles={['professional']}><TrelloPage/></PR>}/>
-          <Route path="/professional/videos"         element={<PR roles={['professional']}><VideosPage/></PR>}/>
+          <Route path="/professional/posted" element={<PR roles={['professional']}><PostedPage/></PR>}/>
+          <Route path="/professional/videos" element={<Navigate to="/professional/posted" replace/>}/>
           <Route path="/professional/posting"        element={<PR roles={['professional']}><PostingPage/></PR>}/>
           <Route path="/professional/brands"         element={<PR roles={['professional']}><BrandsPage/></PR>}/>
           <Route path="/professional/brands/:id"     element={<PR roles={['professional']}><BrandPage/></PR>}/>

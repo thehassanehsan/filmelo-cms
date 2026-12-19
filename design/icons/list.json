@@ -7,6 +7,10 @@
   "WarningCircle",
   "duotone"
  ],
+ "Archive": [
+  "Archive",
+  "duotone"
+ ],
  "ArrowLeft": [
   "ArrowLeft",
   "bold"
@@ -87,8 +91,16 @@
   "Clock",
   "duotone"
  ],
+ "Copy": [
+  "Copy",
+  "duotone"
+ ],
  "CornerUpRight": [
   "ArrowBendUpRight",
+  "duotone"
+ ],
+ "Crew": [
+  "UsersThree",
   "duotone"
  ],
  "DollarSign": [
@@ -139,12 +151,20 @@
   "FolderOpen",
   "duotone"
  ],
+ "Gauge": [
+  "Gauge",
+  "duotone"
+ ],
  "GripVertical": [
   "DotsSixVertical",
   "duotone"
  ],
  "HardDrive": [
   "HardDrives",
+  "duotone"
+ ],
+ "Home": [
+  "House",
   "duotone"
  ],
  "Image": [
@@ -189,6 +209,10 @@
  ],
  "Mail": [
   "EnvelopeSimple",
+  "duotone"
+ ],
+ "MapTrifold": [
+  "MapTrifold",
   "duotone"
  ],
  "Maximize": [
@@ -344,6 +368,10 @@
   "ChatsCircle",
   "duotone"
  ],
+ "Videos": [
+  "VideoCamera",
+  "duotone"
+ ],
  "Wallet": [
   "Wallet",
   "duotone"
@@ -355,17 +383,5 @@
  "X": [
   "X",
   "bold"
- ],
- "MapTrifold": [
-  "MapTrifold",
-  "duotone"
- ],
- "Archive": [
-  "Archive",
-  "duotone"
- ],
- "Videos": [
-  "VideoCamera",
-  "duotone"
  ]
 }

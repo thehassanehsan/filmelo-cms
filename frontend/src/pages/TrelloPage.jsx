@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useGet } from '../lib/useGet';
 import { Check, ExternalLink, MessageSquare, Search } from '../lib/icons';
 import { prettyDay, today } from '../lib/tasks';
-import { homePath } from '../components/Sidebar';
+import { homePath } from '../lib/worlds';
 import { BrandFace, Pace } from '../components/BrandFace';
 import { Modal, Spinner, plural, timeAgo } from '../components/ui';
 
