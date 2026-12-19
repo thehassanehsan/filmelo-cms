@@ -2,7 +2,7 @@
 const { pool } = require('../db/schema');
 
 // Trello's own colour names
-const PAINT = { green: '#2FA35A', yellow: '#E8C400', orange: '#FF8A1F', red: '#E5484D', purple: '#8B5CF6', blue: '#1F63E9', sky: '#22B8F0', lime: '#9BD800', pink: '#F0509B', black: '#3A4254' };
+const PAINT = { green: '#2FA35A', yellow: '#E8C400', orange: '#FF8A1F', red: '#E5484D', purple: '#7C4DF2', blue: '#1F63E9', sky: '#22B8F0', lime: '#9BD800', pink: '#F0509B', black: '#3A4254' };
 const paint = (name) => PAINT[String(name || '').split('_')[0]] || null;
 const FALLBACK = Object.values(PAINT), hash = (s) => [...s].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7);
 const labelColor = (name) => paint(name) || FALLBACK[hash(name.toLowerCase()) % FALLBACK.length];

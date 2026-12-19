@@ -7,12 +7,13 @@ import { allPages, homePath, pageOf, worldOf } from '../lib/worlds';
 import { MobileNav, MenuSheet } from './MobileNav';
 import { ThemeSwitch } from './ThemeSwitch';
 import { Spinner, timeAgo } from './ui';
-import { api, warm, viewAsTeam, viewingAsTeam } from '../utils/api';
+import { api, stale, warm, viewAsTeam, viewingAsTeam } from '../utils/api';
 import { useAuth } from '../context/AuthContext';
 import { clock, useWorkspace } from '../context/WorkspaceContext';
 import { CommandBar } from './CommandBar';
 import { NewTask } from './NewTask';
 import { TaskSheet } from './TaskSheet';
+import { GiveSheet } from './Give';
 import { keepOn } from '../lib/push';
 import { play } from '../lib/sound';
 import { FocusMode } from './FocusMode';
@@ -107,13 +108,14 @@ const typing = (el) => el?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test
 
 export const AppLayout = ({ children }) => {
   const { user } = useAuth();
-  const { taskId, setTaskId, panel, setPanel, closePanel, focus, focusLeft, setFocusOpen } = useWorkspace();
+  const { taskId, setTaskId, give, setGive, panel, setPanel, closePanel, focus, focusLeft, setFocusOpen } = useWorkspace();
   const loc = useLocation();
   const navigate = useNavigate();
   const [notifOpen, setNotifOpen] = useState(false);
   const [unread, setUnread] = useState(0);
   const [scrolled, setScrolled] = useState(false);
   const area = useRef();
+  const closeGive = useCallback(() => setGive(null), [setGive]);
   const closeTask = useCallback(() => setTaskId(null), [setTaskId]);
   const closeNotif = useCallback(() => setNotifOpen(false), []);
   const base = homePath(user.role);
@@ -133,12 +135,19 @@ export const AppLayout = ({ children }) => {
   useEffect(() => {
     keepOn();
     const on = (e) => {
-      if (e.data?.type === 'push') { play('notify'); loadUnread(); tasksChanged(); }
+      if (e.data?.type === 'push') { stale(); play('notify'); loadUnread(); tasksChanged(); }
       if (e.data?.type === 'go' && /^\/(?!\/)/.test(e.data.url || '')) navigate(e.data.url);
     };
     navigator.serviceWorker?.addEventListener('message', on);
     return () => navigator.serviceWorker?.removeEventListener('message', on);
   }, [navigate]);
+  // What others change shows up by itself: ask for one short code now and then, and look again only when it is different
+  useEffect(() => {
+    if (user.role === 'client') return undefined;
+    let was = null, busy = false;
+    const look = async () => { if (busy || document.hidden || document.querySelector('.kb.is-dragging')) return; busy = true; try { const { pulse } = await api.get('/board/pulse'); if (was && pulse !== was) { stale(); tasksChanged(); loadUnread(); } was = pulse; } catch { /* offline for a moment */ } finally { busy = false; } };
+    look(); const id = setInterval(look, 12000); document.addEventListener('visibilitychange', look); return () => { clearInterval(id); document.removeEventListener('visibilitychange', look); };
+  }, [user.role]);
   // Load the everyday pages ahead of time, once the first one has settled
   useEffect(() => {
     if (user.role === 'client') return undefined;
@@ -182,7 +191,7 @@ export const AppLayout = ({ children }) => {
 
   return (
     <div data-w={world?.key} className={`app-layout ${loc.pathname === base ? 'at-home' : ''} ${onScene ? 'on-scene' : ''} ${onMap ? 'on-map' : ''} ${scrolled ? 'scrolled' : ''} ${!onScene && !alone ? 'has-place' : ''}`}>
-      <div className={`scene ${onScene ? '' : 'soft'}`} aria-hidden="true"/>
+      <div className={`scene ${onScene ? '' : 'soft'}`} aria-hidden="true">{!onScene && [0, 1, 2, 3, 4, 5].map(i => <i key={i}/>)}</div>
       <Sidebar/>
       <div className="main-area" ref={area}>
         <header className="topbar">
@@ -220,6 +229,7 @@ export const AppLayout = ({ children }) => {
       {panel === 'scenes' && <ScenePicker/>}
       {(panel === 'create' || panel?.create) && <NewTask start={panel.create} onClose={closePanel}/>}
       {taskId && user.role !== 'client' && <TaskSheet key={taskId} id={taskId} onClose={closeTask}/>}
+      {give && user.role === 'admin' && <GiveSheet give={give} onClose={closeGive}/>}
       <FocusMode/>
       <Intro/>
     </div>

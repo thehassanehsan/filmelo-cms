@@ -12,6 +12,7 @@ import { useNarrow } from '../../components/MindMap';
 import { TaskCard } from '../../components/TaskCard';
 import { dueWords, isLate, isOpen } from '../../components/TaskLine';
 import { nextStep } from '../../components/TaskSheet';
+import { WhoButton } from '../../components/Give';
 import { Avatar, Spinner } from '../../components/ui';
 
 const order = (k) => k === 'done' ? (a, b) => String(b.completed_at || '').localeCompare(String(a.completed_at || '')) : (a, b) => (dueDay(a) || '9').localeCompare(dueDay(b) || '9') || byPriority(a, b);
@@ -19,7 +20,7 @@ const EMPTY = { todo: 'Nothing waiting.', in_progress: 'Nobody is on anything ri
 
 // On a phone: one stage at a time, and one button that moves a task along
 const Row = ({ t, admin, onOpen, onMove }) => { const next = nextStep(t, admin); return (
-  <div className={`task-line ${isOpen(t) ? '' : 'is-done'}`}><button className="task-line-main" onClick={() => onOpen(t.id)}><Avatar initials={t.assignee_initials || '?'} size="md"/><span><b>{t.title}</b><small className={isLate(t) ? 'late' : ''}>{[t.client_name, isOpen(t) && dueWords(t)].filter(Boolean).join(' · ') || t.assignee_name || 'Nobody yet'}</small></span></button>
+  <div className={`task-line ${isOpen(t) ? '' : 'is-done'}`}><WhoButton t={t}/><button className="task-line-main" onClick={() => onOpen(t.id)}><span><b>{t.title}</b><small className={isLate(t) ? 'late' : ''}>{[t.client_name, isOpen(t) && dueWords(t)].filter(Boolean).join(' · ') || t.assignee_name || 'Nobody yet'}</small></span></button>
     {next && <button className="task-line-next" data-quiet onClick={e => onMove(t, next.to, e)} aria-label={`${next.label}: ${t.title}`}>{next.to === 'done' ? <Check size={17} strokeWidth={3}/> : <ArrowRight size={17}/>}<span>{next.to === 'review' ? 'Send' : next.label}</span></button>}</div>); };
 
 export const TasksPage = () => {

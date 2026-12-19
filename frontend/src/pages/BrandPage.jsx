@@ -30,7 +30,7 @@ const Nothing = ({ children }) => <div className="card"><p>{children}</p></div>;
 const useBrand = (id) => {
   const [b, setB] = useState(() => api.peek(`/brands/${id}`) || null), [error, setError] = useState('');
   const { data: plan, save, load } = usePosting(mondayOf(today()), 14);
-  useEffect(() => { setError(''); setB(api.peek(`/brands/${id}`) || null); api.get(`/brands/${id}`).then(setB).catch(e => setError(e.message)); }, [id]);
+  useEffect(() => { setError(''); setB(api.peek(`/brands/${id}`) || null); const get = () => api.get(`/brands/${id}`).then(setB).catch(e => setError(e.message)); get(); window.addEventListener('fm:tasks', get); return () => window.removeEventListener('fm:tasks', get); }, [id]);
   return { b, setB, error, plan, save, load };
 };
 

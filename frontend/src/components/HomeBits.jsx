@@ -9,7 +9,8 @@ import { prettyDay, tasksChanged } from '../lib/tasks';
 import { pointOf } from '../lib/useTasks';
 import { BrandBar, barWords } from './BrandBar';
 import { BrandFace } from './BrandFace';
-import { Avatar, toast } from './ui';
+import { WhoButton } from './Give';
+import { toast } from './ui';
 
 // Every day until a posting day: which brands still have no video for it. Tapping a brand says it's ready.
 export const PostingSoon = ({ coming, brands, base }) => {
@@ -29,7 +30,7 @@ export const ToReview = ({ list, setStatus, base }) => {
   const { setTaskId } = useWorkspace();
   return <section className="today-box review-box" aria-label="To review"><header><h2>To review</h2>{list.length > 0 && <b className="count-hot">{list.length}</b>}</header>
     <ul><AnimatePresence initial={false}>{list.slice(0, 4).map(t => <motion.li key={t.id} layout="position" exit={{ opacity: 0, x: 60 }} transition={{ type: 'spring', stiffness: 420, damping: 36 }}>
-      <Avatar initials={t.assignee_initials || '?'} size="md"/><button className="now-task" onClick={() => setTaskId(t.id)}><b>{t.title}</b><small>{[t.client_name, t.assignee_name?.split(' ')[0]].filter(Boolean).join(' · ')}</small></button>
+      <WhoButton t={t}/><button className="now-task" onClick={() => setTaskId(t.id)}><b>{t.title}</b><small>{[t.client_name, t.assignee_name?.split(' ')[0]].filter(Boolean).join(' · ')}</small></button>
       <button className="rv no" data-quiet onClick={e => setStatus(t, 'in_progress', pointOf(e))} aria-label={`${t.title} needs changes`} title="Needs changes"><Redo size={19}/></button><button className="rv yes" data-quiet onClick={e => setStatus(t, 'done', pointOf(e))} aria-label={`Approve ${t.title}`} title="Approve"><Check size={20} strokeWidth={3.5}/></button></motion.li>)}</AnimatePresence></ul>
     {!list.length && <p className="now-none">Nothing is waiting for your yes.</p>}
     {list.length > 4 && <Link to={`${base}/control?open=review`} className="now-link">All {list.length} <ArrowRight size={16}/></Link>}</section>;

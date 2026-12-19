@@ -20,7 +20,7 @@ const cap = (s) => s[0].toUpperCase() + s.slice(1), esc = (s) => s.replace(/[.*+
 
 // Colour for this card, or for the whole month at once
 const Paint = ({ c, onSave, onMonth, onClose }) => {
-  const now = cardColor(c), [color, setColor] = useState(now || '#8B5CF6'), month = monthIn(c.title), changed = color !== now;
+  const now = cardColor(c), [color, setColor] = useState(now || '#7C4DF2'), month = monthIn(c.title), changed = color !== now;
   return <div className={`card-panel ${changed ? 'is-dirty' : ''}`}><ColorWheel value={now} onChange={setColor}/>
     <div className="paint-try" style={{ '--k': color, color: onColor(color) }}>{c.title}</div>
     <div className="edit-acts"><button type="button" className="edit-save" onClick={() => onSave(color)}><Check size={18} strokeWidth={3}/> Use this colour</button>{month && <button type="button" className="edit-cancel" onClick={() => onMonth(month, color)}>Use it on every {cap(month)} card</button>}<button type="button" className="edit-cancel" onClick={onClose}><X size={18}/> Cancel</button>{c.color && <button type="button" className="edit-cancel" onClick={() => onSave(null)}>No own colour</button>}</div></div>;

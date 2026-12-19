@@ -1,7 +1,8 @@
 import { motion } from 'motion/react';
 import { useDraggable } from '@dnd-kit/core';
 import { Check, Clock, Flame } from '../lib/icons';
-import { Avatar, PrivateTag } from './ui';
+import { WhoButton } from './Give';
+import { PrivateTag } from './ui';
 import { dueDay, dueLabel, today } from '../lib/tasks';
 
 export const DueChip = ({ task }) => {
@@ -23,7 +24,7 @@ export const CardFace = ({ task, onToggle, lifted }) => (
     </div>
     <div className="tcard-meta">
       <span className="tcard-who">{task.client_name || task.project_title || ''}{task.is_private && <> <PrivateTag on/></>}</span><DueChip task={task}/>
-      {task.assignee_initials ? <span title={task.assignee_name}><Avatar initials={task.assignee_initials} size="sm"/></span> : task.status !== 'done' && <span title="Nobody yet"><Avatar initials="?" size="sm"/></span>}
+      {(task.status !== 'done' || task.assigned_to) && <WhoButton t={task}/>}
     </div>
   </div>
 );

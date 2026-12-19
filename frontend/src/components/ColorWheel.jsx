@@ -4,7 +4,7 @@ import { PALETTE, fromHsv, isHex, onColor, toHsv } from '../lib/color';
 
 // Ready colours first, then the whole wheel
 export const ColorWheel = ({ value, onChange }) => {
-  const start = isHex(value) ? value : '#8B5CF6', [hsv, setHsv] = useState(() => toHsv(start)), [text, setText] = useState(start.toUpperCase()), disc = useRef(), dimmed = useRef(false);
+  const start = isHex(value) ? value : '#7C4DF2', [hsv, setHsv] = useState(() => toHsv(start)), [text, setText] = useState(start.toUpperCase()), disc = useRef(), dimmed = useRef(false);
   const put = (next) => { const hex = fromHsv(next); setHsv(next); setText(hex); onChange(hex); };
   const pick = (hex) => { setHsv(toHsv(hex)); setText(hex.toUpperCase()); onChange(hex.toUpperCase()); };
   const at = (e) => { const r = disc.current.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1; put({ h: (Math.atan2(y, x) * 180 / Math.PI + 450) % 360, s: Math.min(1, Math.hypot(x, y)), v: dimmed.current ? hsv.v : 1 }); };

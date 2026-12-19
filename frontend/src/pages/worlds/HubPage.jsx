@@ -14,9 +14,11 @@ import { doneCount } from '../../lib/posting';
 import { pointOf, useTasks } from '../../lib/useTasks';
 import { many } from '../../lib/worldData';
 import { AlertInvite } from '../../components/AlertSwitch';
+import { WhoButton } from '../../components/Give';
+import { LiveStrip } from '../../components/LiveStrip';
 import { Buddy, nightTime } from '../../components/Buddy';
 import { dueWords, isLate, isOpen } from '../../components/TaskLine';
-import { Avatar, greeting } from '../../components/ui';
+import { greeting } from '../../components/ui';
 
 const COVER = { work: 'dunes', team: 'night', admin: 'pier' }, STICKER = { work: 'play', team: 'plane', admin: 'coins' }, SHOW = 4;
 
@@ -40,6 +42,7 @@ export const HubPage = () => {
   return (
     <div className="hub">
       <header className="hub-hi"><Buddy mood={mood} size={96}/><div><h1>{greeting(user.name)}</h1><p className="hub-say" key={line}>{line}</p></div></header>
+      {month && <LiveStrip tasks={tasks} month={month[1]} brands={month[2]} coming={month[0]} base={base} open={setTaskId}/>}
       <AlertInvite/>
       {month && <PostingSoon coming={month[0]} brands={month[2]} base={base}/>}
       <div className={`hub-cols ${admin ? 'three' : ''}`}>
@@ -48,7 +51,7 @@ export const HubPage = () => {
           <ul><AnimatePresence initial={false}>{rows.slice(0, SHOW).map(t => (
             <motion.li key={t.id} layout="position" exit={{ opacity: 0, x: 60 }} transition={{ type: 'spring', stiffness: 420, damping: 36 }} className={isLate(t) ? 'is-late' : ''}>
               <button className="tick" data-quiet aria-label={`Mark ${t.title} done`} onClick={e => setStatus(t, 'done', pointOf(e))}><Check size={15} strokeWidth={3.5}/></button>
-              <button className="now-task" onClick={() => setTaskId(t.id)}><b>{t.title}</b><small>{[t.client_name, dueWords(t)].filter(Boolean).join(' · ') || 'For today'}</small></button>{everyone && <Avatar initials={t.assignee_initials || '?'} size="sm"/>}</motion.li>))}</AnimatePresence></ul>
+              <button className="now-task" onClick={() => setTaskId(t.id)}><b>{t.title}</b><small>{[t.client_name, dueWords(t)].filter(Boolean).join(' · ') || 'For today'}</small></button>{everyone && <WhoButton t={t}/>}</motion.li>))}</AnimatePresence></ul>
           {!loading && !rows.length && <p className="now-none">Nothing is waiting for {admin ? 'anyone' : 'you'}.</p>}
           {rows.length > SHOW && <Link to={`${base}/today`} className="now-link">All {rows.length} <ArrowRight size={16}/></Link>}
           {slots.length > 0 && left > 0 && <Link to={`${base}/posting`} className="now-link"><CalendarCheck size={18}/>Posting day, {left} to finish <ArrowRight size={16}/></Link>}

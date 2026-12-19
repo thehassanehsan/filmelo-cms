@@ -33,7 +33,7 @@ export const TaskSheet = ({ id, onClose }) => {
   const { user } = useAuth(), { startFocus } = useWorkspace(), admin = user.role === 'admin';
   const [t, setT] = useState(() => (api.peek('/tasks') || []).find(x => x.id === id) || null), [notes, setNotes] = useState(null), [open, setOpen] = useState(null), [text, setText] = useState(''), [busy, setBusy] = useState(false), [del, setDel] = useState(false);
   const lists = useGet(admin ? ['/projects', '/users', '/brands'] : ['/brands']), close = useRef(onClose); close.current = onClose;
-  useEffect(() => { let on = true; api.get(`/tasks/${id}`).then(x => { if (on) { setT(x); setNotes(x.comments || []); } }).catch(e => { if (on) { toast.error(e.status === 404 ? 'That task is no longer here' : e.message); close.current(); } }); return () => { on = false; }; }, [id]);
+  useEffect(() => { let on = true; const get = () => api.get(`/tasks/${id}`).then(x => { if (on) { setT(x); setNotes(x.comments || []); } }).catch(e => { if (on) { toast.error(e.status === 404 ? 'That task is no longer here' : e.message); close.current(); } }); get(); window.addEventListener('fm:tasks', get); return () => { on = false; window.removeEventListener('fm:tasks', get); }; }, [id]);
 
   const save = useCallback(async (patch, after) => {
     const before = t; setT(o => ({ ...o, ...patch }));
@@ -49,7 +49,7 @@ export const TaskSheet = ({ id, onClose }) => {
 
   const [projects, users, brands] = admin ? lists || [] : [], people = (users || []).filter(u => u.role !== 'client' && u.is_active !== false && !u.pending), rate = Number(people.find(u => u.id === t.assigned_to)?.flat_rate) || 0, next = nextStep(t, admin), due = dueDay(t), flip = (k) => () => setOpen(open === k ? null : k);
   const say = async (e) => { e.preventDefault(); if (!text.trim()) return; setBusy(true); try { const c = await api.post(`/tasks/${id}/comments`, { content: text.trim() }); setNotes(l => [...(l || []), c]); setText(''); } catch (err) { toast.error(err.message); } finally { setBusy(false); } };
-  const remove = async () => { try { await api.delete(`/tasks/${id}`); tasksChanged(); toast.success('Task deleted'); onClose(); } catch (e) { toast.error(e.message); } };
+  const remove = async () => { try { await api.delete(`/tasks/${id}`); onClose(); setTimeout(tasksChanged); toast.success('Task deleted'); } catch (e) { toast.error(e.message); } };
   return (
     <Modal open onClose={onClose} title={t.title} size={`modal-task ${admin ? 'own-title' : ''}`}>
       <div className="task-sheet">

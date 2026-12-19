@@ -80,6 +80,20 @@ const create = async (req, given) => {
   return t;
 };
 router.post('/', requireRole('admin'), route(async (req, res) => res.status(201).json(await create(req, req.body))));
+// Several videos to one person in one go, with one message instead of ten
+router.put('/give', requireRole('admin'), route(async (req, res) => {
+  const ids = [...new Set(Array.isArray(req.body.ids) ? req.body.ids : [])].filter(x => /^[0-9a-f-]{36}$/i.test(x)).slice(0, 100), to = req.body.assigned_to || null;
+  if (!ids.length) fail(400, 'Choose the videos first');
+  if (to && !(await pool.query(`SELECT 1 FROM users u WHERE u.id=$1 AND u.role<>'client' AND u.is_active AND ${person(req.user)}`, [to])).rowCount) fail(400, 'Choose someone from the team');
+  const rate = await rateOf(to), list = (await fetch(req.user, 't.id=ANY($1)', [ids])).filter(t => t.assigned_to !== to), told = [];
+  for (const t of list) {
+    const was = await rateOf(t.assigned_to), pay = rate || (was && was === Number(t.monetary_value) ? 0 : t.monetary_value);
+    await pool.query('UPDATE tasks SET assigned_to=$1,monetary_value=$2,updated_at=NOW() WHERE id=$3', [to, pay, t.id]);
+    if (await seenBy(req, t)) told.push(t);
+  }
+  if (to && to !== req.user.id && told.length) await notify(to, told.length === 1 ? 'New task for you' : `${told.length} new tasks for you`, told.length === 1 ? told[0].title : `${told[0].client_name ? `${told[0].client_name}: ` : ''}${told.slice(0, 4).map(t => t.title).join(', ')}${told.length > 4 ? ' and more' : ''}`, 'task', told.length === 1 ? `tasks?task=${told[0].id}` : 'tasks');
+  res.json({ changed: list.length });
+}));
 router.put('/:id', route(async (req, res) => {
   const old = await one(req.user, req.params.id);
   if (req.user.role === 'admin' && 'assigned_to' in req.body && (req.body.assigned_to || null) !== old.assigned_to && !('monetary_value' in req.body)) {

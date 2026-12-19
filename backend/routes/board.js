@@ -22,6 +22,7 @@ const COLS = (user) => `k.id,k.brand_id,k.list_name,k.project_id,k.orion_url AS 
   CASE WHEN p.status='completed' THEN 'done' WHEN p.id IS NOT NULL AND k.stage='done' THEN 'in_progress' ELSE k.stage END AS stage,
   COALESCE((k.said->>'comments')::int,0)+(SELECT COUNT(*) FROM card_notes n WHERE n.card_id=k.id)::int AS comments,
   (SELECT COUNT(*) FROM tasks t WHERE t.project_id=k.project_id)::int AS videos,(SELECT COUNT(*) FROM tasks t WHERE t.project_id=k.project_id AND t.status='done')::int AS videos_done,
+  (SELECT COUNT(*) FROM tasks t WHERE t.project_id=k.project_id AND t.status<>'done' AND t.assigned_to IS NULL)::int AS nobody,ARRAY(SELECT DISTINCT t.assigned_to FROM tasks t JOIN users u ON u.id=t.assigned_to WHERE t.project_id=k.project_id AND ${person(user)}) AS makers,
   (SELECT COUNT(*) FROM card_checks x WHERE x.card_id=k.id)::int AS checks,(SELECT COUNT(*) FROM card_checks x WHERE x.card_id=k.id AND x.done)::int AS checks_done${user.sees_private ? `,(COALESCE(b.is_hidden,false) OR COALESCE(c.is_hidden,false) OR COALESCE(p.is_hidden,false)) AS is_private` : ''}`;
 const find = async (user, where, params = []) => (await pool.query(`SELECT ${COLS(user)} ${FROM} WHERE ${may(user)} AND ${where} ORDER BY k.pos,k.created_at DESC`, params)).rows;
 const HERE = 'k.archived_at IS NULL AND (NOT k.gone OR k.touched_at IS NOT NULL)';
@@ -30,6 +31,12 @@ const one = async (user, id) => (uuid(id) && (await find(user, 'k.id=$1', [id]))
 router.use(auth, staff);
 const admin = requireRole('admin');
 
+// One short code that changes when anything on screen might have changed, so open pages know when to look again
+router.get('/pulse', route(async (req, res) => {
+  const at = (t, more = '') => `(SELECT CONCAT(COUNT(*),'|',MAX(updated_at)${more}) FROM ${t})`;
+  const r = await pool.query(`SELECT md5(CONCAT_WS('/',${at('tasks')},${at('projects')},${at('clients')},${at('posting')},${at('cards', ",'|',MAX(touched_at)")},(SELECT CONCAT(COUNT(*),'|',COUNT(*) FILTER (WHERE done)) FROM card_checks),(SELECT COUNT(*) FROM card_notes),(SELECT COUNT(*) FROM task_comments),(SELECT CONCAT(COUNT(*),'|',COUNT(*) FILTER (WHERE is_active)) FROM brands),(SELECT CONCAT(COUNT(*),'|',COUNT(*) FILTER (WHERE is_active)) FROM users),(SELECT COUNT(*) FROM notifications WHERE user_id=$1 AND NOT is_read AND NOT is_cleared))) AS p`, [req.user.id]);
+  res.json({ pulse: r.rows[0].p });
+}));
 router.get('/', route(async (req, res) => {
   await addMissing();
   const [brands, cards, sent, link] = await Promise.all([rows(req.user), find(req.user, HERE), getSetting('orion_board', []), getSetting('orion_link')]);
@@ -107,7 +114,7 @@ router.put('/cards/:id', route(async (req, res) => {
   if ('stage' in b) { if (!STAGES.includes(b.stage)) fail(400, 'That stage does not exist'); put('stage', b.stage); if (old.project_id && (b.stage === 'done') !== (old.stage === 'done')) proj('status', b.stage === 'done' ? 'completed' : 'active'); }
   if ('notes' in b) put('notes', clean(b.notes));
   if ('color' in b) put('color', hex(b.color));
-  if ('labels' in b) put('labels', JSON.stringify((Array.isArray(b.labels) ? b.labels : []).filter(l => !blank(l?.n)).slice(0, 12).map(l => ({ n: String(l.n).trim().slice(0, 40), c: hex(l.c) || '#8B5CF6', ...(l.t ? { t: 1 } : {}) }))));
+  if ('labels' in b) put('labels', JSON.stringify((Array.isArray(b.labels) ? b.labels : []).filter(l => !blank(l?.n)).slice(0, 12).map(l => ({ n: String(l.n).trim().slice(0, 40), c: hex(l.c) || '#7C4DF2', ...(l.t ? { t: 1 } : {}) }))));
   let added = [];
   if ('people' in b) {
     const want = (Array.isArray(b.people) ? b.people : []).filter(uuid), ok = (await pool.query(`SELECT u.id FROM users u WHERE u.id=ANY($1) AND u.role<>'client' AND u.is_active AND ${person(req.user)}`, [want])).rows.map(r => r.id);

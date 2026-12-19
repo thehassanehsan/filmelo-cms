@@ -2,6 +2,7 @@ import { memo } from 'react';
 import { AlertCircle, CalendarDays, Check, EyeOff, Film, Flame, Hourglass, ListChecks, MessageSquare, Star } from '../lib/icons';
 import { cardColor, onColor } from '../lib/color';
 import { prettyDay, today } from '../lib/tasks';
+import { GiveAll } from './Give';
 import { Avatar } from './ui';
 
 export const FLAGS = { urgent: ['Urgent', Flame, '#FF3B2F'], waiting: ['Waiting for client', Hourglass, '#FFC400'], stuck: ['Stuck', AlertCircle, '#FF7A1A'], star: ['Important', Star, '#FFF15C'] };
@@ -9,7 +10,7 @@ export const cardStyle = (c) => { const k = cardColor(c); return k ? { '--k': k,
 
 // One card on the board, painted in its own colour
 export const BoardCard = memo(({ c, people, onOpen, onDone, lifted }) => {
-  const due = c.due_date, late = due && due < today() && c.stage !== 'done', flag = FLAGS[c.flag], Flag = flag?.[1], color = cardColor(c), done = c.stage === 'done', who = c.people.map(id => people.get(id)).filter(Boolean), p = c.videos ? c.videos_done / c.videos : 0;
+  const due = c.due_date, late = due && due < today() && c.stage !== 'done', flag = FLAGS[c.flag], Flag = flag?.[1], color = cardColor(c), done = c.stage === 'done', who = [...new Set([...c.people, ...(c.makers || [])])].map(id => people.get(id)).filter(Boolean), p = c.videos ? c.videos_done / c.videos : 0;
   return (
     <article className={`kc ${color ? 'paint' : ''} ${done ? 'is-done' : ''} ${lifted ? 'lifted' : ''}`} style={cardStyle(c)}>
       {flag && <span className="kc-flag" style={{ '--f': flag[2] }}><Flag size={15}/> {flag[0]}</span>}
@@ -22,6 +23,7 @@ export const BoardCard = memo(({ c, people, onOpen, onDone, lifted }) => {
         {c.checks > 0 && <span className={c.checks === c.checks_done ? 'full' : ''}><ListChecks size={16}/> {c.checks_done}/{c.checks}</span>}
         {c.comments > 0 && <span><MessageSquare size={15}/> {c.comments}</span>}
         {who.length > 0 && <span className="kc-who">{who.slice(0, 4).map(u => <Avatar key={u.id} initials={u.avatar_initials || u.name[0]} size="sm"/>)}</span>}</span>}
+      {onDone && !done && c.nobody > 0 && <GiveAll card={c.id} n={c.nobody}/>}
       {done && <span className="kc-stamp" aria-hidden="true">Done</span>}
     </article>
   );

@@ -1,6 +1,6 @@
 // Card colours: readable text on any colour, and what each month starts as
-export const PALETTE = ['#8B5CF6', '#1F63E9', '#22B8F0', '#12B5A6', '#2FA35A', '#9BD800', '#E8C400', '#FF8A1F', '#E5484D', '#F0509B', '#8A6A4F', '#3A4254'];
-const MONTH = { january: '#12B5A6', february: '#F0509B', march: '#2FA35A', april: '#22B8F0', may: '#9BD800', june: '#E8C400', july: '#E5484D', august: '#FF8A1F', september: '#8A6A4F', october: '#FF8A1F', november: '#1F63E9', december: '#8B5CF6' };
+export const PALETTE = ['#7C4DF2', '#1F63E9', '#22B8F0', '#12B5A6', '#2FA35A', '#9BD800', '#E8C400', '#FF8A1F', '#E5484D', '#F0509B', '#8A6A4F', '#3A4254'];
+const MONTH = { january: '#12B5A6', february: '#F0509B', march: '#2FA35A', april: '#22B8F0', may: '#9BD800', june: '#E8C400', july: '#E5484D', august: '#FF8A1F', september: '#8A6A4F', october: '#FF8A1F', november: '#1F63E9', december: '#7C4DF2' };
 export const monthIn = (title) => Object.keys(MONTH).find(m => new RegExp(`\\b${m}\\b`, 'i').test(title || '')) || null;
 export const cardColor = (c) => c.color || MONTH[monthIn(c.title)] || null;
 const rgb = (hex) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));

@@ -14,7 +14,7 @@ export const usePosting = (from, days = 7) => {
   const path = `/posting?from=${from}&days=${days}`;
   const [data, setData] = useState(() => api.peek(path) || null);
   const load = useCallback(() => api.get(path).then(setData).catch(e => toast.error(e.message)), [path]);
-  useEffect(() => { setData(api.peek(path) || null); load(); }, [path, load]);
+  useEffect(() => { setData(api.peek(path) || null); load(); window.addEventListener('fm:tasks', load); return () => window.removeEventListener('fm:tasks', load); }, [path, load]);
   const put = (slot) => setData(d => d && ({ ...d, slots: d.slots.map(s => s.brand_id === slot.brand_id && s.date === slot.date ? slot : s) }));
   const save = async (slot, body) => {
     const checks = { ...slot.checks, ...Object.fromEntries(Object.entries(body.checks || {}).map(([k, v]) => [k, { done: v }])) };

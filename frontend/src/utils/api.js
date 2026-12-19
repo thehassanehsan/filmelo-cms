@@ -8,6 +8,9 @@ const times = new Map(), asking = new Map();
 let round = 0; // goes up with every change, so an answer from before it is never reused
 export const forget = () => { seen.clear(); times.clear(); asking.clear(); round++; };
 
+// Ask again next time, but keep showing the last answer until the new one is here
+export const stale = () => { times.clear(); asking.clear(); round++; };
+
 // The super admin can switch to what everyone else sees
 export const viewingAsTeam = () => { try { return sessionStorage.getItem('fm_view_as') === 'team'; } catch { return false; } };
 export const viewAsTeam = (on) => { on ? sessionStorage.setItem('fm_view_as', 'team') : sessionStorage.removeItem('fm_view_as'); forget(); location.reload(); };
@@ -47,7 +50,7 @@ const request = async (method, path, body) => {
 
 // Lists loaded moments ago are reused, so moving between pages is instant. Any change made here
 // starts afresh, and things that must be live (chats, alerts, sign-in) always ask the server.
-const LIVE = /^\/(messages|teamchat|notifications|auth|orion|activity|private)/, FRESH = 45000;
+const LIVE = /^\/(messages|teamchat|notifications|auth|orion|activity|private|board\/pulse)/, FRESH = 45000;
 const get = (path) => {
   if (LIVE.test(path)) return request('GET', path);
   if (times.get(path) > Date.now() - FRESH && seen.has(path)) return Promise.resolve(seen.get(path));

@@ -9,7 +9,7 @@ import { api } from '../../utils/api';
 import { Modal, Confirm, Badge, EmptyState, Spinner, toast, Avatar, PrivateTag } from '../../components/ui';
 
 const PRESET_COLORS = [
-  '#0D4F55','#E8008A','#D4E800','#3b82f6','#f97316','#8b5cf6',
+  '#0D4F55','#E8008A','#D4E800','#3b82f6','#f97316','#7c4df2',
   '#059669','#ef4444','#d97706','#0ea5e9','#ec4899','#14b8a6',
 ];
 
