@@ -5,6 +5,9 @@ import { Art } from '../../components/Art';
 import { artFor } from '../../lib/art';
 import { formFrom } from '../../lib/form';
 import { api } from '../../utils/api';
+import { useWorkspace } from '../../context/WorkspaceContext';
+import { Few } from '../../components/Fold';
+import { TaskLine, isOpen } from '../../components/TaskLine';
 import { Modal, Confirm, Badge, PriorityBadge, EmptyState, Spinner, ProgressBar, fmtDate, fmtCurrency, toast, Avatar, PrivateTag } from '../../components/ui';
 
 const ProjectForm = ({ initial, clients, users, onSave, onClose }) => {
@@ -78,36 +81,12 @@ const ProjectForm = ({ initial, clients, users, onSave, onClose }) => {
 };
 
 // Project detail view with tasks inside
-const ProjectDetail = ({ project, users, onClose, onTaskCreated }) => {
-  const [tasks, setTasks] = useState([]);
-  const [loadingTasks, setLoadingTasks] = useState(true);
-  const [showTaskForm, setShowTaskForm] = useState(false);
-  const [taskForm, setTaskForm] = useState({ title:'', assigned_to:'', priority:'medium', due_date:'', monetary_value:'', description:'' });
-  const [saving, setSaving] = useState(false);
-  const setT = k => e => setTaskForm(f=>({...f,[k]:e.target.value}));
-
+const ProjectDetail = ({ project }) => {
+  const { setPanel } = useWorkspace(), [tasks, setTasks] = useState(null);
   useEffect(() => {
-    api.get(`/tasks?project_id=${project.id}`).then(setTasks).catch(()=>{}).finally(()=>setLoadingTasks(false));
+    const load = () => api.get(`/tasks?project_id=${project.id}`).then(setTasks).catch(e => toast.error(e.message));
+    load(); window.addEventListener('fm:tasks', load); return () => window.removeEventListener('fm:tasks', load);
   }, [project.id]);
-
-  const addTask = async (e) => {
-    e.preventDefault(); setSaving(true);
-    try {
-      const t = await api.post('/tasks', { ...taskForm, project_id: project.id, monetary_value: taskForm.monetary_value||0 });
-      setTasks(prev=>[...prev, t]);
-      setTaskForm({ title:'', assigned_to:'', priority:'medium', due_date:'', monetary_value:'', description:'' });
-      setShowTaskForm(false);
-      onTaskCreated?.();
-      toast.success('Task added');
-    } catch(err) { toast.error(err.message); } finally { setSaving(false); }
-  };
-
-  const markDone = async (task) => {
-    try { const updated = await api.put(`/tasks/${task.id}`, { status: task.status==='done'?'todo':'done' }); setTasks(prev=>prev.map(t=>t.id===updated.id?updated:t)); }
-    catch (err) { toast.error(err.message); }
-  };
-
-  const professionals = users.filter(u=>u.role!=='client');
 
   return (
     <div>
@@ -149,56 +128,10 @@ const ProjectDetail = ({ project, users, onClose, onTaskCreated }) => {
 
       <hr className="divider" />
 
-      {/* Tasks section */}
       <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:'0.75rem'}}>
-        <div style={{fontFamily:'var(--font-display)',fontWeight:700,fontSize:'0.9rem'}}>Tasks ({tasks.length})</div>
-        <button className="btn btn-primary btn-sm" onClick={()=>setShowTaskForm(s=>!s)}><Plus size={13}/> Add Task</button>
+        <h4>Tasks</h4><button className="btn btn-primary btn-sm" onClick={() => setPanel({ create: { project_id: project.id } })}><Plus size={13}/> Add task</button>
       </div>
-
-      {showTaskForm && (
-        <form onSubmit={addTask} style={{background:'var(--surface2)',border:'1.5px solid var(--border)',borderRadius:'var(--radius)',padding:'1rem',marginBottom:'1rem'}}>
-          <div className="form-row">
-            <div className="form-group" style={{marginBottom:'0.75rem'}}><label className="form-label">Task Title *</label><input className="form-input" value={taskForm.title} onChange={setT('title')} required placeholder="Edit video…" /></div>
-            <div className="form-group" style={{marginBottom:'0.75rem'}}><label className="form-label">Assign To</label>
-              <select className="form-select" value={taskForm.assigned_to} onChange={setT('assigned_to')}>
-                <option value="">Unassigned</option>
-                {professionals.map(u=><option key={u.id} value={u.id}>{u.name}</option>)}
-              </select>
-            </div>
-          </div>
-          <div className="form-row">
-            <div className="form-group" style={{marginBottom:'0.75rem'}}><label className="form-label">Priority</label>
-              <select className="form-select" value={taskForm.priority} onChange={setT('priority')}>
-                <option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="urgent">Urgent</option>
-              </select>
-            </div>
-            <div className="form-group" style={{marginBottom:'0.75rem'}}><label className="form-label">Due Date</label><input className="form-input" type="date" value={taskForm.due_date} onChange={setT('due_date')} /></div>
-          </div>
-          <div className="form-row">
-            <div className="form-group" style={{marginBottom:'0.75rem'}}><label className="form-label">Value (PKR/USD)</label><input className="form-input" type="number" value={taskForm.monetary_value} onChange={setT('monetary_value')} placeholder="1000" /></div>
-            <div style={{display:'flex',alignItems:'flex-end',paddingBottom:'0.75rem',gap:'0.5rem'}}>
-              <button type="submit" className="btn btn-primary btn-sm" disabled={saving}>{saving?<Spinner/>:'Add Task'}</button>
-              <button type="button" className="btn btn-secondary btn-sm" onClick={()=>setShowTaskForm(false)}>Cancel</button>
-            </div>
-          </div>
-        </form>
-      )}
-
-      {loadingTasks ? <div style={{textAlign:'center',padding:'1rem'}}><Spinner /></div> :
-       tasks.length===0 ? <p style={{color:'var(--text3)',fontSize:'0.84rem'}}>No tasks yet. Add the first one above.</p> :
-       tasks.map(t => (
-        <div key={t.id} style={{display:'flex',alignItems:'center',gap:'0.75rem',padding:'0.65rem 0.85rem',background:'var(--surface2)',border:'1.5px solid var(--border)',borderRadius:'var(--radius)',marginBottom:'0.4rem'}}>
-          <input type="checkbox" checked={t.status==='done'} onChange={()=>markDone(t)} style={{accentColor:'var(--teal)',width:20,height:20,cursor:'pointer'}} aria-label={`Mark ${t.title} done`} />
-          <div style={{flex:1,minWidth:0}}>
-            <div style={{fontWeight:500,fontSize:'0.84rem',color:t.status==='done'?'var(--text3)':'var(--text)',textDecoration:t.status==='done'?'line-through':'none',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{t.title}</div>
-            <div style={{fontSize:'0.8125rem',color:'var(--text3)'}}>
-              {t.assignee_name||'Unassigned'} {t.due_date?`· Due ${fmtDate(t.due_date)}`:''} {t.monetary_value>0?`· ${fmtCurrency(t.monetary_value)}`:''}
-            </div>
-          </div>
-          <PriorityBadge priority={t.priority} />
-          <Badge status={t.status} />
-        </div>
-      ))}
+      {!tasks ? <div className="center-pad"><Spinner/></div> : <Few n={8} empty="No tasks yet.">{[...tasks].sort((x, y) => isOpen(y) - isOpen(x)).map(t => <TaskLine key={t.id} t={t} brand={false}/>)}</Few>}
     </div>
   );
 };
@@ -309,7 +242,7 @@ export const ProjectsPage = ({ adminView = true }) => {
 
       {/* Project Detail Modal */}
       <Modal open={!!detail} onClose={()=>setDetail(null)} title={detail?.title} size="modal-lg">
-        {detail && <ProjectDetail project={detail} users={users} onClose={()=>setDetail(null)} onTaskCreated={load} />}
+        {detail && <ProjectDetail project={detail}/>}
       </Modal>
 
       <Modal open={!!modal} onClose={()=>setModal(null)} title={modal?.project?'Edit Project':'New Project'} size="modal-lg">

@@ -40,7 +40,7 @@ router.put('/archive/:kind/:id', archive, route(async (req, res) => {
 router.get('/:id', route(async (req, res) => {
   const b = await one(req.user, req.params.id), v = `${visible(req.user, 'p', 'c')} AND ${current(req.user, 'p')}`;
   const projects = b.client_id ? (await pool.query(`SELECT p.id,p.title,p.status,p.due_date, COUNT(t.id)::int AS tasks, COUNT(t.id) FILTER (WHERE t.status='done')::int AS done
-    FROM projects p JOIN clients c ON c.id=p.client_id LEFT JOIN tasks t ON t.project_id=p.id WHERE p.client_id=$1 AND ${v} ${req.user.role === 'admin' ? '' : 'AND EXISTS (SELECT 1 FROM project_members m WHERE m.project_id=p.id AND m.user_id=$2)'} GROUP BY p.id ORDER BY p.created_at DESC LIMIT 20`, req.user.role === 'admin' ? [b.client_id] : [b.client_id, req.user.id])).rows : [];
+    FROM projects p JOIN clients c ON c.id=p.client_id LEFT JOIN tasks t ON t.project_id=p.id WHERE p.client_id=$1 AND ${v} GROUP BY p.id ORDER BY p.created_at DESC LIMIT 20`, [b.client_id])).rows : [];
   res.json({ ...shape(req.user, b, true), projects });
 }));
 router.put('/:id', requireRole('admin'), route(async (req, res) => {

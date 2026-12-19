@@ -24,7 +24,7 @@ const Clock = () => {
 
 export const TodayPage = () => {
   const { user } = useAuth();
-  const { startFocus, focus, focusLeft, setFocusOpen } = useWorkspace();
+  const { setTaskId, startFocus, focus, focusLeft, setFocusOpen } = useWorkspace();
   const { tasks, loading, setStatus, plan } = useTasks();
   const [stats, setStats] = useState(() => (user.role === 'admin' && api.peek('/dashboard/stats')) || null);
   const isAdmin = user.role === 'admin';
@@ -89,7 +89,7 @@ export const TodayPage = () => {
             {[...open, ...done].map(t => (
               <motion.li key={t.id} layout exit={{ opacity: 0, scale: .96 }} transition={{ type: 'spring', stiffness: 420, damping: 36 }} className={t.status === 'done' ? 'is-done' : ''}>
                 <button className="tick" aria-pressed={t.status === 'done'} aria-label={t.status === 'done' ? `Reopen ${t.title}` : `Mark ${t.title} done`} onClick={e => setStatus(t, t.status === 'done' ? 'todo' : 'done', pointOf(e))}><Check size={14} strokeWidth={3.5}/></button>
-                <Link to={`${base}/tasks?task=${t.id}`}><strong>{t.title}</strong><span>{[t.client_name, t.project_title].filter(Boolean).join(' · ') || 'No project'}</span></Link>
+                <button className="plan-open" onClick={() => setTaskId(t.id)}><strong>{t.title}</strong><span>{[t.client_name, t.project_title].filter(Boolean).join(' · ') || 'No project'}</span></button>
                 <DueChip task={t}/>
               </motion.li>
             ))}

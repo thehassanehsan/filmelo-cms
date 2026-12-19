@@ -16,14 +16,16 @@ export const GetAppPage = () => {
     <section className="card" key="android">
       <div className="stat-icon"><Smartphone size={20}/></div>
       <h2>Android</h2>
-      <a className="btn btn-primary btn-lg" href={APK} download="Filmelo.apk"><Download size={18}/> Download the app</a>
-      <ol><li>Open the downloaded file, <b>Filmelo.apk</b>.</li><li>If Android asks, allow your browser to install apps.</li><li>Tap <b>Install</b>, then open Filmelo.</li></ol>
+      {prompt ? <button className="btn btn-primary btn-lg" onClick={() => prompt.prompt()}><Download size={18}/> Install Filmelo</button>
+        : <ol><li>Open this site in <b>Chrome</b>.</li><li>Tap the <b>⋮</b> menu at the top right.</li><li>Tap <b>Add to Home screen</b>, then <b>Install</b>.</li></ol>}
+      <p>Then open it and tap <b>Turn on</b> for notifications.</p>
+      <p><a href={APK} download="Filmelo.apk">The older app file</a> still works, but it can’t show notifications.</p>
     </section>,
     <section className="card" key="iphone">
       <div className="stat-icon"><Smartphone size={20}/></div>
       <h2>iPhone</h2>
       <p>Apple doesn’t allow app files from a website, so you add Filmelo to the Home Screen. It opens full screen like any other app.</p>
-      <ol><li>Open this site in <b>Safari</b>.</li><li>Tap the <b>Share</b> button.</li><li>Choose <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol>
+      <ol><li>Open this site in <b>Safari</b>.</li><li>Tap the <b>Share</b> button.</li><li>Choose <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open it from the new icon and tap <b>Turn on</b> for notifications.</li></ol>
       <p>Already have the Filmelo icon from before 19 December? Remove it and add it again to get the new full-screen look.</p>
     </section>,
   ];

@@ -10,6 +10,7 @@ import { Avatar, PrivateTag, toast } from '../../components/ui';
 import { dueDay, prettyDay, tasksChanged } from '../../lib/tasks';
 import { brandOf, useWorld } from '../../lib/worldData';
 import { worlds } from '../../lib/worlds';
+import { useWorkspace } from '../../context/WorkspaceContext';
 import { api } from '../../utils/api';
 import { Wait } from './WorkPage';
 
@@ -37,8 +38,15 @@ export const CrewPage = () => {
 
 export const PersonPage = () => { const w = useWorld(), { id } = useParams(); return w ? <Person w={w} id={id}/> : <Wait/>; };
 
+// Which businesses someone may open, besides the ones their tasks already bring
+const Access = ({ w, p }) => {
+  const [on, setOn] = useState(() => new Set(w.clients.filter(c => c.people?.includes(p.id)).map(c => c.id))), has = new Set(p.open.map(t => t.client_name));
+  const flip = async (c) => { const add = !on.has(c.id), next = new Set(on); add ? next.add(c.id) : next.delete(c.id); setOn(next); try { await api.put(`/clients/${c.id}/people`, { user_id: p.id, on: add }); } catch (e) { setOn(on); toast.error(e.message); } };
+  return <div className="access"><h3>Businesses {p.name.split(' ')[0]} can open</h3><p>A business also opens by itself while they have a task for it.</p><div className="picks wrap">{w.clients.map(c => <button key={c.id} className="pick" aria-pressed={on.has(c.id) || has.has(c.company_name)} disabled={has.has(c.company_name) && !on.has(c.id)} onClick={() => flip(c)}>{c.company_name}</button>)}</div></div>;
+};
+
 const Person = ({ w, id }) => {
-  const [hidden, setHidden] = useState(null);
+  const [hidden, setHidden] = useState(null), { setTaskId } = useWorkspace();
   const p = w.people.find(x => x.id === id), { base } = w, me = id === w.user.id;
   if (!p) return <div className="world"><p className="quiet">This person is no longer here.</p><Link className="btn btn-secondary" to={`${base}/crew`}>Back to Team</Link></div>;
   const moving = p.open.filter(t => t.status !== 'todo'), late = p.open.filter(isLate).length;
@@ -48,9 +56,9 @@ const Person = ({ w, id }) => {
     <div className="world"><div className="who-head"><Avatar initials={p.initials} size="xl"/><div><h1>{p.name}</h1><p>{p.open.length ? `${p.open.length} open${late ? `, ${late} late` : ''}` : 'Free right now'}{timed.length > 2 ? ` · ${Math.round(onTime / timed.length * 100)}% on time` : ''} <PrivateTag on={hidden ?? p.is_hidden}/></p></div>{!me && 'is_hidden' in p && <HideButton kind="user" item={{ id: p.id, is_hidden: hidden ?? p.is_hidden }} name={p.name} onChange={setHidden}/>}</div>
       <Folds start="tasks">
         <Fold id="tasks" label={me ? 'My tasks' : 'Tasks'} count={p.open.length} hint="Soonest first"><Few n={6} empty="Nothing open.">{[...p.open].sort(byDue).map(t => <TaskLine key={t.id} t={t} base={base} who={false} stage={false}/>)}</Few></Fold>
-        <Fold id="brands" label="Brands" count={names.length} hint={me ? 'Who you make videos for' : `Who ${p.name.split(' ')[0]} makes videos for`}><Few empty="No brands yet.">{names.map(({ n, list }) => { const b = brandOf(w, n), o = list.filter(isOpen).length; return <Line key={n} to={b.id ? `${base}/brands/${b.id}` : undefined} face={<BrandFace brand={b} size={48}/>} name={n} note={o ? `${o} open` : 'All finished'} end={<Meter done={list.length - o} total={list.length}/>}/>; })}</Few></Fold>
+        <Fold id="brands" label="Brands" count={names.length} hint={me ? 'Who you make videos for' : `Who ${p.name.split(' ')[0]} makes videos for`}><Few empty="No brands yet.">{names.map(({ n, list }) => { const b = brandOf(w, n), o = list.filter(isOpen).length; return <Line key={n} to={b.id ? `${base}/brands/${b.id}` : undefined} face={<BrandFace brand={b} size={48}/>} name={n} note={o ? `${o} open` : 'All finished'} end={<Meter done={list.length - o} total={list.length}/>}/>; })}</Few>{w.admin && p.role === 'professional' && <Access w={w} p={p}/>}</Fold>
         <Fold id="progress" label="In progress" count={moving.length} hint="How far each video is"><Few empty="Nothing is being worked on.">{moving.map(t => <div key={t.id} className="video-line"><TaskLine t={t} base={base} who={false} stage={false}/><Stage status={t.status}/></div>)}</Few></Fold>
-        <Fold id="done" label="Completed" count={p.done.length} hint="Finished videos and tasks"><Few n={8} empty="Nothing finished yet.">{[...p.done].sort((a, b) => String(b.completed_at || '').localeCompare(String(a.completed_at || ''))).map(t => <Line key={t.id} to={`${base}/tasks?task=${t.id}`} name={t.title} note={[t.client_name, t.completed_at && `finished ${prettyDay(String(t.completed_at).slice(0, 10), { day: 'numeric', month: 'short' })}`].filter(Boolean).join(' · ')}/>)}</Few></Fold>
+        <Fold id="done" label="Completed" count={p.done.length} hint="Finished videos and tasks"><Few n={8} empty="Nothing finished yet.">{[...p.done].sort((a, b) => String(b.completed_at || '').localeCompare(String(a.completed_at || ''))).map(t => <Line key={t.id} onClick={() => setTaskId(t.id)} name={t.title} note={[t.client_name, t.completed_at && `finished ${prettyDay(String(t.completed_at).slice(0, 10), { day: 'numeric', month: 'short' })}`].filter(Boolean).join(' · ')}/>)}</Few></Fold>
         <Fold id="map" label="Map" hint={`${me ? 'Your' : 'Their'} brands and videos, branch by branch`} all={w.admin ? ['Open the map', `${base}/team-map?who=${p.id}`] : null}>{names.length ? <MindMap inline root={personTree(w, p)} start={{ [`${p.id}/b:${names[0].n}`]: true }} label={`Mind map of ${p.name}’s work`}/> : <p className="quiet">No brand work yet.</p>}</Fold>
         {!w.admin && <Fold id="more" label="More" hint="Chat, my day, pay, settings"><Tools pages={worlds('professional')[1].pages}/></Fold>}
       </Folds></div>

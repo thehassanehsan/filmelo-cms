@@ -2,12 +2,12 @@ const router = require('express').Router();
 const { pool } = require('../db/schema');
 const { auth, requireRole } = require('../middleware/auth');
 const { fail, route, blank, changes } = require('../lib/http');
-const { current, visible, privateFlag, person, canSeeClient, log } = require('../lib/access');
+const { current, mine, visible, privateFlag, person, canSeeClient, log } = require('../lib/access');
 
 const FIELDS = { title: { required: true, label: 'Title' }, description: {}, notes: {}, client_id: {}, status: { empty: 'active' }, priority: { empty: 'medium' }, start_date: {}, due_date: {}, budget: {}, spent: { empty: 0 }, drive_link: { link: true }, tags: { empty: [] } };
 const fetch = async (user, where = 'TRUE', params = []) => {
   const scope = user.role === 'client' ? `c.user_id='${user.id}' AND p.orion_card IS NULL AND ${visible(user, 'p')}`
-    : user.role === 'professional' ? `${visible(user, 'p', 'c')} AND (p.created_by='${user.id}' OR EXISTS (SELECT 1 FROM project_members m WHERE m.project_id=p.id AND m.user_id='${user.id}') OR EXISTS (SELECT 1 FROM tasks t WHERE t.project_id=p.id AND t.assigned_to='${user.id}'))`
+    : user.role === 'professional' ? `${visible(user, 'p', 'c')} AND (${mine(user, 'p.client_id')} OR (p.client_id IS NULL AND (p.created_by='${user.id}' OR EXISTS (SELECT 1 FROM project_members m WHERE m.project_id=p.id AND m.user_id='${user.id}') OR EXISTS (SELECT 1 FROM tasks t WHERE t.project_id=p.id AND t.assigned_to='${user.id}'))))`
     : visible(user, 'p', 'c');
   const r = await pool.query(`SELECT p.*, c.company_name AS client_name, c.contact_name AS client_contact${privateFlag(user, 'p', 'c')} FROM projects p LEFT JOIN clients c ON c.id=p.client_id WHERE ${scope} AND ${where} ORDER BY p.created_at DESC`, params);
   for (const p of r.rows) {

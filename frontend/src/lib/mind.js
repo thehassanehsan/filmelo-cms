@@ -7,7 +7,7 @@ const DONE = ['done', 'final'];
 const order = { in_progress: 0, review: 1, revision: 1, todo: 2, draft: 2, done: 3, final: 3 };
 const finished = (l) => l.filter(x => DONE.includes(x.status)).length;
 
-const taskLeaf = (t, base, who) => ({ id: `t:${t.id}`, kind: 'leaf', name: t.title, status: t.status, late: isLate(t), note: [who && (t.assignee_name || 'Nobody yet'), isOpen(t) && dueWords(t)].filter(Boolean).join(' · '), to: `${base}/tasks?task=${t.id}` });
+const taskLeaf = (t, base, who) => ({ id: `t:${t.id}`, kind: 'leaf', name: t.title, status: t.status, late: isLate(t), note: [who && (t.assignee_name || 'Nobody yet'), isOpen(t) && dueWords(t)].filter(Boolean).join(' · '), task: t.id });
 const leaves = (list, base, who) => [...list].sort((a, b) => order[a.status] - order[b.status]).map(t => taskLeaf(t, base, who));
 
 const brandNode = (w, name, list, key) => {

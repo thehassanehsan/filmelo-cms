@@ -2,11 +2,11 @@ const router = require('express').Router();
 const { pool } = require('../db/schema');
 const { auth, requireRole, staff } = require('../middleware/auth');
 const { fail, route, blank, changes } = require('../lib/http');
-const { current, visible, privateFlag, named, canSeeClient, canSeeProject, log, notify } = require('../lib/access');
+const { current, visible, mine, privateFlag, named, canSeeClient, canSeeProject, log, notify } = require('../lib/access');
 
 const FIELDS = { title: { required: true, label: 'Title' }, type: { empty: 'monthly' }, client_id: { required: true, label: 'Client' }, project_id: {}, content: { json: true, empty: {} }, summary: {}, period_start: {}, period_end: {}, status: { empty: 'draft' }, drive_link: { link: true } };
 const fetch = async (user, where = 'TRUE', params = []) => {
-  const scope = user.role === 'client' ? `c.user_id='${user.id}' AND r.status='published' AND ${visible(user, 'p')}` : visible(user, 'p', 'c');
+  const scope = user.role === 'client' ? `c.user_id='${user.id}' AND r.status='published' AND ${visible(user, 'p')}` : `${visible(user, 'p', 'c')} AND (${mine(user, 'r.client_id')} OR r.created_by='${user.id}')`;
   return (await pool.query(`SELECT r.*, c.company_name AS client_name, p.title AS project_title, ${named(user)} AS created_by_name${privateFlag(user, 'p', 'c')}
     FROM reports r LEFT JOIN clients c ON c.id=r.client_id LEFT JOIN projects p ON p.id=r.project_id LEFT JOIN users u ON u.id=r.created_by WHERE ${scope} AND ${where} ORDER BY r.created_at DESC`, params)).rows;
 };

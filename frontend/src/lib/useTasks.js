@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../utils/api';
 import { toast } from '../components/ui';
+import { play } from './sound';
 import { celebrate } from './celebrate';
 import { COLS, savePlan } from './tasks';
 
@@ -24,7 +25,7 @@ export const useTasks = () => {
   const setStatus = useCallback(async (task, status, point) => {
     if (task.status === status) return;
     patch(task.id, { status });
-    if (status === 'done') celebrate(point?.x, point?.y);
+    if (status === 'done') celebrate(point?.x, point?.y); else play('stage', COLS.findIndex(c => c.key === status));
     try {
       patch(task.id, await api.put(`/tasks/${task.id}`, { status }));
       toast.success(`Moved to ${COLS.find(c => c.key === status).label}`, { label: 'Undo', run: () => setStatus({ ...task, status }, task.status) });

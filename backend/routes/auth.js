@@ -85,6 +85,7 @@ router.post('/reset-password', route(async (req, res) => {
   strong(password);
   const r = await pool.query('UPDATE users SET password_hash=$1, password_changed_at=NOW(), reset_token=NULL, reset_token_expires=NULL WHERE reset_token=$2 AND reset_token_expires>NOW() RETURNING id', [await bcrypt.hash(password, 12), sha(token)]);
   if (!r.rowCount) { miss(`p:${req.ip}`); fail(400, 'This reset link has expired. Please ask for a new one.'); }
+  await pool.query('DELETE FROM push_subs WHERE user_id=$1', [r.rows[0].id]);
   res.json({ message: 'Password updated' });
 }));
 
@@ -102,6 +103,7 @@ router.put('/profile', auth, route(async (req, res) => {
     if (blank(current_password) || !(await bcrypt.compare(current_password, user.password_hash))) fail(400, 'Your current password isn\'t right');
     strong(new_password);
     const r = await pool.query('UPDATE users SET password_hash=$1, password_changed_at=NOW() WHERE id=$2 RETURNING *', [await bcrypt.hash(new_password, 12), user.id]);
+    await pool.query('DELETE FROM push_subs WHERE user_id=$1', [user.id]); // this device turns its alerts back on by itself
     token = sign(r.rows[0]); // keeps this device signed in; every other one is signed out
   }
   const newName = name?.trim() || user.name;

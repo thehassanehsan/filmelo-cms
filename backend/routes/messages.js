@@ -2,12 +2,12 @@ const router = require('express').Router();
 const { pool } = require('../db/schema');
 const { auth, requireRole } = require('../middleware/auth');
 const { fail, route, blank } = require('../lib/http');
-const { visible, person, named, initialled, notify } = require('../lib/access');
+const { visible, mine, person, named, initialled, notify } = require('../lib/access');
 
 // Only the two people in a chat read it. Earlier wording of an edited message isn't shown to the other person.
 const cols = (user) => `m.id,m.sender_id,m.receiver_id,CASE WHEN m.is_deleted THEN '[Message deleted]' ELSE m.content END AS content,m.is_read,m.is_edited,m.is_deleted,m.created_at,m.updated_at,${named(user, 's')} AS sender_name,${initialled(user, 's')} AS sender_initials,CASE WHEN m.forwarded_from IS NOT NULL THEN COALESCE(${named(user, 'fu')},'someone') END AS forwarded_from_name`;
 const JOINS = `LEFT JOIN users s ON s.id=m.sender_id LEFT JOIN messages f ON f.id=m.forwarded_from LEFT JOIN users fu ON fu.id=f.sender_id`;
-const shown = (user) => `NOT EXISTS (SELECT 1 FROM clients c WHERE c.user_id=u.id AND NOT (${visible(user, 'c')})) AND ${person(user)}`;
+const shown = (user) => `NOT EXISTS (SELECT 1 FROM clients c WHERE c.user_id=u.id AND NOT (${visible(user, 'c')})) AND ${person(user)}${user.role === 'professional' ? ` AND (u.role<>'client' OR EXISTS (SELECT 1 FROM clients c WHERE c.user_id=u.id AND (${mine(user, 'c.id')} OR '${user.id}'=ANY(COALESCE(c.allowed_message_user_ids,'{}')))))` : ''}`;
 const contacts = async (user, id) => {
   const base = 'u.id,u.name,u.role,u.avatar_initials', one = `${id ? `AND u.id='${id}'` : ''} AND ${person(user)}${user.is_hidden ? ' AND u.is_super' : ''}`; // a hidden person writes to the super admin only: nobody else could answer
   if (user.role === 'client') return (await pool.query(`SELECT ${base} FROM users u WHERE u.is_active=true ${one} AND u.role<>'client' AND u.id=ANY(SELECT unnest(allowed_message_user_ids) FROM clients WHERE user_id=$1) ORDER BY u.name`, [user.id])).rows;

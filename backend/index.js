@@ -15,7 +15,7 @@ app.use((req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 
 app.get('/health', (req, res) => res.json({ status: 'ok', time: new Date().toISOString(), build: 'v5-studio', commit: (process.env.RENDER_GIT_COMMIT || process.env.RAILWAY_GIT_COMMIT_SHA || '').slice(0, 7) }));
 
-for (const name of ['auth', 'users', 'clients', 'projects', 'tasks', 'reports', 'messages', 'deliverables', 'dailyreports', 'teamchat', 'drive', 'sales', 'accounting', 'export', 'brands', 'posting', 'posts', 'orion']) {
+for (const name of ['auth', 'users', 'clients', 'projects', 'tasks', 'reports', 'messages', 'deliverables', 'dailyreports', 'teamchat', 'drive', 'sales', 'accounting', 'export', 'brands', 'posting', 'posts', 'push', 'orion']) {
   app.use(`/api/${name}`, require(`./routes/${name}`));
 }
 app.use('/api', require('./routes/misc'));
@@ -23,5 +23,5 @@ app.use((req, res) => res.status(404).json({ error: 'Not found' }));
 app.use(errors);
 
 const PORT = process.env.PORT || 5000;
-initDB().then(() => app.listen(PORT, '0.0.0.0', () => console.log(`🚀 Running on port ${PORT}`)))
+initDB().then(() => { require('./lib/push').start(); return app.listen(PORT, '0.0.0.0', () => console.log(`🚀 Running on port ${PORT}`)); })
   .catch(err => { console.error('❌ Startup failed:', err.message); process.exit(1); });

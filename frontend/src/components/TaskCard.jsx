@@ -1,10 +1,8 @@
 import { motion } from 'motion/react';
 import { useDraggable } from '@dnd-kit/core';
-import { Check, Clock, GripVertical } from '../lib/icons';
+import { Check, Clock, Flame } from '../lib/icons';
 import { Avatar, PrivateTag } from './ui';
 import { dueDay, dueLabel, today } from '../lib/tasks';
-
-const PRIORITY = { urgent: 'Urgent', high: 'High' };
 
 export const DueChip = ({ task }) => {
   const d = dueDay(task);
@@ -13,29 +11,19 @@ export const DueChip = ({ task }) => {
   return <span className={`due ${state}`}><Clock size={13}/>{state === 'late' ? `Late · ${dueLabel(d)}` : dueLabel(d)}</span>;
 };
 
-export const CardFace = ({ task, onToggle, lifted, handle }) => (
-  <div className={`tcard ${lifted ? 'lifted' : ''} ${task.status === 'done' ? 'is-done' : ''}`}>
-    {(task.client_name || PRIORITY[task.priority] || task.is_private) && (
-
-      <div className="tcard-labels">
-        {task.client_name && <span className="tlabel" style={{ '--c': task.client_color || 'var(--teal)' }}>{task.client_name}</span>}
-        {task.is_private && <PrivateTag on/>}
-        {PRIORITY[task.priority] && <span className={`tlabel p-${task.priority}`}>{PRIORITY[task.priority]}</span>}
-      </div>
-    )}
+export const CardFace = ({ task, onToggle, lifted }) => (
+  <div className={`tcard ${lifted ? 'lifted' : ''} ${task.status === 'done' ? 'is-done' : ''} ${task.priority === 'urgent' && task.status !== 'done' ? 'is-urgent' : ''}`} style={{ '--c': task.client_color || 'var(--text4)' }}>
     <div className="tcard-main">
       {onToggle && (
-        <button className="tick" aria-label={task.status === 'done' ? `Reopen ${task.title}` : `Mark ${task.title} done`} aria-pressed={task.status === 'done'}
+        <button className="tick" data-quiet aria-label={task.status === 'done' ? `Reopen ${task.title}` : `Mark ${task.title} done`} aria-pressed={task.status === 'done'}
           onPointerDown={e => e.stopPropagation()} onMouseDown={e => e.stopPropagation()} onTouchStart={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}
           onClick={e => { e.stopPropagation(); onToggle(task, e); }}><Check size={13} strokeWidth={3.5}/></button>
       )}
-      <div className="tcard-title">{task.title}</div>
-      {handle && <GripVertical size={15} className="grip" aria-hidden="true"/>}
+      <div className="tcard-title">{task.title}{task.priority === 'urgent' && task.status !== 'done' && <Flame size={16} aria-label="Urgent" aria-hidden={false} className="urgent"/>}</div>
     </div>
     <div className="tcard-meta">
-      <DueChip task={task}/>
-      {task.project_title && <span className="tcard-project">{task.project_title}</span>}
-      {task.assignee_initials && <span title={task.assignee_name}><Avatar initials={task.assignee_initials} size="sm"/></span>}
+      <span className="tcard-who">{task.client_name || task.project_title || ''}{task.is_private && <> <PrivateTag on/></>}</span><DueChip task={task}/>
+      {task.assignee_initials ? <span title={task.assignee_name}><Avatar initials={task.assignee_initials} size="sm"/></span> : task.status !== 'done' && <span title="Nobody yet"><Avatar initials="?" size="sm"/></span>}
     </div>
   </div>
 );

@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { play } from '../lib/sound';
 import { X, CheckCircle, AlertCircle, Info, EyeOff } from '../lib/icons';
 
 // ── TOAST SYSTEM ──
 let toastHandlers = [];
 export const toast = {
   success: (msg, action) => toastHandlers.forEach(h => h({ type: 'success', msg, action, id: Math.random() })),
-  error:   (msg) => toastHandlers.forEach(h => h({ type: 'error',   msg, id: Math.random() })),
+  error:   (msg) => { play('oops'); toastHandlers.forEach(h => h({ type: 'error',   msg, id: Math.random() })); },
   info:    (msg) => toastHandlers.forEach(h => h({ type: 'info',    msg, id: Math.random() })),
 };
 

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { SCENES, sceneUrl } from '../lib/scenes';
+import { play } from '../lib/sound';
 import { toast } from '../components/ui';
 
 const Ctx = createContext(null);
@@ -10,6 +11,7 @@ const write = (k, v) => { try { v == null ? localStorage.removeItem(k) : localSt
 
 export const WorkspaceProvider = ({ children }) => {
   const [sceneId, setSceneId] = useState(() => read('fm_scene', 'pier'));
+  const [taskId, setTaskId] = useState(null); // the task open on top of any page
   const [panel, setPanel] = useState(null); // 'command' | 'create' | 'menu' | 'scenes'
   const [focus, setFocus] = useState(() => read('fm_focus', null));
   const [focusOpen, setFocusOpen] = useState(false);
@@ -39,7 +41,7 @@ export const WorkspaceProvider = ({ children }) => {
   useEffect(() => {
     if (running && focus.endsAt <= now && !finished.current) {
       finished.current = true;
-      toast.success('Focus session complete. Take a short break.');
+      toast.success('Focus session complete. Take a short break.'); play('done');
       setFocus(null); setFocusOpen(false);
     }
   }, [now, running, focus]);
@@ -58,9 +60,9 @@ export const WorkspaceProvider = ({ children }) => {
   const closePanel = useCallback(() => setPanel(null), []);
 
   const value = useMemo(() => ({
-    scene, setSceneId, panel, setPanel, closePanel,
+    scene, setSceneId, taskId, setTaskId, panel, setPanel, closePanel,
     focus, focusLeft: left, focusOpen, setFocusOpen, startFocus, pauseFocus, endFocus,
-  }), [scene, panel, closePanel, focus, left, focusOpen, startFocus, pauseFocus, endFocus]);
+  }), [scene, taskId, panel, closePanel, focus, left, focusOpen, startFocus, pauseFocus, endFocus]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 };
 

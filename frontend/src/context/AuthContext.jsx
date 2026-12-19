@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { leaveDevice } from '../lib/push';
 import { api, forget } from '../utils/api';
 
 const AuthContext = createContext(null);
@@ -15,7 +16,7 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#04100F' : '#E9F1F2');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#0B0D12');
     window.FilmeloApp?.theme?.(theme === 'dark');
   }, [theme]);
 
@@ -43,7 +44,7 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => { loadUser(); }, [loadUser]);
 
   useEffect(() => {
-    const out = () => { localStorage.removeItem('fm_token'); forget(); setUser(null); };
+    const out = () => { leaveDevice(); localStorage.removeItem('fm_token'); forget(); setUser(null); };
     window.addEventListener('fm:signed-out', out);
     return () => window.removeEventListener('fm:signed-out', out);
   }, []);
@@ -58,6 +59,7 @@ export const AuthProvider = ({ children }) => {
   const login = async (email, password) => enter(await api.post('/auth/login', { email, password }));
 
   const logout = () => {
+    leaveDevice();
     localStorage.removeItem('fm_token');
     try { sessionStorage.removeItem('fm_view_as'); } catch { /* private mode */ }
     forget();

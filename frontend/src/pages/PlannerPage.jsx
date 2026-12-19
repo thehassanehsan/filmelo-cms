@@ -1,28 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Inbox } from '../lib/icons';
 import { useAuth } from '../context/AuthContext';
-import { Confirm, Modal, Spinner, plural, toast } from '../components/ui';
+import { Spinner, plural, toast } from '../components/ui';
 import { TaskCard } from '../components/TaskCard';
-import { TaskDetail } from '../components/TaskDetail';
-import { TaskForm } from '../components/TaskForm';
 import { DragBoard, DropZone } from '../components/DragBoard';
 import { addDays, byPriority, prettyDay, toDate, today, workDay } from '../lib/tasks';
 import { pointOf, useTasks } from '../lib/useTasks';
-import { api } from '../utils/api';
+import { useWorkspace } from '../context/WorkspaceContext';
 
 const monday = (key) => addDays(key, -((toDate(key).getDay() + 6) % 7));
 
 export const PlannerPage = () => {
   const { user } = useAuth();
   const isAdmin = user.role === 'admin';
-  const { tasks, setTasks, loading, load, setStatus, plan } = useTasks();
+  const { tasks, loading, setStatus, plan } = useTasks();
   const now = today();
   const [start, setStart] = useState(monday(now));
   const [picked, setPicked] = useState(now); // the day shown on a phone
   const [team, setTeam] = useState(null);
-  const [openId, setOpenId] = useState(null);
-  const [edit, setEdit] = useState(null);
-  const [del, setDel] = useState(null);
+  const { setTaskId } = useWorkspace();
   const week = useRef();
 
   const mine = tasks.filter(t => t.assigned_to === user.id);
@@ -31,7 +27,6 @@ export const PlannerPage = () => {
   const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
   const on = (d) => list.filter(t => workDay(t) === d).sort((a, b) => (a.status === 'done') - (b.status === 'done') || byPriority(a, b));
   const tray = list.filter(t => t.status !== 'done' && (!workDay(t) || workDay(t) < now)).sort(byPriority);
-  const detail = tasks.find(t => t.id === openId);
   const toggle = (t, e) => setStatus(t, t.status === 'done' ? 'todo' : 'done', pointOf(e));
   const move = (n) => { setStart(s => addDays(s, n * 7)); setPicked(p => addDays(p, n * 7)); };
 
@@ -45,7 +40,7 @@ export const PlannerPage = () => {
     await plan(t, day);
     toast.success(`Planned for ${day === now ? 'today' : prettyDay(day)}`);
   };
-  const card = (t) => <TaskCard key={t.id} task={t} onOpen={x => setOpenId(x.id)} onToggle={toggle}/>;
+  const card = (t) => <TaskCard key={t.id} task={t} onOpen={x => setTaskId(x.id)} onToggle={toggle}/>;
 
   return (
     <div className="planner-page">
@@ -89,13 +84,6 @@ export const PlannerPage = () => {
           </div>
         </DragBoard>
       )}
-      {detail && !edit && <TaskDetail task={detail} isAdmin={isAdmin} onClose={() => setOpenId(null)} onStatus={(t, s, e) => setStatus(t, s, pointOf(e))} onPlan={plan} onDelete={setDel}
-        onEdit={async t => { const [projects, users] = await Promise.all([api.get('/projects'), api.get('/users')]); setEdit({ t, projects, users }); }}/>}
-      <Modal open={!!edit} onClose={() => setEdit(null)} title="Edit task" size="modal-lg">
-        {edit && <TaskForm initial={edit.t} projects={edit.projects} users={edit.users} onClose={() => setEdit(null)} onSave={async f => { await api.put(`/tasks/${edit.t.id}`, f); await load(); }}/>}
-      </Modal>
-      <Confirm open={!!del} onClose={() => setDel(null)} title="Delete task" message={`Delete "${del?.title}"? This can't be undone.`} danger
-        onConfirm={async () => { try { await api.delete(`/tasks/${del.id}`); setTasks(l => l.filter(t => t.id !== del.id)); setOpenId(null); } catch (e) { toast.error(e.message); } }}/>
     </div>
   );
 };

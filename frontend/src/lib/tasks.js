@@ -2,9 +2,9 @@ import { api } from '../utils/api';
 
 export const COLS = [
   { key: 'todo',        label: 'To do',       dot: 'dot-todo' },
-  { key: 'in_progress', label: 'In progress', dot: 'dot-in_progress' },
+  { key: 'in_progress', label: 'Underway', dot: 'dot-in_progress' },
   { key: 'review',      label: 'Review',      dot: 'dot-review' },
-  { key: 'done',        label: 'Done',        dot: 'dot-done' },
+  { key: 'done',        label: 'Completed',        dot: 'dot-done' },
 ];
 
 // Calendar days as 'YYYY-MM-DD', so time zones never move a date

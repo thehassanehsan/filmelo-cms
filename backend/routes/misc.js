@@ -87,7 +87,7 @@ router.put('/private/:kind/:id', requireSuper, route(async (req, res) => {
         UNION SELECT x.title FROM deliverables x LEFT JOIN projects p ON p.id=x.project_id WHERE ${p} ${c}
         UNION SELECT x.title FROM reports x LEFT JOIN projects p ON p.id=x.project_id WHERE ${p} ${c}) w WHERE length(w.title)>2 AND position(w.title in n.message)>0)`, [id, req.user.id]);
   }
-  if (hidden && table === 'users') await pool.query(`UPDATE notifications SET is_cleared=true WHERE is_cleared=false AND user_id<>ALL($2::uuid[]) AND length($1)>1 AND position($1 in message)>0`, [r.rows[0].name, [req.user.id, id]]);
+  if (hidden && table === 'users') await pool.query(`UPDATE notifications SET is_cleared=true WHERE is_cleared=false AND user_id<>ALL($2::uuid[]) AND length($1)>1 AND position($1 in title||' '||COALESCE(message,''))>0`, [r.rows[0].name, [req.user.id, id]]);
   await log(req.user, hidden ? 'made_private' : 'made_visible', req.params.kind, id, { title: r.rows[0].name }, true);
   res.json(r.rows[0]);
 }));

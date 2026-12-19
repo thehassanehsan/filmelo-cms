@@ -5,7 +5,7 @@ import {
 // Filmelo is three worlds. Every page lives in exactly one of them.
 const tab = (label, to, icon) => ({ label, to, icon });
 const WORK = (b, admin) => ({ key: 'work', label: 'Work', icon: Briefcase, to: `${b}/work`, pages: [
-  tab('Today', `${b}/today`, Sun), tab('Board', `${b}/tasks`, CheckSquare), tab('Planner', `${b}/planner`, CalendarRange),
+  tab('Today', `${b}/today`, Sun), tab('Tasks', `${b}/tasks`, CheckSquare), tab('Planner', `${b}/planner`, CalendarRange),
   tab('Posting', `${b}/posting`, CalendarCheck), tab('Posted', `${b}/posted`, Videos), tab('Brands', `${b}/brands`, Building2), tab('Projects', `${b}/projects`, Briefcase), tab('Files', `${b}/deliverables`, Film),
   tab('Trello', `${b}/trello`, Trello), tab('Drive', `${b}/drive`, HardDrive),
   ...(admin ? [tab('Brand map', `${b}/brand-map`, MapTrifold), tab('Client details', `${b}/clients`, Users), tab('Archive', `${b}/archive`, Archive)] : []),

@@ -5,7 +5,8 @@ import { TaskLine, byDue, isLate, isOpen } from '../../components/TaskLine';
 import { BrandFace } from '../../components/BrandFace';
 import { PostLine } from '../../components/PostLine';
 import { PostCard } from '../../components/PostCard';
-import { PrivateTag, Spinner } from '../../components/ui';
+import { api } from '../../utils/api';
+import { Avatar, PrivateTag, Spinner, toast } from '../../components/ui';
 import { COLS, addDays, dueDay, dueLabel, prettyDay, today } from '../../lib/tasks';
 import { doneCount, usePosting } from '../../lib/posting';
 import { many, useWorld } from '../../lib/worldData';
@@ -63,11 +64,18 @@ export const WorkPage = () => {
         <Fold id="projects" label="Projects" count={live.length} hint="Tap one to see every video in it" all={['All projects', `${base}/projects`]}><ProjectLines list={live} base={base}/></Fold>
         <Fold id="posting" label="Posting" hint="The next posts and their checklists" all={['The whole week', `${base}/posting`]}><NextPosts brands={brands}/></Fold>
         <Fold id="posted" label="Posted" hint="Everything that has gone out" all={['All posts by month', `${base}/posted`]}><Posted/></Fold>
-        <Fold id="tasks" label="Tasks" count={open.length} hint="One stage at a time" all={['Open the board', `${base}/tasks`]}><TaskStages list={tasks} base={base}/></Fold>
+        <Fold id="tasks" label="Tasks" count={open.length} hint="One stage at a time" all={['All tasks', `${base}/tasks`]}><TaskStages list={tasks} base={base}/></Fold>
         <Fold id="files" label="Files" count={files.length} hint="Finished videos and designs" all={['All files', `${base}/deliverables`]}><FileLines list={files} base={base}/></Fold>
         <Fold id="more" label="More" hint="Today, planner, Trello, maps"><Tools pages={worlds(user.role, user.is_super)[0].pages.filter(p => !/\/(tasks|projects|posting|posted|deliverables)$/.test(p.to))}/></Fold>
       </Folds></div>
   );
+};
+
+// Who may open this client. Giving someone a task opens it too, for as long as the task is open.
+const ClientTeam = ({ c, people }) => {
+  const [on, setOn] = useState(() => new Set(c.people || []));
+  const flip = async (p) => { const add = !on.has(p.id), next = new Set(on); add ? next.add(p.id) : next.delete(p.id); setOn(next); try { await api.put(`/clients/${c.id}/people`, { user_id: p.id, on: add }); } catch (e) { setOn(on); toast.error(e.message); } };
+  return <><p className="quiet">Tap to add or remove someone. People with an open task here can always see it.</p><div className="picks wrap">{people.map(p => <button key={p.id} className="pick-who" aria-pressed={on.has(p.id) || p.open.some(t => t.client_name === c.company_name)} disabled={!on.has(p.id) && p.open.some(t => t.client_name === c.company_name)} onClick={() => flip(p)}><Avatar initials={p.initials} size="lg"/><span>{p.name.split(' ')[0]}</span></button>)}</div></>;
 };
 
 // One client: their brands, then everything being made for them
@@ -87,6 +95,7 @@ export const ClientFile = () => {
         {brands[0] && <Fold id="posted" label="Posted" hint="Everything that has gone out" all={['All posts by month', `${base}/posted?brand=${brands[0].id}`]}><Posted brand={brands[0].id}/></Fold>}
         <Fold id="tasks" label="Tasks" count={open.length} hint="One stage at a time"><TaskStages list={tasks} base={base} brand={false}/></Fold>
         <Fold id="files" label="Files" count={files.length} hint="Finished videos and designs"><FileLines list={files} base={base}/></Fold>
+        <Fold id="team" label="Team" hint="Who may open this client"><ClientTeam c={c} people={w.people.filter(p => p.role === 'professional')}/></Fold>
         <Fold id="more" label="More" hint="Map and contact details"><Tools pages={w.user && worlds('admin')[0].pages.filter(p => /brand-map|clients/.test(p.to)).map(p => ({ ...p, to: /map/.test(p.to) ? `${p.to}?brand=${id}` : p.to }))}/></Fold>
       </Folds></div>
   );

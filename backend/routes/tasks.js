@@ -46,10 +46,22 @@ router.get('/:id', route(async (req, res) => {
   res.json({ ...t, comments: c.rows });
 }));
 
-const tell = async (req, t) => { // no message about work they aren't allowed to see
+const seenBy = async (req, t) => !t.is_private && await canSeeProject({ sees_private: false }, t.project_id); // no message about work others aren't allowed to know of
+const day = (d) => new Date(`${String(d).slice(0, 10)}T00:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+const tell = async (req, t) => {
   if (!t.assigned_to || t.assigned_to === req.user.id) return;
-  const shown = t.is_private ? false : await canSeeProject({ sees_private: false }, t.project_id);
-  if (shown) await notify(t.assigned_to, 'New task assigned', `You've been assigned: ${t.title}`, 'task', 'tasks');
+  if (await seenBy(req, t)) await notify(t.assigned_to, 'New task for you', `${t.title}${t.client_name ? ` for ${t.client_name}` : ''}${t.due_date ? `, due ${day(t.due_date)}` : ''}`, 'task', `tasks?task=${t.id}`);
+};
+// Ready for a look: whoever gave the task, or else every admin. Sent back or approved: the person doing it.
+const moved = async (req, t, from) => {
+  if (t.status === from || !(await seenBy(req, t))) return;
+  const name = req.user.is_hidden ? 'Someone' : req.user.name;
+  if (t.status === 'review') {
+    const maker = t.created_by && (await pool.query(`SELECT id FROM users WHERE id=$1 AND role='admin' AND is_active`, [t.created_by])).rows;
+    const to = maker?.length ? maker : (await pool.query(`SELECT id FROM users WHERE role='admin' AND is_active`)).rows;
+    for (const a of to) if (a.id !== req.user.id) await notify(a.id, 'Ready for review', `${t.title}${t.client_name ? ` for ${t.client_name}` : ''}, from ${name}`, 'task', `tasks?task=${t.id}`);
+  } else if (from === 'review' && t.assigned_to && t.assigned_to !== req.user.id)
+    await notify(t.assigned_to, t.status === 'done' ? 'Approved' : 'Changes needed', t.title, 'task', `tasks?task=${t.id}`);
 };
 
 router.post('/', requireRole('admin'), route(async (req, res) => {
@@ -71,7 +83,7 @@ router.put('/:id', route(async (req, res) => {
   if (sets.length) await pool.query(`UPDATE tasks SET ${sets},updated_at=NOW() WHERE id=$${values.length + 1}`, [...values, old.id]);
   const t = await one(req.user, old.id);
   if (t.status === 'done' && old.status !== 'done') await log(req.user, 'finish_task', 'task', t.id, { title: t.title }, !!t.is_private);
-  if (t.assigned_to !== old.assigned_to) await tell(req, t);
+  if (t.assigned_to !== old.assigned_to) await tell(req, t); else await moved(req, t, old.status);
   res.json(t);
 }));
 router.delete('/:id', requireRole('admin'), route(async (req, res) => {
@@ -84,6 +96,8 @@ router.post('/:id/comments', route(async (req, res) => {
   if (blank(req.body.content)) fail(400, 'Write something first');
   const t = await one(req.user, req.params.id);
   const r = await pool.query(`WITH n AS (INSERT INTO task_comments (task_id,user_id,content) VALUES ($1,$2,$3) RETURNING *) SELECT n.*, u.name AS user_name, u.avatar_initials FROM n JOIN users u ON u.id=n.user_id`, [t.id, req.user.id, req.body.content.trim()]);
+  const to = req.user.id === t.assigned_to ? t.created_by : t.assigned_to; // the other side of the task
+  if (to && to !== req.user.id && await seenBy(req, t)) await notify(to, `${req.user.is_hidden ? 'Someone' : req.user.name} commented`, `${t.title}: ${req.body.content.trim().slice(0, 120)}`, 'task', `tasks?task=${t.id}`);
   res.status(201).json(r.rows[0]);
 }));
 module.exports = router;

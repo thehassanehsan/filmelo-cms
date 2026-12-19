@@ -11,7 +11,7 @@ import { allPages, homePath } from '../lib/worlds';
 // One box for everything: pages, tasks, projects, clients and quick actions
 export const CommandBar = () => {
   const { user, toggleTheme } = useAuth();
-  const { closePanel, setPanel, startFocus } = useWorkspace();
+  const { closePanel, setPanel, setTaskId, startFocus } = useWorkspace();
   const nav = useNavigate();
   const [q, setQ] = useState('');
   const [data, setData] = useState({ tasks: [], projects: [], clients: [] });
@@ -35,7 +35,7 @@ export const CommandBar = () => {
     ].filter(Boolean).map(a => ({ ...a, group: 'Do' }));
     const pages = allPages(role, user.is_super).map(i => ({ label: i.label, icon: i.icon, group: 'Go to', run: go(i.to) }));
     const found = q.trim() ? [
-      ...data.tasks.map(t => ({ label: t.title, hint: t.client_name || t.project_title, icon: CheckSquare, group: 'Tasks', run: go(`${base}/tasks?task=${t.id}`) })),
+      ...data.tasks.map(t => ({ label: t.title, hint: t.client_name || t.project_title, icon: CheckSquare, group: 'Tasks', run: () => { closePanel(); setTaskId(t.id); } })),
       ...data.projects.map(p => ({ label: p.title, hint: p.client_name, icon: Briefcase, group: 'Projects', run: go(`${base}/projects`) })),
       ...data.clients.map(c => ({ label: c.company_name, hint: c.industry, icon: Building2, group: 'Clients', run: go(`/admin/work/${c.id}`) })),
     ] : [];
@@ -44,7 +44,7 @@ export const CommandBar = () => {
     const counts = {};
     return [...found, ...(q ? [...pages, ...actions] : [...actions, ...pages])].filter(hit)
       .filter(i => (counts[i.group] = (counts[i.group] || 0) + 1) <= (q ? 6 : 12));
-  }, [q, data, role, user.is_super, base, nav, closePanel, setPanel, startFocus, toggleTheme]);
+  }, [q, data, setTaskId, role, user.is_super, base, nav, closePanel, setPanel, startFocus, toggleTheme]);
 
   useEffect(() => { setAt(0); }, [q]);
   useEffect(() => { list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' }); }, [at]);

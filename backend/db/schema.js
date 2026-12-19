@@ -304,6 +304,20 @@ const initDB = async () => {
           updated_at TIMESTAMPTZ DEFAULT NOW(),
           UNIQUE (brand_id, orion_id)
         ); CREATE INDEX IF NOT EXISTS posts_month ON posts (posted_on DESC, brand_id);` },
+      // which businesses a team member works on, chosen by an admin
+      { name: 'client_people', sql: `CREATE TABLE IF NOT EXISTS client_people (
+          client_id UUID NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+          user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          PRIMARY KEY (client_id, user_id)
+        );` },
+      { name: 'push_subs', sql: `CREATE TABLE IF NOT EXISTS push_subs (
+          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+          user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          endpoint TEXT NOT NULL UNIQUE,
+          p256dh TEXT NOT NULL,
+          auth TEXT NOT NULL,
+          created_at TIMESTAMPTZ DEFAULT NOW()
+        );` },
       { name: 'app_settings', sql: `CREATE TABLE IF NOT EXISTS app_settings (
           key VARCHAR(60) PRIMARY KEY,
           value JSONB NOT NULL,

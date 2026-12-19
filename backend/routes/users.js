@@ -56,6 +56,7 @@ router.put('/:id', route(async (req, res) => {
     if (old.role === 'admin' && !self && !req.user.is_super) fail(403, 'Admins change their own password in Settings');
     strong(b.new_password);
     await pool.query('UPDATE users SET password_hash=$1, password_changed_at=NOW() WHERE id=$2', [await bcrypt.hash(b.new_password, 12), old.id]);
+    await pool.query('DELETE FROM push_subs WHERE user_id=$1', [old.id]);
   }
   const name = b.name?.trim() || old.name;
   const r = await pool.query(`UPDATE users AS u SET name=$1,email=$2,role=$3,backup_email=$4,is_active=$5,pending=CASE WHEN $5 THEN false ELSE pending END,avatar_initials=$6,updated_at=NOW() WHERE id=$7 RETURNING ${cols(req.user)}`,

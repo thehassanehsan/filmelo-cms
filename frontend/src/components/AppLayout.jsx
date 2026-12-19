@@ -11,11 +11,14 @@ import { api, warm, viewAsTeam, viewingAsTeam } from '../utils/api';
 import { useAuth } from '../context/AuthContext';
 import { clock, useWorkspace } from '../context/WorkspaceContext';
 import { CommandBar } from './CommandBar';
-import { CreateTask } from './CreateTask';
+import { NewTask } from './NewTask';
+import { TaskSheet } from './TaskSheet';
+import { keepOn } from '../lib/push';
+import { play } from '../lib/sound';
 import { FocusMode } from './FocusMode';
 import { Intro } from './Intro';
 import { mondayOf } from '../lib/posting';
-import { today } from '../lib/tasks';
+import { tasksChanged, today } from '../lib/tasks';
 import { labelTables, tellFrame } from '../lib/phone';
 import { travel } from '../lib/transitions';
 import { ScenePicker } from './ScenePicker';
@@ -29,7 +32,7 @@ const NotifPanel = ({ onClose, onCountChange }) => {
   const [notifs, setNotifs] = useState([]);
   const ref = useRef();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user } = useAuth(), { setTaskId } = useWorkspace();
 
   useEffect(() => {
     api.get('/notifications').then(setNotifs).catch(() => {});
@@ -43,7 +46,8 @@ const NotifPanel = ({ onClose, onCountChange }) => {
     setNotifs(p => p.map(x => x.id === n.id ? { ...x, is_read: true } : x));
     onCountChange?.();
     if (n.link) {
-      const page = n.link.split('/').filter(Boolean).pop(), home = homePath(user.role);
+      const [page, more] = n.link.split('/').filter(Boolean).pop().split('?'), home = homePath(user.role), task = new URLSearchParams(more).get('task');
+      if (task) { setTaskId(task); onClose(); return; }
       const known = allPages(user.role).some(i => i.to === `${home}/${page}`);
       navigate(known ? `${home}/${page}` : home); onClose();
     }
@@ -103,13 +107,14 @@ const typing = (el) => el?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test
 
 export const AppLayout = ({ children }) => {
   const { user } = useAuth();
-  const { panel, setPanel, closePanel, focus, focusLeft, setFocusOpen } = useWorkspace();
+  const { taskId, setTaskId, panel, setPanel, closePanel, focus, focusLeft, setFocusOpen } = useWorkspace();
   const loc = useLocation();
   const navigate = useNavigate();
   const [notifOpen, setNotifOpen] = useState(false);
   const [unread, setUnread] = useState(0);
   const [scrolled, setScrolled] = useState(false);
   const area = useRef();
+  const closeTask = useCallback(() => setTaskId(null), [setTaskId]);
   const closeNotif = useCallback(() => setNotifOpen(false), []);
   const base = homePath(user.role);
   const onScene = SCENE_PAGES.test(loc.pathname);
@@ -120,10 +125,20 @@ export const AppLayout = ({ children }) => {
   const back = () => { if (window.history.state?.idx > 0) navigate(-1); else navigate(world?.to || base); };
 
   const loadUnread = () => {
-    api.get('/notifications').then(d => setUnread(d.filter(n => !n.is_read).length)).catch(() => {});
+    api.get('/notifications').then(d => { const n = d.filter(x => !x.is_read).length; setUnread(n); n ? navigator.setAppBadge?.(n).catch(() => {}) : navigator.clearAppBadge?.().catch(() => {}); }).catch(() => {});
   };
   useEffect(() => { loadUnread(); window.scrollTo(0, 0); tellFrame(); }, [loc.pathname]);
   useEffect(() => labelTables(area.current), []);
+  // Phone notifications: a soft sound and a fresh list while the app is open, and the right page when one is tapped
+  useEffect(() => {
+    keepOn();
+    const on = (e) => {
+      if (e.data?.type === 'push') { play('notify'); loadUnread(); tasksChanged(); }
+      if (e.data?.type === 'go' && /^\/(?!\/)/.test(e.data.url || '')) navigate(e.data.url);
+    };
+    navigator.serviceWorker?.addEventListener('message', on);
+    return () => navigator.serviceWorker?.removeEventListener('message', on);
+  }, [navigate]);
   // Load the everyday pages ahead of time, once the first one has settled
   useEffect(() => {
     if (user.role === 'client') return undefined;
@@ -203,7 +218,8 @@ export const AppLayout = ({ children }) => {
       {panel === 'menu' && <MenuSheet onClose={closePanel}/>}
       {panel === 'command' && <CommandBar/>}
       {panel === 'scenes' && <ScenePicker/>}
-      {panel === 'create' && <CreateTask onClose={closePanel}/>}
+      {(panel === 'create' || panel?.create) && <NewTask start={panel.create} onClose={closePanel}/>}
+      {taskId && user.role !== 'client' && <TaskSheet key={taskId} id={taskId} onClose={closeTask}/>}
       <FocusMode/>
       <Intro/>
     </div>
