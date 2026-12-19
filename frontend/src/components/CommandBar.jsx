@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { Briefcase, Building2, CheckSquare, Image, Moon, Plus, Search, Timer } from '../lib/icons';
+import { Briefcase, Building2, CheckSquare, Image, Moon, Plus, Search, Timer, Videos } from '../lib/icons';
 import { api } from '../utils/api';
 import { useAuth } from '../context/AuthContext';
 import { useWorkspace } from '../context/WorkspaceContext';
@@ -21,7 +21,7 @@ export const CommandBar = () => {
 
   useEffect(() => {
     const get = (p) => api.get(p).catch(() => []);
-    Promise.all([role === 'client' ? [] : get('/tasks'), get('/projects'), role === 'admin' ? get('/clients') : []])
+    Promise.all([role === 'client' ? [] : get('/tasks'), get('/projects'), role === 'client' ? [] : get('/brands')])
       .then(([tasks, projects, clients]) => setData({ tasks, projects, clients }));
   }, [role]);
 
@@ -35,9 +35,9 @@ export const CommandBar = () => {
     ].filter(Boolean).map(a => ({ ...a, group: 'Do' }));
     const pages = allPages(role, user.is_super).map(i => ({ label: i.label, icon: i.icon, group: 'Go to', run: go(i.to) }));
     const found = q.trim() ? [
+      ...data.clients.flatMap(b => [{ label: b.name, hint: 'Open the brand', icon: Building2, group: 'Brands', run: go(`${base}/brands/${b.id}`) }, { label: b.name, hint: 'Posted videos', icon: Videos, group: 'Brands', run: go(`${base}/posted?brand=${b.id}`) }]),
       ...data.tasks.map(t => ({ label: t.title, hint: t.client_name || t.project_title, icon: CheckSquare, group: 'Tasks', run: () => { closePanel(); setTaskId(t.id); } })),
       ...data.projects.map(p => ({ label: p.title, hint: p.client_name, icon: Briefcase, group: 'Projects', run: go(`${base}/projects`) })),
-      ...data.clients.map(c => ({ label: c.company_name, hint: c.industry, icon: Building2, group: 'Clients', run: go(`/admin/work/${c.id}`) })),
     ] : [];
     const words = q.toLowerCase().split(/\s+/).filter(Boolean);
     const hit = (i) => words.every(w => `${i.label} ${i.hint || ''}`.toLowerCase().includes(w));

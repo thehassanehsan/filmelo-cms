@@ -13,7 +13,7 @@ const progress = async (user, brands) => {
     pool.query(`SELECT p.id,p.client_id,p.title,p.status,p.due_date,p.created_at,(SELECT k.id FROM cards k WHERE k.project_id=p.id) AS card_id,COUNT(t.id)::int AS total,
         COUNT(t.id) FILTER (WHERE t.status='done')::int AS done,COUNT(t.id) FILTER (WHERE t.status='review')::int AS review,COUNT(t.id) FILTER (WHERE t.status='in_progress')::int AS doing,COUNT(t.id) FILTER (WHERE t.orion_last='POSTED')::int AS posted,COUNT(t.id) FILTER (WHERE t.status<>'done' AND t.assigned_to IS NULL)::int AS nobody
       FROM projects p JOIN clients c ON c.id=p.client_id JOIN tasks t ON t.project_id=p.id WHERE p.client_id=ANY($1) AND ${visible(user, 'p', 'c')} AND ${current(user, 'p')} GROUP BY p.id`, [list.map(b => b.client_id)]).then(r => r.rows),
-    pool.query(`SELECT brand_id,COUNT(*)::int AS n,COUNT(*) FILTER (WHERE type ILIKE 'reel%' OR type ILIKE 'video%')::int AS videos FROM posts WHERE posted_on>=$1 AND brand_id=ANY($2) GROUP BY brand_id`, [first, list.map(b => b.id)]).then(r => r.rows),
+    pool.query(`SELECT brand_id,COUNT(*) FILTER (WHERE posted_on>=$1)::int AS n,COUNT(*) FILTER (WHERE posted_on>=$1 AND (type ILIKE 'reel%' OR type ILIKE 'video%'))::int AS videos,MAX(posted_on)::text AS last FROM posts WHERE brand_id=ANY($2) GROUP BY brand_id`, [first, list.map(b => b.id)]).then(r => r.rows),
     pool.query(`SELECT brand_id,COUNT(*)::int AS n FROM posting WHERE post_date>=$1 AND checks->'live'->>'done'='true' AND brand_id=ANY($2) GROUP BY brand_id`, [first, list.map(b => b.id)]).then(r => r.rows),
   ]);
   return list.map(b => {
@@ -21,9 +21,9 @@ const progress = async (user, brands) => {
     const p = (named.length ? named : own.filter(x => x.status === 'active')).sort((x, y) => String(y.due_date || '').localeCompare(String(x.due_date || '')) || y.created_at - x.created_at)[0];
     // this month's project is measured against what Instagram shows went out this month; an older one only against itself
     const out = posts.find(x => x.brand_id === b.id), videos = b.orion_key ? out?.videos || 0 : slots.find(x => x.brand_id === b.id)?.n || 0;
-    const posted = p ? Math.min(p.total, Math.max(p.posted, named.length ? videos : 0)) : 0;
+    const posted = p ? Math.min(p.done, Math.max(p.posted, named.length ? videos : 0)) : 0; // never more than the list itself says is finished
     return { brand_id: b.id, active: b.is_active && b.client_status !== 'inactive', project: p ? { id: p.id, title: p.title, card_id: p.card_id } : null,
-      total: p?.total || 0, edited: p ? Math.max(p.done, posted) : 0, posted, review: p?.review || 0, doing: p?.doing || 0, nobody: p?.nobody || 0, posts: out?.n || 0, spare: p ? Math.max(0, p.done - posted) : 0 };
+      total: p?.total || 0, edited: p?.done || 0, posted, review: p?.review || 0, doing: p?.doing || 0, nobody: p?.nobody || 0, posts: out?.n || 0, videos: out?.videos || 0, last: out?.last || null, spare: p ? Math.max(0, p.done - posted) : 0 };
   });
 };
 

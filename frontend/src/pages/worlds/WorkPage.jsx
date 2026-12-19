@@ -2,7 +2,7 @@ import { Suspense, lazy, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useGet } from '../../lib/useGet';
-import { ChevronDown, Instagram, Plugs, Search, Sliders, X } from '../../lib/icons';
+import { ChevronDown, Plugs, Search, Sliders, X } from '../../lib/icons';
 import { KINDS, kindStyle } from '../../lib/kinds';
 import { usd } from '../../lib/brandfacts';
 import { daysText, nextDay } from '../../lib/posting';
@@ -10,7 +10,7 @@ import { prettyDay, today } from '../../lib/tasks';
 import { many } from '../../lib/worldData';
 import { homePath, worlds } from '../../lib/worlds';
 import { ActiveSwitch, ChooseActive, useActive } from '../../components/ActiveOnly';
-import { BrandBar, barWords } from '../../components/BrandBar';
+import { BrandBar } from '../../components/BrandBar';
 import { BrandFace } from '../../components/BrandFace';
 import { big } from '../../components/PostLine';
 import { PrivateTag } from '../../components/ui';
@@ -18,7 +18,7 @@ import { Wait } from '../../components/WorkBits';
 
 const BrandPeek = lazy(() => import('../BrandPage').then(m => ({ default: m.BrandPeek })));
 const LINK = { today: 'done', tasks: 'tasks', planner: 'due', posting: 'posting', posted: 'posted', projects: 'projects', deliverables: 'files', trello: 'trello', drive: 'files', 'brand-map': 'map', clients: 'details', archive: 'more' };
-const FIRST = ['trello', 'tasks', 'posting', 'posted', 'planner'];
+const FIRST = ['tasks', 'trello', 'posted', 'posting'], MAIN = ['month', 'posted', 'posting'];
 
 // Work: every brand is a column, and everything you can open is a card in it
 export const WorkPage = () => {
@@ -30,10 +30,10 @@ export const WorkPage = () => {
   const tiles = (b) => {
     const p = month.find(x => x.brand_id === b.id), c = coming.find(x => x.brand_id === b.id), next = c?.date || (b.active && nextDay(b.posting_days)), n = lists.find(l => l.brand?.id === b.id)?.cards.length || 0;
     return [
-      ['month', 'Videos', barWords(p), <BrandBar p={p}/>],
+      ['month', 'Videos', p?.total ? `${p.edited} of ${p.total} edited` : 'None listed this month', <BrandBar p={p}/>],
       ['trello', 'Cards', n ? `${many(n, 'card')} on the board` : 'No cards yet'],
       ['posting', 'Posting', next ? `${next === today() ? 'Today' : prettyDay(next, { weekday: 'long' })}${c ? c.ready ? ', video ready' : ', no video ready yet' : ''}` : daysText(b.posting_days), null, c && !c.ready],
-      ...(b.linked ? [['posted', 'Posted', p?.posts || b.posted?.total ? `${many(p?.posts || b.posted.total, 'post')} this month` : 'Nothing yet this month']] : []),
+      ...(b.linked ? [['posted', 'Posted', p?.videos ? `${many(p.videos, 'video')} this month` : p?.last ? 'No videos yet this month' : 'Nothing yet']] : []),
       ...(b.posted || b.followers ? [['numbers', 'Numbers', [b.posted?.views ? `${big(b.posted.views)} views` : null, b.followers ? `${big(b.followers)} followers` : null].filter(Boolean).join(', ') || 'Followers and views']] : []),
       ...(b.ads ? [['ads', 'Ads', b.ads.active?.length ? `${many(b.ads.active.length, 'ad')} live, ${usd(b.ads.spentMonth)} spent` : b.ads.spentMonth ? `${usd(b.ads.spentMonth)} spent this month` : 'Nothing live']] : []),
       ['details', 'Details', [b.industry, b.deliver].filter(Boolean).join(', ') || 'Name, contact, team'],
@@ -51,8 +51,9 @@ export const WorkPage = () => {
       {!list.length ? <div className="card"><p>{!all.length ? admin ? 'Brands appear here as soon as you add a client.' : 'Brands appear here once you have work for one.' : find ? 'No brand has that name.' : 'No client is marked active.'}</p></div> :
       <div className="kb brands-kb" ref={board}>{list.map((b, i) => (
         <section key={b.id} id={`brand-${b.id}`} className={`kl ${b.active ? '' : 'rest'}`} aria-label={b.name} style={{ '--b': b.color || 'var(--text4)', '--i': Math.min(i, 8) }}>
-          <header><BrandFace brand={b} size={54}/><div><Link to={`${homePath(user.role)}/brands/${b.id}`}>{b.name}</Link><small>{!b.active ? 'Resting' : b.flag ? <em className="need">Needs you</em> : b.ig ? <><Instagram size={15}/> {b.ig}</> : b.industry || 'Brand'}</small></div><PrivateTag on={b.is_private}/></header>
-          <div className="kl-cards">{tiles(b).map(([k, label, words, extra, hot]) => { const { icon: Icon } = KINDS[k]; return <button key={k} className={`tile ${hot ? 'hot' : ''}`} data-k={k} style={kindStyle(k)} onClick={() => show(b.id, k)}><Icon size={34}/><span><b>{label}</b><small>{words}</small></span>{extra}</button>; })}</div>
+          <header><BrandFace brand={b} size={54}/><div><Link to={`${homePath(user.role)}/brands/${b.id}`}>{b.name}</Link><small>{!b.active ? 'Resting' : b.flag ? <em className="need">Needs you</em> : b.industry || 'Brand'}</small></div><PrivateTag on={b.is_private}/></header>
+          {(ts => <><div className="kl-cards">{ts.filter(t => MAIN.includes(t[0])).sort((x, y) => MAIN.indexOf(x[0]) - MAIN.indexOf(y[0])).map(([k, label, words, extra, hot]) => { const { icon: Icon } = KINDS[k]; return <button key={k} className={`tile ${hot ? 'hot' : ''}`} data-k={k} style={kindStyle(k)} onClick={() => show(b.id, k)}><Icon size={34}/><span><b>{label}</b><small>{words}</small></span>{extra}</button>; })}</div>
+            <div className="kl-small">{ts.filter(t => !MAIN.includes(t[0])).map(([k, label, words]) => { const { icon: Icon } = KINDS[k]; return <button key={k} data-k={k} style={kindStyle(k)} title={words} onClick={() => show(b.id, k)}><i><Icon size={22}/></i>{label}</button>; })}</div></>)(tiles(b))}
         </section>))}</div>}
       {at && <Suspense fallback={null}><BrandPeek key={at} id={at} at={see} onAt={k => show(at, k)} onClose={() => show(null)}/></Suspense>}
       {choose && <ChooseActive brands={all} onClose={() => setChoose(false)}/>}

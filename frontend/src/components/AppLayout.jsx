@@ -26,7 +26,7 @@ import { ScenePicker } from './ScenePicker';
 
 // Pages that sit straight on the landscape
 const MAP_PAGES = /^\/admin\/(team|brand)-map/;
-const SCENE_PAGES = /^\/(admin|professional)\/(today|tasks|planner)\/?$/;
+const SCENE_PAGES = /^\/(admin|professional)\/(today|planner)\/?$/;
 const OWN_TITLE = /^\/(admin|professional)(\/(work|crew|control)(\/.*)?|\/brands(\/.+)?|\/trello)?\/?$/; // pages that bring their own heading
 
 const NotifPanel = ({ onClose, onCountChange }) => {
@@ -191,7 +191,7 @@ export const AppLayout = ({ children }) => {
 
   return (
     <div data-w={world?.key} className={`app-layout ${loc.pathname === base ? 'at-home' : ''} ${onScene ? 'on-scene' : ''} ${onMap ? 'on-map' : ''} ${scrolled ? 'scrolled' : ''} ${!onScene && !alone ? 'has-place' : ''}`}>
-      <div className={`scene ${onScene ? '' : 'soft'}`} aria-hidden="true">{!onScene && [0, 1, 2, 3, 4, 5].map(i => <i key={i}/>)}</div>
+      <div className={`scene ${onScene ? '' : 'soft'}`} aria-hidden="true">{!onScene && [0, 1, 2, 3].map(i => <i key={i}/>)}</div>
       <Sidebar/>
       <div className="main-area" ref={area}>
         <header className="topbar">
