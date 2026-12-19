@@ -2,11 +2,11 @@ const router = require('express').Router();
 const { pool } = require('../db/schema');
 const { auth, requireRole } = require('../middleware/auth');
 const { fail, route, blank, changes } = require('../lib/http');
-const { visible } = require('../lib/access');
+const { visible, named, initialled } = require('../lib/access');
 
 const FIELDS = { company_name: { required: true, label: 'Company name' }, contact_name: {}, contact_email: {}, contact_phone: {}, stage: { empty: 'prospect' }, package: {}, value: {}, assigned_to: {}, deadline: {}, notes: {} };
 const fetch = async (user, where = 'TRUE', params = []) => {
-  const r = await pool.query(`SELECT s.*, u.name AS assigned_name, u.avatar_initials FROM sales_pipeline s LEFT JOIN users u ON u.id=s.assigned_to WHERE ${visible(user, 's')} AND ${where} ORDER BY s.created_at DESC`, params);
+  const r = await pool.query(`SELECT s.*, ${named(user)} AS assigned_name, ${initialled(user)} AS avatar_initials FROM sales_pipeline s LEFT JOIN users u ON u.id=s.assigned_to WHERE ${visible(user, 's')} AND ${where} ORDER BY s.created_at DESC`, params);
   if (!user.sees_private) r.rows.forEach(d => delete d.is_hidden);
   return r.rows;
 };

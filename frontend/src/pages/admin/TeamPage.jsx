@@ -3,7 +3,8 @@ import { Plus, Search, Edit2, UserX, UserCheck, Users } from '../../lib/icons';
 import { formFrom } from '../../lib/form';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../utils/api';
-import { Modal, Confirm, Badge, EmptyState, Spinner, Avatar, fmtDate, toast } from '../../components/ui';
+import { HideButton } from '../../components/HideButton';
+import { Modal, Confirm, Badge, EmptyState, Spinner, Avatar, PrivateTag, fmtDate, toast } from '../../components/ui';
 
 const roleColors = { admin: 'var(--accent)', professional: 'var(--info)', client: 'var(--ok)' };
 
@@ -166,7 +167,7 @@ export const TeamPage = () => {
                     <td>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
                         <Avatar initials={u.avatar_initials || u.name?.[0] || '?'} size="sm" />
-                        <span style={{ fontWeight: 500, color: 'var(--text)' }}>{u.name}</span>
+                        <span style={{ fontWeight: 500, color: 'var(--text)' }}>{u.name} <PrivateTag on={u.is_hidden}/></span>
                       </div>
                     </td>
                     <td style={{ fontSize: '0.82rem' }}>{u.email}</td>
@@ -181,6 +182,7 @@ export const TeamPage = () => {
                     <td style={{ fontSize: '0.8125rem', color: 'var(--text3)' }}>{fmtDate(u.created_at)}</td>
                     <td>
                       <div style={{ display: 'flex', gap: '0.35rem' }}>
+                        {u.id !== me.id && <HideButton kind="user" item={u} name={u.name} onChange={h => setUsers(l => l.map(x => x.id === u.id ? { ...x, is_hidden: h } : x))}/>}
                         <button className="btn btn-ghost btn-icon" onClick={() => setModal({ user: u })} title="Edit"><Edit2 size={13}/></button>
                         {!u.is_active && <button className={`btn btn-sm ${u.pending ? 'btn-primary act' : 'btn-secondary'}`} onClick={() => approve(u)}>{u.pending ? 'Approve' : 'Switch on'}</button>}
                         {u.is_active && u.id !== me.id && (

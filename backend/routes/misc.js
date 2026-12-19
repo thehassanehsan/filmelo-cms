@@ -2,7 +2,7 @@ const router = require('express').Router();
 const { pool } = require('../db/schema');
 const { auth, requireRole, requireSuper } = require('../middleware/auth');
 const { fail, route, blank, clean, changes } = require('../lib/http');
-const { current, visible, privateFlag, canSeeClient, canSeeProject, log } = require('../lib/access');
+const { current, person, visible, privateFlag, canSeeClient, canSeeProject, log } = require('../lib/access');
 
 router.use(auth);
 const admin = requireRole('admin');
@@ -55,6 +55,7 @@ router.delete('/invoices/:id', admin, route(async (req, res) => {
 // ── Activity ── entries about private items disappear along with them
 const activity = async (user, limit) => {
   const open = user.sees_private ? 'TRUE' : `a.visibility<>'hidden'
+    AND NOT EXISTS (SELECT 1 FROM users h WHERE h.is_hidden AND h.id<>'${user.id}' AND (h.id=a.user_id OR (a.entity_type='user' AND h.id=a.entity_id)))
     AND NOT EXISTS (SELECT 1 FROM clients c WHERE a.entity_type='client' AND c.id=a.entity_id AND c.is_hidden)
     AND NOT EXISTS (SELECT 1 FROM brands b LEFT JOIN clients c ON c.id=b.client_id WHERE a.entity_type='brand' AND b.id=a.entity_id AND (b.is_hidden OR COALESCE(c.is_hidden,false)))
     AND NOT EXISTS (SELECT 1 FROM users cu JOIN clients c ON c.user_id=cu.id WHERE c.is_hidden AND (cu.id=a.user_id OR (a.entity_type='user' AND cu.id=a.entity_id)))
@@ -67,7 +68,7 @@ const activity = async (user, limit) => {
 router.get('/activity', admin, route(async (req, res) => res.json(await activity(req.user, 200))));
 
 // ── Super admin: private items ── nothing is ever erased, only shown to fewer people
-const KIND = { client: ['clients', 'company_name'], project: ['projects', 'title'], deal: ['sales_pipeline', 'company_name'], brand: ['brands', 'name'] };
+const KIND = { client: ['clients', 'company_name'], project: ['projects', 'title'], deal: ['sales_pipeline', 'company_name'], brand: ['brands', 'name'], user: ['users', 'name'] };
 router.put('/private/log/:id', requireSuper, route(async (req, res) => {
   if (!['all', 'nameless', 'hidden'].includes(req.body.visibility)) fail(400, 'Choose who can see this');
   const r = await pool.query('UPDATE activity_log SET visibility=$1 WHERE id=$2 RETURNING id,visibility', [req.body.visibility, req.params.id]);
@@ -75,6 +76,7 @@ router.put('/private/log/:id', requireSuper, route(async (req, res) => {
 }));
 router.put('/private/:kind/:id', requireSuper, route(async (req, res) => {
   const [table, name] = Object.hasOwn(KIND, req.params.kind) ? KIND[req.params.kind] : fail(404, 'Not found'), hidden = req.body.hidden === true, id = req.params.id;
+  if (table === 'users' && id === req.user.id) fail(400, 'Your own account stays visible, so your team can reach you');
   const r = await pool.query(`UPDATE ${table} SET is_hidden=$1 WHERE id=$2 RETURNING id,${name} AS name,is_hidden`, [hidden, id]);
   if (!r.rowCount) fail(404, 'Not found');
   if (hidden && ['client', 'project'].includes(req.params.kind)) {
@@ -85,18 +87,20 @@ router.put('/private/:kind/:id', requireSuper, route(async (req, res) => {
         UNION SELECT x.title FROM deliverables x LEFT JOIN projects p ON p.id=x.project_id WHERE ${p} ${c}
         UNION SELECT x.title FROM reports x LEFT JOIN projects p ON p.id=x.project_id WHERE ${p} ${c}) w WHERE length(w.title)>2 AND position(w.title in n.message)>0)`, [id, req.user.id]);
   }
+  if (hidden && table === 'users') await pool.query(`UPDATE notifications SET is_cleared=true WHERE is_cleared=false AND user_id<>ALL($2::uuid[]) AND length($1)>1 AND position($1 in message)>0`, [r.rows[0].name, [req.user.id, id]]);
   await log(req.user, hidden ? 'made_private' : 'made_visible', req.params.kind, id, { title: r.rows[0].name }, true);
   res.json(r.rows[0]);
 }));
 router.get('/private', requireSuper, route(async (req, res) => {
-  const [clients, projects, deals, logs, brands] = await Promise.all([
+  const [clients, projects, deals, logs, brands, people] = await Promise.all([
     pool.query('SELECT id,company_name AS name,industry AS note FROM clients WHERE is_hidden ORDER BY company_name'),
     pool.query('SELECT p.id,p.title AS name,c.company_name AS note FROM projects p LEFT JOIN clients c ON c.id=p.client_id WHERE p.is_hidden ORDER BY p.title'),
     pool.query('SELECT id,company_name AS name,stage AS note FROM sales_pipeline WHERE is_hidden ORDER BY company_name'),
     pool.query(`SELECT COUNT(*)::int AS n FROM activity_log WHERE visibility<>'all' AND action NOT IN ('made_private','made_visible')`),
     pool.query('SELECT id,name,NULL AS note FROM brands WHERE is_hidden ORDER BY name'),
+    pool.query('SELECT id,name,email AS note FROM users WHERE is_hidden ORDER BY name'),
   ]);
-  res.json({ client: clients.rows, project: projects.rows, deal: deals.rows, brand: brands.rows, logs: logs.rows[0].n });
+  res.json({ client: clients.rows, project: projects.rows, deal: deals.rows, brand: brands.rows, user: people.rows, logs: logs.rows[0].n });
 }));
 
 // ── Notifications ──
@@ -114,7 +118,7 @@ router.get('/dashboard/stats', admin, route(async (req, res) => {
     pool.query(`SELECT x.status, COUNT(*)::int AS count FROM tasks x ${P} WHERE ${v('p', 'c')} AND ${current(req.user, 'p', 'c')} GROUP BY x.status`),
     pool.query(`SELECT p.status, COUNT(*)::int AS count FROM projects p LEFT JOIN clients c ON c.id=p.client_id WHERE ${v('p', 'c')} AND ${current(req.user, 'p', 'c')} GROUP BY p.status`),
     pool.query(`SELECT COALESCE(SUM(i.amount) FILTER (WHERE i.status='paid'),0)::float AS revenue, COUNT(*) FILTER (WHERE i.status IN ('pending','overdue'))::int AS pending FROM invoices i LEFT JOIN projects p ON p.id=i.project_id LEFT JOIN clients c ON c.id=i.client_id WHERE ${v('p', 'c')}`),
-    pool.query(`SELECT COUNT(*)::int AS n FROM users WHERE role IN ('admin','professional') AND is_active=true`),
+    pool.query(`SELECT COUNT(*)::int AS n FROM users u WHERE role IN ('admin','professional') AND is_active=true AND ${person(req.user)}`),
     activity(req.user, 10),
   ]);
   res.json({

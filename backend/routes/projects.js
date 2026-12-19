@@ -2,7 +2,7 @@ const router = require('express').Router();
 const { pool } = require('../db/schema');
 const { auth, requireRole } = require('../middleware/auth');
 const { fail, route, blank, changes } = require('../lib/http');
-const { current, visible, privateFlag, canSeeClient, log } = require('../lib/access');
+const { current, visible, privateFlag, person, canSeeClient, log } = require('../lib/access');
 
 const FIELDS = { title: { required: true, label: 'Title' }, description: {}, notes: {}, client_id: {}, status: { empty: 'active' }, priority: { empty: 'medium' }, start_date: {}, due_date: {}, budget: {}, spent: { empty: 0 }, drive_link: { link: true }, tags: { empty: [] } };
 const fetch = async (user, where = 'TRUE', params = []) => {
@@ -26,7 +26,7 @@ router.use(auth);
 router.get('/', route(async (req, res) => res.json(await fetch(req.user, current(req.user, 'p', 'c')))));
 router.get('/:id', route(async (req, res) => {
   const p = await one(req.user, req.params.id);
-  const m = await pool.query(`SELECT u.id,u.name,u.role,u.avatar_initials,m.role AS project_role FROM project_members m JOIN users u ON u.id=m.user_id WHERE m.project_id=$1`, [p.id]);
+  const m = await pool.query(`SELECT u.id,u.name,u.role,u.avatar_initials,m.role AS project_role FROM project_members m JOIN users u ON u.id=m.user_id WHERE m.project_id=$1 AND ${person(req.user)}`, [p.id]);
   res.json({ ...p, members: m.rows });
 }));
 
@@ -49,7 +49,7 @@ router.put('/:id', route(async (req, res) => {
   const { sets, values } = changes(req.body, FIELDS);
   if (sets.length) await pool.query(`UPDATE projects SET ${sets},updated_at=NOW() WHERE id=$${values.length + 1}`, [...values, req.params.id]);
   if (Array.isArray(req.body.member_ids)) {
-    await pool.query('DELETE FROM project_members WHERE project_id=$1 AND NOT (user_id=ANY($2::uuid[]))', [req.params.id, req.body.member_ids]);
+    await pool.query(`DELETE FROM project_members m USING users u WHERE u.id=m.user_id AND m.project_id=$1 AND NOT (m.user_id=ANY($2::uuid[])) AND ${person(req.user)}`, [req.params.id, req.body.member_ids]);
     await members(req.params.id, req.body.member_ids);
   }
   res.json(await one(req.user, req.params.id));

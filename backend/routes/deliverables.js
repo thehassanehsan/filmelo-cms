@@ -2,12 +2,12 @@ const router = require('express').Router();
 const { pool } = require('../db/schema');
 const { auth, requireRole, staff } = require('../middleware/auth');
 const { fail, route, blank, changes } = require('../lib/http');
-const { current, visible, privateFlag, canSeeClient, canSeeProject, log, notify } = require('../lib/access');
+const { current, visible, privateFlag, named, initialled, canSeeClient, canSeeProject, log, notify } = require('../lib/access');
 
 const FIELDS = { title: { required: true, label: 'Title' }, client_id: { required: true, label: 'Client' }, project_id: {}, video_link: { link: true }, status: { empty: 'draft' }, revision_number: { empty: 1 }, description: {} };
 const fetch = async (user, where = 'TRUE', params = []) => {
   const scope = user.role === 'client' ? `c.user_id='${user.id}' AND ${visible(user, 'p')}` : visible(user, 'p', 'c');
-  return (await pool.query(`SELECT d.*, c.company_name AS client_name, p.title AS project_title, u.name AS created_by_name, u.avatar_initials AS created_by_initials${privateFlag(user, 'p', 'c')}
+  return (await pool.query(`SELECT d.*, c.company_name AS client_name, p.title AS project_title, ${named(user)} AS created_by_name, ${initialled(user)} AS created_by_initials${privateFlag(user, 'p', 'c')}
     FROM deliverables d LEFT JOIN clients c ON c.id=d.client_id LEFT JOIN projects p ON p.id=d.project_id LEFT JOIN users u ON u.id=d.created_by WHERE ${scope} AND ${where} ORDER BY d.created_at DESC`, params)).rows;
 };
 const one = async (user, id) => (await fetch(user, 'd.id=$1', [id]))[0] || fail(404, 'Deliverable not found');
@@ -21,7 +21,7 @@ router.use(auth);
 router.get('/', route(async (req, res) => res.json(await fetch(req.user, `${current(req.user, 'c')} AND (p.id IS NULL OR ${current(req.user, 'p')})`))));
 router.get('/:id', route(async (req, res) => {
   const d = await one(req.user, req.params.id);
-  const r = await pool.query(`SELECT r.*, COALESCE(u.name,'Former member') AS user_name, u.avatar_initials, u.role AS user_role FROM deliverable_remarks r LEFT JOIN users u ON u.id=r.user_id WHERE r.deliverable_id=$1 ORDER BY r.created_at`, [d.id]);
+  const r = await pool.query(`SELECT r.*, COALESCE(${named(req.user)},'Former member') AS user_name, ${initialled(req.user)} AS avatar_initials, u.role AS user_role FROM deliverable_remarks r LEFT JOIN users u ON u.id=r.user_id WHERE r.deliverable_id=$1 ORDER BY r.created_at`, [d.id]);
   res.json({ ...d, remarks: r.rows });
 }));
 router.post('/:id/remarks', route(async (req, res) => {
@@ -30,7 +30,7 @@ router.post('/:id/remarks', route(async (req, res) => {
   const r = await pool.query(`WITH n AS (INSERT INTO deliverable_remarks (deliverable_id,user_id,content) VALUES ($1,$2,$3) RETURNING *) SELECT n.*, u.name AS user_name, u.avatar_initials, u.role AS user_role FROM n JOIN users u ON u.id=n.user_id`, [d.id, req.user.id, req.body.content.trim()]);
   // The maker hears from the client, and the client hears from the team
   const to = req.user.role === 'client' ? d.created_by : await clientUser(d);
-  if (to && to !== req.user.id) await notify(to, 'New remark', `${req.user.name} left a remark on "${d.title}"`, 'remark', 'deliverables');
+  if (to && to !== req.user.id) await notify(to, 'New remark', `${req.user.is_hidden ? 'Someone' : req.user.name} left a remark on "${d.title}"`, 'remark', 'deliverables');
   res.status(201).json(r.rows[0]);
 }));
 router.post('/', staff, route(async (req, res) => {

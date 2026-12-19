@@ -2,14 +2,14 @@ const router = require('express').Router();
 const { pool } = require('../db/schema');
 const { auth, requireRole } = require('../middleware/auth');
 const { fail, route, blank } = require('../lib/http');
-const { visible, notify } = require('../lib/access');
+const { visible, person, named, initialled, notify } = require('../lib/access');
 
 // Only the two people in a chat read it. Earlier wording of an edited message isn't shown to the other person.
-const COLS = `m.id,m.sender_id,m.receiver_id,CASE WHEN m.is_deleted THEN '[Message deleted]' ELSE m.content END AS content,m.is_read,m.is_edited,m.is_deleted,m.created_at,m.updated_at,s.name AS sender_name,s.avatar_initials AS sender_initials,CASE WHEN m.forwarded_from IS NOT NULL THEN COALESCE(fu.name,'someone') END AS forwarded_from_name`;
+const cols = (user) => `m.id,m.sender_id,m.receiver_id,CASE WHEN m.is_deleted THEN '[Message deleted]' ELSE m.content END AS content,m.is_read,m.is_edited,m.is_deleted,m.created_at,m.updated_at,${named(user, 's')} AS sender_name,${initialled(user, 's')} AS sender_initials,CASE WHEN m.forwarded_from IS NOT NULL THEN COALESCE(${named(user, 'fu')},'someone') END AS forwarded_from_name`;
 const JOINS = `LEFT JOIN users s ON s.id=m.sender_id LEFT JOIN messages f ON f.id=m.forwarded_from LEFT JOIN users fu ON fu.id=f.sender_id`;
-const shown = (user) => `NOT EXISTS (SELECT 1 FROM clients c WHERE c.user_id=u.id AND NOT (${visible(user, 'c')}))`;
+const shown = (user) => `NOT EXISTS (SELECT 1 FROM clients c WHERE c.user_id=u.id AND NOT (${visible(user, 'c')})) AND ${person(user)}`;
 const contacts = async (user, id) => {
-  const base = 'u.id,u.name,u.role,u.avatar_initials', one = id ? `AND u.id='${id}'` : '';
+  const base = 'u.id,u.name,u.role,u.avatar_initials', one = `${id ? `AND u.id='${id}'` : ''} AND ${person(user)}${user.is_hidden ? ' AND u.is_super' : ''}`; // a hidden person writes to the super admin only: nobody else could answer
   if (user.role === 'client') return (await pool.query(`SELECT ${base} FROM users u WHERE u.is_active=true ${one} AND u.role<>'client' AND u.id=ANY(SELECT unnest(allowed_message_user_ids) FROM clients WHERE user_id=$1) ORDER BY u.name`, [user.id])).rows;
   return (await pool.query(`SELECT ${base} FROM users u WHERE u.is_active=true ${one} AND u.id<>$1 AND ${shown(user)} ORDER BY u.name`, [user.id])).rows;
 };
@@ -26,12 +26,13 @@ router.get('/conversations', route(async (req, res) => {
   res.json(r.rows);
 }));
 router.get('/unread/count', route(async (req, res) => {
-  const r = await pool.query('SELECT COUNT(*)::int AS count FROM messages WHERE receiver_id=$1 AND is_read=false AND is_deleted=false', [req.user.id]);
+  const r = await pool.query(`SELECT COUNT(*)::int AS count FROM messages m JOIN users u ON u.id=m.sender_id WHERE m.receiver_id=$1 AND m.is_read=false AND m.is_deleted=false AND ${person(req.user)}`, [req.user.id]);
   res.json(r.rows[0]);
 }));
 router.get('/:userId', route(async (req, res) => {
+  if (!uuid.test(req.params.userId) || !(await pool.query(`SELECT 1 FROM users u WHERE u.id=$1 AND ${person(req.user)}`, [req.params.userId])).rowCount) return res.json([]);
   await pool.query('UPDATE messages SET is_read=true WHERE sender_id=$1 AND receiver_id=$2 AND is_read=false', [req.params.userId, req.user.id]);
-  const r = await pool.query(`SELECT * FROM (SELECT ${COLS} FROM messages m ${JOINS} WHERE (m.sender_id=$1 AND m.receiver_id=$2) OR (m.sender_id=$2 AND m.receiver_id=$1) ORDER BY m.created_at DESC LIMIT 500) z ORDER BY created_at`, [req.user.id, req.params.userId]);
+  const r = await pool.query(`SELECT * FROM (SELECT ${cols(req.user)} FROM messages m ${JOINS} WHERE (m.sender_id=$1 AND m.receiver_id=$2) OR (m.sender_id=$2 AND m.receiver_id=$1) ORDER BY m.created_at DESC LIMIT 500) z ORDER BY created_at`, [req.user.id, req.params.userId]);
   res.json(r.rows);
 }));
 router.post('/', route(async (req, res) => {
@@ -39,7 +40,7 @@ router.post('/', route(async (req, res) => {
   if (blank(content)) fail(400, 'Write something first');
   if (!uuid.test(receiver_id || '') || !(await contacts(req.user, receiver_id)).length) fail(403, 'You can\'t message this person');
   if (forwarded_from && !(await pool.query('SELECT 1 FROM messages WHERE id=$1 AND is_deleted=false AND (sender_id=$2 OR receiver_id=$2)', [forwarded_from, req.user.id])).rowCount) fail(400, 'That message can\'t be forwarded');
-  const r = await pool.query(`WITH m AS (INSERT INTO messages (sender_id,receiver_id,content,forwarded_from) VALUES ($1,$2,$3,$4) RETURNING *) SELECT ${COLS} FROM m ${JOINS}`, [req.user.id, receiver_id, content.trim(), forwarded_from || null]);
+  const r = await pool.query(`WITH m AS (INSERT INTO messages (sender_id,receiver_id,content,forwarded_from) VALUES ($1,$2,$3,$4) RETURNING *) SELECT ${cols(req.user)} FROM m ${JOINS}`, [req.user.id, receiver_id, content.trim(), forwarded_from || null]);
   await notify(receiver_id, 'New message', `Message from ${req.user.name}`, 'message', 'messages');
   res.status(201).json(r.rows[0]);
 }));
@@ -52,7 +53,7 @@ const own = async (req) => {
 router.put('/:id/edit', route(async (req, res) => {
   const m = await own(req);
   if (blank(req.body.content)) fail(400, 'Write something first');
-  const r = await pool.query(`WITH m AS (UPDATE messages SET original_content=COALESCE(original_content,content), content=$1, is_edited=true, updated_at=NOW() WHERE id=$2 RETURNING *) SELECT ${COLS} FROM m ${JOINS}`, [req.body.content.trim(), m.id]);
+  const r = await pool.query(`WITH m AS (UPDATE messages SET original_content=COALESCE(original_content,content), content=$1, is_edited=true, updated_at=NOW() WHERE id=$2 RETURNING *) SELECT ${cols(req.user)} FROM m ${JOINS}`, [req.body.content.trim(), m.id]);
   res.json(r.rows[0]);
 }));
 router.delete('/:id', route(async (req, res) => {

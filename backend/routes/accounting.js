@@ -1,6 +1,7 @@
 const router = require('express').Router();
 const { pool } = require('../db/schema');
 const { auth, requireRole } = require('../middleware/auth');
+const { named } = require('../lib/access');
 const { fail, route, blank, changes } = require('../lib/http');
 
 const FIELDS = { type: { required: true }, category: {}, amount: { required: true, label: 'Amount' }, description: {}, reference: {}, entry_date: { required: true, label: 'Date' } };
@@ -9,7 +10,7 @@ const check = (b) => { if ('amount' in b && !(Number(b.amount) > 0)) fail(400, '
 router.use(auth, requireRole('admin'));
 router.get('/', route(async (req, res) => {
   const [entries, summary, cats] = await Promise.all([
-    pool.query(`SELECT a.*, u.name AS created_by_name FROM accounting a LEFT JOIN users u ON u.id=a.created_by ORDER BY a.entry_date DESC, a.created_at DESC`),
+    pool.query(`SELECT a.*, ${named(req.user)} AS created_by_name FROM accounting a LEFT JOIN users u ON u.id=a.created_by ORDER BY a.entry_date DESC, a.created_at DESC`),
     pool.query(`SELECT COALESCE(SUM(amount) FILTER (WHERE type='income'),0) AS total_income, COALESCE(SUM(amount) FILTER (WHERE type='expense'),0) AS total_expense, COALESCE(SUM(CASE WHEN type='income' THEN amount ELSE -amount END),0) AS balance FROM accounting`),
     pool.query(`SELECT type, category, SUM(amount) AS total FROM accounting GROUP BY type,category ORDER BY type, total DESC`),
   ]);

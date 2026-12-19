@@ -3,7 +3,7 @@ const router = require('express').Router();
 const { pool } = require('../db/schema');
 const { auth, requireRole, staff } = require('../middleware/auth');
 const { fail, route, blank, changes } = require('../lib/http');
-const { log } = require('../lib/access');
+const { log, hiddenNames } = require('../lib/access');
 const { rows, one } = require('../lib/brands');
 const { getSetting, setSetting } = require('../lib/settings');
 
@@ -16,12 +16,13 @@ const plus = (d, n) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 864e5).toISOS
 const weekday = (d) => new Date(`${d}T00:00:00Z`).getUTCDay();
 const lahoreDay = (iso) => new Date(Date.parse(iso) + 5 * 36e5).toISOString().slice(0, 10); // the team's day
 
-const build = (b, date, row) => {
+const build = (b, date, row, veiled) => {
   const live = (b.orion?.posts || []).filter(p => lahoreDay(p.at) === date).map(({ type, caption, url, views, at }) => ({ type, caption, url, views, at }));
   const planned = b.posting_days.includes(weekday(date));
   if (!row && !live.length && !(planned && b.is_active && b.client_status !== 'inactive' && date >= b.since)) return null;
   const checks = { ...(row?.checks || {}) };
   if (live.length && !('live' in checks)) checks.live = { done: true, by: 'ORION', at: live[0].at }; // ORION saw it on Instagram
+  for (const [k, c] of Object.entries(checks)) if (c?.by && veiled.has(c.by)) checks[k] = { ...c, by: 'Private' };
   return { brand_id: b.id, date, planned: planned || !!row, status: row?.status || 'planned', title: row?.title || '', note: row?.note || '', post_url: row?.post_url || '', checks, live };
 };
 
@@ -30,8 +31,8 @@ router.get('/', route(async (req, res) => {
   const { from } = req.query, n = Math.min(42, Math.max(1, Number(req.query.days) || 7));
   if (!isDay(from)) fail(400, 'Choose a week');
   const dates = Array.from({ length: n }, (_, i) => plus(from, i));
-  const [brands, saved, checklist] = await Promise.all([rows(req.user), pool.query('SELECT * FROM posting WHERE post_date BETWEEN $1 AND $2', [from, dates[n - 1]]).then(r => r.rows), getSetting('posting_checklist', CHECKLIST)]);
-  res.json({ checklist, slots: dates.flatMap(d => brands.map(b => build(b, d, saved.find(s => s.brand_id === b.id && s.post_date === d))).filter(Boolean)) });
+  const [brands, saved, checklist, veiled] = await Promise.all([rows(req.user), pool.query('SELECT * FROM posting WHERE post_date BETWEEN $1 AND $2', [from, dates[n - 1]]).then(r => r.rows), getSetting('posting_checklist', CHECKLIST), hiddenNames(req.user)]);
+  res.json({ checklist, slots: dates.flatMap(d => brands.map(b => build(b, d, saved.find(s => s.brand_id === b.id && s.post_date === d), veiled)).filter(Boolean)) });
 }));
 router.put('/checklist', requireRole('admin'), route(async (req, res) => {
   const items = (Array.isArray(req.body.items) ? req.body.items : []).filter(i => !blank(i?.label)).slice(0, 15)
@@ -41,7 +42,7 @@ router.put('/checklist', requireRole('admin'), route(async (req, res) => {
   await setSetting('posting_checklist', items); res.json(items);
 }));
 
-const slot = async (user, brandId, date) => { const b = await one(user, brandId); return build(b, date, (await pool.query('SELECT * FROM posting WHERE brand_id=$1 AND post_date=$2', [b.id, date])).rows[0]); };
+const slot = async (user, brandId, date) => { const b = await one(user, brandId); return build(b, date, (await pool.query('SELECT * FROM posting WHERE brand_id=$1 AND post_date=$2', [b.id, date])).rows[0], await hiddenNames(user)); };
 router.put('/:brand/:date', route(async (req, res) => {
   const { date } = req.params, b = await one(req.user, req.params.brand);
   if (!isDay(date)) fail(400, 'That date is not valid');

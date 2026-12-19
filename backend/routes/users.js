@@ -3,21 +3,22 @@ const bcrypt = require('bcryptjs');
 const { pool } = require('../db/schema');
 const { auth, requireRole } = require('../middleware/auth');
 const { fail, route, blank, clean } = require('../lib/http');
-const { log, visible } = require('../lib/access');
+const { log, visible, person } = require('../lib/access');
 const { SUPER_EMAIL } = require('../lib/super');
 const { initials, mail, strong } = require('./auth').helpers;
 
 const COLS = 'u.id,u.name,u.email,u.role,u.backup_email,u.avatar_initials,u.is_active,u.pending,u.created_at';
 const ROLES = ['admin', 'professional', 'client'];
 // The portal login of a private client is private too
-const shown = (user) => `NOT EXISTS (SELECT 1 FROM clients c WHERE c.user_id=u.id AND NOT (${visible(user, 'c')}))`;
+const shown = (user) => `NOT EXISTS (SELECT 1 FROM clients c WHERE c.user_id=u.id AND NOT (${visible(user, 'c')})) AND ${person(user)}`;
+const cols = (user) => user.sees_private ? `${COLS},u.is_hidden` : COLS;
 
 router.use(auth);
 
 router.get('/', route(async (req, res) => {
   const r = req.user.role === 'admin'
-    ? await pool.query(`SELECT ${COLS} FROM users u WHERE ${shown(req.user)} ORDER BY u.pending DESC, u.created_at DESC`)
-    : await pool.query(`SELECT u.id,u.name,u.role,u.avatar_initials FROM users u WHERE u.role IN ('admin','professional') AND u.is_active=true ORDER BY u.name`);
+    ? await pool.query(`SELECT ${cols(req.user)} FROM users u WHERE ${shown(req.user)} ORDER BY u.pending DESC, u.created_at DESC`)
+    : await pool.query(`SELECT u.id,u.name,u.role,u.avatar_initials FROM users u WHERE u.role IN ('admin','professional') AND u.is_active=true AND ${person(req.user)} ORDER BY u.name`);
   res.json(r.rows);
 }));
 
@@ -29,7 +30,7 @@ router.post('/', route(async (req, res) => {
   if (!ROLES.includes(role)) fail(400, 'Please choose a role');
   strong(password);
   if (email === SUPER_EMAIL || (await pool.query('SELECT 1 FROM users WHERE lower(email)=$1', [email])).rowCount) fail(409, 'That email is already registered');
-  const r = await pool.query(`INSERT INTO users AS u (name,email,password_hash,role,backup_email,avatar_initials) VALUES ($1,$2,$3,$4,$5,$6) RETURNING ${COLS}`,
+  const r = await pool.query(`INSERT INTO users AS u (name,email,password_hash,role,backup_email,avatar_initials) VALUES ($1,$2,$3,$4,$5,$6) RETURNING ${cols(req.user)}`,
     [name.trim(), email, await bcrypt.hash(password, 12), role, clean(req.body.backup_email), initials(name)]);
   await log(req.user, 'create_user', 'user', r.rows[0].id, { name: name.trim(), role });
   res.status(201).json(r.rows[0]);
@@ -57,9 +58,9 @@ router.put('/:id', route(async (req, res) => {
     await pool.query('UPDATE users SET password_hash=$1, password_changed_at=NOW() WHERE id=$2', [await bcrypt.hash(b.new_password, 12), old.id]);
   }
   const name = b.name?.trim() || old.name;
-  const r = await pool.query(`UPDATE users AS u SET name=$1,email=$2,role=$3,backup_email=$4,is_active=$5,pending=CASE WHEN $5 THEN false ELSE pending END,avatar_initials=$6,updated_at=NOW() WHERE id=$7 RETURNING ${COLS}`,
+  const r = await pool.query(`UPDATE users AS u SET name=$1,email=$2,role=$3,backup_email=$4,is_active=$5,pending=CASE WHEN $5 THEN false ELSE pending END,avatar_initials=$6,updated_at=NOW() WHERE id=$7 RETURNING ${cols(req.user)}`,
     [name, email, role, 'backup_email' in b ? clean(b.backup_email) : old.backup_email, active, initials(name), old.id]);
-  await log(req.user, old.pending && active ? 'approve_user' : 'update_user', 'user', old.id, { name });
+  await log(req.user, old.pending && active ? 'approve_user' : 'update_user', 'user', old.id, { name }, old.is_hidden);
   res.json(r.rows[0]);
 }));
 
@@ -67,7 +68,7 @@ router.delete('/:id', route(async (req, res) => {
   const u = await target(req);
   if (u.id === req.user.id || u.is_super) fail(400, 'This account can\'t be switched off');
   await pool.query('UPDATE users SET is_active=false, pending=false WHERE id=$1', [u.id]);
-  await log(req.user, 'deactivate_user', 'user', u.id, { name: u.name });
+  await log(req.user, 'deactivate_user', 'user', u.id, { name: u.name }, u.is_hidden);
   res.json({ message: 'Deactivated' });
 }));
 

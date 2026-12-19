@@ -3,8 +3,10 @@ import { Link, useParams } from 'react-router-dom';
 import { Fold, Folds, Few, Line, Meter, Stage, Tools } from '../../components/Fold';
 import { TaskLine, byDue, dueWords, isLate, isOpen } from '../../components/TaskLine';
 import { BrandFace } from '../../components/BrandFace';
-import { TownPeek } from '../../components/Town';
-import { Avatar, toast } from '../../components/ui';
+import { MindMap } from '../../components/MindMap';
+import { personTree, teamTree } from '../../lib/mind';
+import { HideButton } from '../../components/HideButton';
+import { Avatar, PrivateTag, toast } from '../../components/ui';
 import { dueDay, prettyDay, tasksChanged } from '../../lib/tasks';
 import { brandOf, useWorld } from '../../lib/worldData';
 import { worlds } from '../../lib/worlds';
@@ -25,9 +27,9 @@ export const CrewPage = () => {
     <div className="world"><h1>Team</h1>
       <Folds start="people">
         <Fold id="people" label="People" count={people.length} hint="Tap someone to see their work">
-          <Few n={10} empty="Nobody has joined yet.">{people.map(p => { const now = p.open.find(t => t.status === 'in_progress'), late = p.open.filter(isLate).length; return <Line key={p.id} to={`${base}/crew/${p.id}`} face={<Avatar initials={p.initials} size="lg"/>} name={p.name} late={late > 0} note={late ? `${late} late` : now ? `On ${now.title}` : p.open.length ? `${p.open.length} waiting` : 'Free right now'} end={<Meter done={p.done.length} total={p.list.length}/>}/>; })}</Few></Fold>
+          <Few n={10} empty="Nobody has joined yet.">{people.map(p => { const now = p.open.find(t => t.status === 'in_progress'), late = p.open.filter(isLate).length; return <Line key={p.id} to={`${base}/crew/${p.id}`} face={<Avatar initials={p.initials} size="lg"/>} name={<>{p.name} <PrivateTag on={p.is_hidden}/></>} late={late > 0} note={late ? `${late} late` : now ? `On ${now.title}` : p.open.length ? `${p.open.length} waiting` : 'Free right now'} end={<Meter done={p.done.length} total={p.list.length}/>}/>; })}</Few></Fold>
         <Fold id="nobody" label="Needs a person" count={nobody.length} hot={nobody.length > 0} hint="Work nobody has been given"><Few n={6} empty="Every task has someone.">{nobody.map(t => <Give key={t.id} t={t} people={people} onGive={give}/>)}</Few></Fold>
-        <Fold id="map" label="Map" hint="Who is working where" all={['Open the map', `${base}/team-map`]}><TownPeek w={w}/></Fold>
+        <Fold id="map" label="Map" hint="People, their brands and videos" all={['Open the map', `${base}/team-map`]}><MindMap inline root={teamTree(w)} label="Mind map of the team"/></Fold>
         <Fold id="more" label="More" hint="Chat, daily reports, pay, logins"><Tools pages={worlds('admin')[1].pages.filter(p => !p.to.endsWith('team-map'))}/></Fold>
       </Folds></div>
   );
@@ -36,19 +38,20 @@ export const CrewPage = () => {
 export const PersonPage = () => { const w = useWorld(), { id } = useParams(); return w ? <Person w={w} id={id}/> : <Wait/>; };
 
 const Person = ({ w, id }) => {
+  const [hidden, setHidden] = useState(null);
   const p = w.people.find(x => x.id === id), { base } = w, me = id === w.user.id;
   if (!p) return <div className="world"><p className="quiet">This person is no longer here.</p><Link className="btn btn-secondary" to={`${base}/crew`}>Back to Team</Link></div>;
   const moving = p.open.filter(t => t.status !== 'todo'), late = p.open.filter(isLate).length;
   const timed = p.done.filter(t => dueDay(t) && t.completed_at), onTime = timed.filter(t => String(t.completed_at).slice(0, 10) <= dueDay(t)).length;
   const names = [...new Set(p.list.map(t => t.client_name).filter(Boolean))].map(n => ({ n, list: p.list.filter(t => t.client_name === n) })).sort((a, b) => b.list.filter(isOpen).length - a.list.filter(isOpen).length);
   return (
-    <div className="world"><div className="who-head"><Avatar initials={p.initials} size="xl"/><div><h1>{p.name}</h1><p>{p.open.length ? `${p.open.length} open${late ? `, ${late} late` : ''}` : 'Free right now'}{timed.length > 2 ? ` · ${Math.round(onTime / timed.length * 100)}% on time` : ''}</p></div></div>
+    <div className="world"><div className="who-head"><Avatar initials={p.initials} size="xl"/><div><h1>{p.name}</h1><p>{p.open.length ? `${p.open.length} open${late ? `, ${late} late` : ''}` : 'Free right now'}{timed.length > 2 ? ` · ${Math.round(onTime / timed.length * 100)}% on time` : ''} <PrivateTag on={hidden ?? p.is_hidden}/></p></div>{!me && 'is_hidden' in p && <HideButton kind="user" item={{ id: p.id, is_hidden: hidden ?? p.is_hidden }} name={p.name} onChange={setHidden}/>}</div>
       <Folds start="tasks">
         <Fold id="tasks" label={me ? 'My tasks' : 'Tasks'} count={p.open.length} hint="Soonest first"><Few n={6} empty="Nothing open.">{[...p.open].sort(byDue).map(t => <TaskLine key={t.id} t={t} base={base} who={false} stage={false}/>)}</Few></Fold>
         <Fold id="brands" label="Brands" count={names.length} hint={me ? 'Who you make videos for' : `Who ${p.name.split(' ')[0]} makes videos for`}><Few empty="No brands yet.">{names.map(({ n, list }) => { const b = brandOf(w, n), o = list.filter(isOpen).length; return <Line key={n} to={b.id ? `${base}/brands/${b.id}` : undefined} face={<BrandFace brand={b} size={48}/>} name={n} note={o ? `${o} open` : 'All finished'} end={<Meter done={list.length - o} total={list.length}/>}/>; })}</Few></Fold>
         <Fold id="progress" label="In progress" count={moving.length} hint="How far each video is"><Few empty="Nothing is being worked on.">{moving.map(t => <div key={t.id} className="video-line"><TaskLine t={t} base={base} who={false} stage={false}/><Stage status={t.status}/></div>)}</Few></Fold>
         <Fold id="done" label="Completed" count={p.done.length} hint="Finished videos and tasks"><Few n={8} empty="Nothing finished yet.">{[...p.done].sort((a, b) => String(b.completed_at || '').localeCompare(String(a.completed_at || ''))).map(t => <Line key={t.id} to={`${base}/tasks?task=${t.id}`} name={t.title} note={[t.client_name, t.completed_at && `finished ${prettyDay(String(t.completed_at).slice(0, 10), { day: 'numeric', month: 'short' })}`].filter(Boolean).join(' · ')}/>)}</Few></Fold>
-        <Fold id="map" label="Map" hint={`Where ${me ? 'you work' : 'they work'} in town`} all={w.admin ? ['Open the map', `${base}/team-map?who=${p.id}`] : null}><TownPeek w={w} who={p.id}/></Fold>
+        <Fold id="map" label="Map" hint={`${me ? 'Your' : 'Their'} brands and videos, branch by branch`} all={w.admin ? ['Open the map', `${base}/team-map?who=${p.id}`] : null}>{names.length ? <MindMap inline root={personTree(w, p)} start={{ [`${p.id}/b:${names[0].n}`]: true }} label={`Mind map of ${p.name}’s work`}/> : <p className="quiet">No brand work yet.</p>}</Fold>
         {!w.admin && <Fold id="more" label="More" hint="Chat, my day, pay, settings"><Tools pages={worlds('professional')[1].pages}/></Fold>}
       </Folds></div>
   );

@@ -2,12 +2,12 @@ const router = require('express').Router();
 const { pool } = require('../db/schema');
 const { auth, requireRole } = require('../middleware/auth');
 const { fail, route, blank, changes } = require('../lib/http');
-const { visible, current, log } = require('../lib/access');
+const { visible, current, named, person, log } = require('../lib/access');
 
 const FIELDS = { company_name: { required: true, label: 'Company name' }, contact_name: {}, email: {}, phone: {}, industry: {}, location: {}, status: { empty: 'active' }, notes: {}, user_id: {}, allowed_message_user_ids: { empty: [] }, color: { empty: '#0D4F55' }, logo_url: { link: true } };
 // Team members get what they need to do the work; contact details and notes stay with admins
 const view = (user) => user.role === 'admin'
-  ? `c.*, u.email AS portal_email, u.name AS portal_user_name`
+  ? `c.*, CASE WHEN ${person(user)} THEN u.email END AS portal_email, ${named(user)} AS portal_user_name`
   : user.role === 'client' ? 'c.id,c.company_name,c.contact_name,c.email,c.phone,c.industry,c.location,c.status,c.color,c.logo_url,c.created_at'
   : 'c.id,c.company_name,c.industry,c.status,c.color,c.logo_url,c.created_at';
 const fetch = async (user, where, params) => {

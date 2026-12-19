@@ -9,6 +9,14 @@ const visible = (user, ...aliases) => user.sees_private || !aliases.length ? 'TR
 // Extra columns only the super admin ever receives
 const privateFlag = (user, ...aliases) => user.sees_private ? `, (${aliases.map(a => `COALESCE(${a}.is_hidden,false)`).join(' OR ')}) AS is_private` : '';
 
+// A hidden person is missing from every list of people, and where their work is shared (a task, a comment)
+// others read "Private" instead of the name. They always see themselves as normal.
+const person = (user, a = 'u') => user.sees_private ? 'TRUE' : `(COALESCE(${a}.is_hidden,false)=false OR ${a}.id='${user.id}')`;
+const masked = (user, a, col, instead) => user.sees_private ? `${a}.${col}` : `CASE WHEN ${a}.is_hidden AND ${a}.id<>'${user.id}' THEN '${instead}' ELSE ${a}.${col} END`;
+const named = (user, a = 'u') => masked(user, a, 'name', 'Private');
+const initialled = (user, a = 'u') => masked(user, a, 'avatar_initials', '·');
+const hiddenNames = async (user) => user.sees_private ? new Set() : new Set((await pool.query('SELECT name FROM users WHERE is_hidden AND id<>$1', [user.id])).rows.map(r => r.name));
+
 const canSeeClient = async (user, id) => {
   if (!id) return true;
   const own = user.role === 'client';
@@ -36,4 +44,4 @@ const notify = async (userId, title, message, type, page) => {
 // For everyday lists: leaves out what has been archived. A client's own portal, money and pay never use this.
 const current = (user, ...aliases) => user.role === 'client' ? 'TRUE' : aliases.map(a => `${a}.archived_at IS NULL`).join(' AND ');
 
-module.exports = { current, visible, privateFlag, canSeeClient, canSeeProject, log, notify };
+module.exports = { person, named, initialled, hiddenNames, current, visible, privateFlag, canSeeClient, canSeeProject, log, notify };

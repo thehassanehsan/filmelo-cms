@@ -11,11 +11,11 @@ const auth = route(async (req, res, next) => {
   let token;
   try { token = jwt.verify(header.slice(7), process.env.JWT_SECRET); }
   catch { return res.status(401).json({ error: 'Your session has ended. Please sign in again.' }); }
-  const r = await pool.query('SELECT id,name,email,role,is_super,is_active,password_hash FROM users WHERE id=$1', [token.id]);
+  const r = await pool.query('SELECT id,name,email,role,is_super,is_hidden,is_active,password_hash FROM users WHERE id=$1', [token.id]);
   const user = r.rows[0];
   const stale = user && token.v !== sessionKey(user); // the password has changed since this session began
   if (!user || !user.is_active || stale) return res.status(401).json({ error: 'Your session has ended. Please sign in again.' });
-  req.user = { id: user.id, name: user.name, email: user.email, role: user.role, is_super: user.is_super };
+  req.user = { id: user.id, name: user.name, email: user.email, role: user.role, is_super: user.is_super, is_hidden: user.is_hidden };
   // The super admin can look at the workspace the way everyone else sees it
   req.user.sees_private = user.is_super && req.headers['x-view-as'] !== 'team';
   next();

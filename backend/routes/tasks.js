@@ -2,7 +2,7 @@ const router = require('express').Router();
 const { pool } = require('../db/schema');
 const { auth, requireRole, staff } = require('../middleware/auth');
 const { fail, route, blank, changes } = require('../lib/http');
-const { current, visible, privateFlag, canSeeProject, log, notify } = require('../lib/access');
+const { current, visible, privateFlag, person, named, initialled, canSeeProject, log, notify } = require('../lib/access');
 
 const FIELDS = { title: { required: true, label: 'Title' }, description: {}, notes: {}, project_id: {}, assigned_to: {}, status: { empty: 'todo' }, priority: { empty: 'medium' }, due_date: {}, tags: { empty: [] }, monetary_value: { empty: 0 }, planned_for: {} };
 // What someone may change on their own task. Dates, pay and ownership stay with admins.
@@ -13,11 +13,11 @@ const EARNED = `CASE WHEN t.status<>'done' OR COALESCE(t.monetary_value,0)=0 THE
   WHEN (COALESCE(t.completed_at,NOW())::date-t.due_date)=1 THEN ROUND(t.monetary_value*0.5,2)
   WHEN (COALESCE(t.completed_at,NOW())::date-t.due_date)=2 THEN ROUND(t.monetary_value*0.25,2) ELSE 0 END`;
 const JOINS = `FROM tasks t LEFT JOIN projects p ON p.id=t.project_id LEFT JOIN clients cl ON cl.id=p.client_id LEFT JOIN users u ON u.id=t.assigned_to LEFT JOIN users cr ON cr.id=t.created_by`;
-const COLS = `t.*, p.title AS project_title, cl.company_name AS client_name, cl.color AS client_color, u.name AS assignee_name, u.avatar_initials AS assignee_initials, cr.name AS creator_name`;
+const cols = (user) => `t.*, p.title AS project_title, cl.company_name AS client_name, cl.color AS client_color, ${named(user)} AS assignee_name, ${initialled(user)} AS assignee_initials, ${named(user, 'cr')} AS creator_name`;
 
 const fetch = async (user, where = 'TRUE', params = []) => {
   const mine = user.role === 'admin' ? 'TRUE' : `t.assigned_to='${user.id}'`;
-  const r = await pool.query(`SELECT ${COLS}${privateFlag(user, 'p', 'cl')} ${JOINS} WHERE ${visible(user, 'p', 'cl')} AND ${mine} AND ${where}
+  const r = await pool.query(`SELECT ${cols(user)}${privateFlag(user, 'p', 'cl')} ${JOINS} WHERE ${visible(user, 'p', 'cl')} AND ${mine} AND ${where}
     ORDER BY CASE t.priority WHEN 'urgent' THEN 1 WHEN 'high' THEN 2 WHEN 'medium' THEN 3 ELSE 4 END, t.due_date ASC NULLS LAST, t.orion_pos ASC NULLS FIRST, t.created_at DESC`, params);
   return r.rows;
 };
@@ -28,7 +28,8 @@ router.use(auth, staff);
 // Pay must always add up, so work on private projects stays in the sum with its names removed
 router.get('/earnings/:userId', route(async (req, res) => {
   if (req.user.role !== 'admin' && req.params.userId !== req.user.id) fail(403, 'You can only see your own earnings');
-  const r = await pool.query(`SELECT ${COLS}, (NOT (${visible(req.user, 'p', 'cl')})) AS masked,
+  if (!(await pool.query(`SELECT 1 FROM users u WHERE u.id=$1 AND ${person(req.user)}`, [req.params.userId])).rowCount) fail(404, 'Not found');
+  const r = await pool.query(`SELECT ${cols(req.user)}, (NOT (${visible(req.user, 'p', 'cl')})) AS masked,
     CASE WHEN t.status='done' AND t.due_date IS NOT NULL THEN GREATEST(0,(COALESCE(t.completed_at,NOW())::date-t.due_date)) ELSE 0 END AS days_late, ${EARNED} AS earned
     ${JOINS} WHERE t.assigned_to=$1 ORDER BY t.updated_at DESC`, [req.params.userId]);
   res.json(r.rows.map(({ masked, ...t }) => masked ? { id: t.id, title: 'Private work', status: t.status, due_date: t.due_date, completed_at: t.completed_at, monetary_value: t.monetary_value, earned: t.earned, days_late: t.days_late } : t));
@@ -41,7 +42,7 @@ router.get('/', route(async (req, res) => {
 }));
 router.get('/:id', route(async (req, res) => {
   const t = await one(req.user, req.params.id);
-  const c = await pool.query(`SELECT tc.*, COALESCE(u.name,'Former member') AS user_name, u.avatar_initials FROM task_comments tc LEFT JOIN users u ON u.id=tc.user_id WHERE tc.task_id=$1 ORDER BY tc.created_at`, [t.id]);
+  const c = await pool.query(`SELECT tc.*, COALESCE(${named(req.user)},'Former member') AS user_name, ${initialled(req.user)} AS avatar_initials FROM task_comments tc LEFT JOIN users u ON u.id=tc.user_id WHERE tc.task_id=$1 ORDER BY tc.created_at`, [t.id]);
   res.json({ ...t, comments: c.rows });
 }));
 
