@@ -150,3 +150,4 @@ button.town-lot, button.town-person { cursor: pointer; } .town-lot { width: 190p
 
 @media (max-width: 768px) { .t-way { animation: none; } }
 .word, .words, .words * { font-family: var(--font-display); font-style: italic; font-stretch: 120%; } .get-app .marker { color: #fff; } .get-app .scene::after { opacity: .42; }
+.word-screen.w1, .word-screen.w2 { font-size: min(22cqw, 46cqh, 13rem); } .word-screen.w3 { font-size: min(17cqw, 46cqh, 10rem); background: #37C5FF; color: var(--ink); }
