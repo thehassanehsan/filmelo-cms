@@ -7,6 +7,8 @@ import { useWorkspace } from '../context/WorkspaceContext';
 import { clientPages, isHere, roleLabels, worldOf, worlds } from '../lib/worlds';
 import { activeItem, mainItems } from './Sidebar';
 import { AlertSwitch, SoundSwitch } from './AlertSwitch';
+import { StyleSwitch } from './StyleSwitch';
+import { useFeed } from '../lib/look';
 import { ThemeSwitch } from './ThemeSwitch';
 import { Avatar } from './ui';
 
@@ -20,7 +22,7 @@ export const MobileNav = () => {
 
 // Every page, folded into its world: a bottom sheet on phones, a launcher on desktop
 export const MenuSheet = ({ onClose }) => {
-  const { user, logout } = useAuth(), { setPanel } = useWorkspace(), path = useLocation().pathname;
+  const { user, logout } = useAuth(), { setPanel } = useWorkspace(), path = useLocation().pathname, feed = useFeed();
   const all = worlds(user.role, user.is_super);
   const [open, setOpen] = useState(() => worldOf(user.role, user.is_super, path)?.key || null);
   const rows = (list) => <div className="menu-links">{list.map(p => <Link key={p.to} to={p.to} data-close className={isHere(path, p.to) ? 'active' : ''}><p.icon size={20}/>{p.label}</Link>)}</div>;
@@ -45,8 +47,8 @@ export const MenuSheet = ({ onClose }) => {
             <button aria-expanded={open === w.key} onClick={() => setOpen(open === w.key ? null : w.key)}><w.icon size={22}/><b>{w.label}</b><ChevronDown size={18}/></button>
             {open === w.key && rows([{ label: `${w.label} home`, to: w.to, icon: w.icon }, ...w.pages])}
           </div>))}
-        <div className="sheet-switches"><AlertSwitch/><SoundSwitch/><div className="switch-row"><Moon size={22}/><div><b>Dark mode</b></div><ThemeSwitch/></div></div>
-        <button className="btn btn-secondary btn-lg" onClick={() => setPanel('scenes')}><Image size={17}/> Change the landscape</button>
+        <div className="sheet-switches">{user.role !== 'client' && <StyleSwitch onChange={onClose}/>}<AlertSwitch/><SoundSwitch/><div className="switch-row"><Moon size={22}/><div><b>Dark mode</b></div><ThemeSwitch/></div></div>
+        {!feed && <button className="btn btn-secondary btn-lg" onClick={() => setPanel('scenes')}><Image size={17}/> Change the landscape</button>}
         <button className="btn btn-danger btn-lg" style={{ marginTop: '.6rem' }} onClick={logout}><LogOut size={17}/> Sign out</button>
       </div>
     </div>, document.body);

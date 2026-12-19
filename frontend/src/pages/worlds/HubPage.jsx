@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { whileAway } from '../../lib/payday';
+import { useFeed } from '../../lib/look';
+import { FeedHome } from '../feed/FeedHome';
 import { useGet } from '../../lib/useGet';
 import { artUrl } from '../../lib/art';
 import { useTasks } from '../../lib/useTasks';
@@ -16,7 +18,8 @@ import { isLate, isOpen } from '../../components/TaskLine';
 import { greeting } from '../../components/ui';
 
 // Home answers two questions: what needs me, and where do I go
-export const HubPage = () => {
+export const HubPage = () => useFeed() ? <FeedHome/> : <ClassicHome/>;
+const ClassicHome = () => {
   const { user } = useAuth(), { setTaskId, setPanel } = useWorkspace(), admin = user.role === 'admin', base = admin ? '/admin' : '/professional';
   const { tasks, loading, setStatus } = useTasks(), month = useGet(['/posting/coming', '/brands/progress', '/brands']);
   const [cheer, setCheer] = useState(false);

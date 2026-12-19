@@ -22,6 +22,8 @@ import { PostCard } from '../components/PostCard';
 import { BoardCard, cardStyle } from '../components/CardFace';
 import { CardSheet } from '../components/CardSheet';
 import { useGet } from '../lib/useGet';
+import { useFeed } from '../lib/look';
+import { BrandProfile } from './feed/BrandProfile';
 import { Modal, PrivateTag, Roll, Spinner, timeAgo, toast } from '../components/ui';
 import { monthGone, usd } from '../lib/brandfacts';
 
@@ -87,10 +89,11 @@ export const BrandPeek = ({ id, at, onAt, onClose }) => {
 };
 
 export const BrandPage = () => {
-  const { id } = useParams(), { user } = useAuth(), home = homePath(user.role), x = useBrand(id), { folds, sheet } = useSections(x), { b, setB, error } = x;
+  const { id } = useParams(), { user } = useAuth(), home = homePath(user.role), x = useBrand(id), { folds, sheet } = useSections(x), { b, setB, error } = x, feed = useFeed();
   if (error) return <div className="card"><p>{error}</p><Link to={`${home}/work`} className="btn btn-secondary" style={{ marginTop: '1rem' }}>All brands</Link></div>;
   if (!b) return <div className="center-pad"><Spinner size="spinner-lg"/></div>;
 
+  if (feed) return <BrandProfile key={b.id} x={x} list={parts(folds)} sheet={sheet}/>;
   return (
     <div className="brand-page" style={{ '--c': b.color || undefined }}>
       <section className="brand-hero">

@@ -8,7 +8,7 @@ export const big = (n) => n >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : n >= 1e4 ? `$
 const firstLine = (c) => String(c || '').split('\n').map(x => x.trim()).find(Boolean) || 'No caption';
 const NUMBERS = [['views', 'Views'], ['reach', 'People reached'], ['likes', 'Likes'], ['comments', 'Comments'], ['shares', 'Shares'], ['saves', 'Saves'], ['follows', 'New followers']];
 
-const Sheet = ({ p, brand, onClose }) => {
+export const PostSheet = ({ p, brand, onClose }) => {
   const [copied, setCopied] = useState(false), [play, setPlay] = useState(false), stats = NUMBERS.filter(([k]) => p.stats?.[k] != null);
   const embed = /^https:\/\/www\.instagram\.com\/(?:[\w.]+\/)?(p|reel|tv)\/([\w-]+)/.exec(p.url || '');
   const copy = async () => { try { await navigator.clipboard.writeText(p.caption); setCopied(true); setTimeout(() => setCopied(false), 1600); } catch { toast.error('Copying is not allowed here. Press and hold the text instead.'); } };
@@ -31,5 +31,5 @@ export const PostLine = ({ p, brand }) => {
     <span className="post-date"><b>{Number(p.day.slice(8))}</b><small>{prettyDay(p.day, { month: 'short' })}</small></span>
     <span className="line-text"><b>{firstLine(p.caption)}</b><small>{[brand?.name, p.type].filter(Boolean).join(' · ')}</small></span>
     {p.stats?.views > 0 && <span className="post-views"><b>{big(p.stats.views)}</b><small>views</small></span>}</button>
-    {open && <Sheet p={p} brand={brand} onClose={() => setOpen(false)}/>}</>;
+    {open && <PostSheet p={p} brand={brand} onClose={() => setOpen(false)}/>}</>;
 };

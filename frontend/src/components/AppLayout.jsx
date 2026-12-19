@@ -1,6 +1,6 @@
 import { Suspense, useState, useRef, useEffect, useCallback } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
-import { ArrowLeft, Bell, Eye, Menu, Plus, Search, Timer, Trash2, X } from '../lib/icons';
+import { ArrowLeft, Bell, Eye, Heart, Menu, PaperPlane, Plus, Search, Timer, Trash2, X } from '../lib/icons';
 import { motion } from 'motion/react';
 import { Sidebar } from './Sidebar';
 import { allPages, homePath, pageOf, worldOf } from '../lib/worlds';
@@ -12,6 +12,8 @@ import { useAuth } from '../context/AuthContext';
 import { clock, useWorkspace } from '../context/WorkspaceContext';
 import { CommandBar } from './CommandBar';
 import { NewTask } from './NewTask';
+import { useFeed } from '../lib/look';
+import { FeedDock, FeedSide } from './feed/Shell';
 import { TaskSheet } from './TaskSheet';
 import { GiveSheet } from './Give';
 import { keepOn } from '../lib/push';
@@ -119,7 +121,8 @@ export const AppLayout = ({ children }) => {
   const closeTask = useCallback(() => setTaskId(null), [setTaskId]);
   const closeNotif = useCallback(() => setNotifOpen(false), []);
   const base = homePath(user.role);
-  const onScene = SCENE_PAGES.test(loc.pathname);
+  const feed = useFeed(), onScene = !feed && SCENE_PAGES.test(loc.pathname);
+  useEffect(() => { document.documentElement.toggleAttribute('data-feed', feed); return () => document.documentElement.removeAttribute('data-feed'); }, [feed]);
   const onMap = MAP_PAGES.test(loc.pathname);
   const world = worldOf(user.role, user.is_super, loc.pathname), page = pageOf(user.role, user.is_super, loc.pathname), alone = OWN_TITLE.test(loc.pathname);
   const title = page?.label || 'Filmelo', atTop = loc.pathname === base || loc.pathname === world?.to;
@@ -190,12 +193,12 @@ export const AppLayout = ({ children }) => {
   }, [base, loc.pathname, navigate, setPanel, user.role]);
 
   return (
-    <div data-w={world?.key} className={`app-layout ${loc.pathname === base ? 'at-home' : ''} ${onScene ? 'on-scene' : ''} ${onMap ? 'on-map' : ''} ${scrolled ? 'scrolled' : ''} ${!onScene && !alone ? 'has-place' : ''}`}>
-      <div className={`scene ${onScene ? '' : 'soft'}`} aria-hidden="true">{!onScene && [0, 1, 2, 3].map(i => <i key={i}/>)}</div>
-      <Sidebar/>
+    <div data-w={world?.key} className={`app-layout ${feed ? 'feed' : ''} ${loc.pathname === base ? 'at-home' : ''} ${onScene ? 'on-scene' : ''} ${onMap ? 'on-map' : ''} ${scrolled ? 'scrolled' : ''} ${!onScene && !alone ? 'has-place' : ''}`}>
+{!feed && <div className={`scene ${onScene ? '' : 'soft'}`} aria-hidden="true">{!onScene && [0, 1, 2, 3].map(i => <i key={i}/>)}</div>}
+      {feed ? <FeedSide/> : <Sidebar/>}
       <div className="main-area" ref={area}>
         <header className="topbar">
-          {atTop ? <Link to={base} className="topbar-logo" aria-label="Go to your home page"><div className="fm-logo-mark"/></Link>
+          {atTop ? <Link to={base} className="topbar-logo" aria-label="Go to your home page">{feed ? <span className="ig-word">Filmelo</span> : <div className="fm-logo-mark"/>}</Link>
             : <button className="back-btn" onClick={back} aria-label="Back"><ArrowLeft size={20}/><span>Back</span></button>}
           <div className="topbar-title">{title}</div>
           <button className="search-open" onClick={() => setPanel('command')} aria-label="Search or jump to">
@@ -209,10 +212,11 @@ export const AppLayout = ({ children }) => {
             <div style={{ position: 'relative' }}>
               <button className="topbar-icon-btn" onMouseDown={e => e.stopPropagation()} onClick={() => setNotifOpen(o => !o)}
                 aria-label={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'} aria-expanded={notifOpen}>
-                <Bell size={18}/>{unread > 0 && <span className="notif-dot"/>}
+                {feed ? <Heart size={28}/> : <Bell size={18}/>}{unread > 0 && <span className="notif-dot"/>}
               </button>
               {notifOpen && <NotifPanel onClose={closeNotif} onCountChange={loadUnread}/>}
             </div>
+            {feed && <Link to={`${base}/teamchat`} className="topbar-icon-btn" aria-label="Team chat"><PaperPlane size={27}/></Link>}
             <button className="topbar-icon-btn menu-btn" onClick={() => setPanel('menu')} aria-label="Open menu"><Menu size={20}/></button>
           </div>
         </header>
@@ -221,7 +225,7 @@ export const AppLayout = ({ children }) => {
         <motion.main key={loc.pathname} className="page" initial={false} animate={{ opacity: 1, y: 0 }} transition={{ duration: .35, ease: [.16, 1, .3, 1] }}>
           <Suspense fallback={<div className="center-pad"><Spinner size="spinner-lg"/></div>}>{children}</Suspense>
         </motion.main>
-        <MobileNav/>
+        {feed ? <FeedDock/> : <MobileNav/>}
       </div>
 
       {panel === 'menu' && <MenuSheet onClose={closePanel}/>}

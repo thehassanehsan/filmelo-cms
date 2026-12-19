@@ -1,6 +1,8 @@
 import { Suspense, lazy, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useFeed } from '../../lib/look';
+import { Explore } from '../feed/Explore';
 import { useGet } from '../../lib/useGet';
 import { ChevronDown, Plugs, Search, Sliders, X } from '../../lib/icons';
 import { KINDS, kindStyle } from '../../lib/kinds';
@@ -21,7 +23,8 @@ const LINK = { today: 'done', tasks: 'tasks', planner: 'due', posting: 'posting'
 const FIRST = ['tasks', 'trello', 'posted', 'posting'], MAIN = ['month', 'posted', 'posting'];
 
 // Work: every brand is a column, and everything you can open is a card in it
-export const WorkPage = () => {
+export const WorkPage = () => useFeed() ? <Explore/> : <ClassicWork/>;
+const ClassicWork = () => {
   const { user } = useAuth(), admin = user.role === 'admin', got = useGet(['/brands', '/brands/progress', '/posting/coming', '/board']), [q, setQ] = useState(null), [active, setActive] = useActive(), [choose, setChoose] = useState(false), [more, setMore] = useState(false), [params, setParams] = useSearchParams(), board = useRef();
   if (!got) return <Wait/>;
   const [all, month, coming, { lists }] = got, find = (q || '').trim().toLowerCase(), at = params.get('brand'), see = params.get('see');

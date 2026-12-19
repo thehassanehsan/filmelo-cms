@@ -43,6 +43,10 @@
   "Broadcast",
   "duotone"
  ],
+ "Bubble": [
+  "ChatCircle",
+  "duotone"
+ ],
  "Building2": [
   "Storefront",
   "duotone"
@@ -77,7 +81,8 @@
  ],
  "CheckSquare": [
   "Kanban",
-  "duotone"
+  "duotone",
+  true
  ],
  "ChevronDown": [
   "CaretDown",
@@ -179,6 +184,10 @@
   "Gauge",
   "duotone"
  ],
+ "GridNine": [
+  "GridNine",
+  "duotone"
+ ],
  "GripVertical": [
   "DotsSixVertical",
   "duotone"
@@ -187,9 +196,18 @@
   "HardDrives",
   "duotone"
  ],
+ "Heart": [
+  "Heart",
+  "duotone"
+ ],
+ "HeartFull": [
+  "Heart",
+  "fill"
+ ],
  "Home": [
   "House",
-  "duotone"
+  "duotone",
+  true
  ],
  "Hourglass": [
   "Hourglass",
@@ -261,7 +279,8 @@
  ],
  "MessageSquare": [
   "ChatCircleDots",
-  "duotone"
+  "duotone",
+  true
  ],
  "Minimize2": [
   "ArrowsInSimple",
@@ -279,6 +298,10 @@
   "Moon",
   "duotone"
  ],
+ "MoreDots": [
+  "DotsThree",
+  "bold"
+ ],
  "Network": [
   "TreeStructure",
   "duotone"
@@ -289,6 +312,10 @@
  ],
  "Palette": [
   "Palette",
+  "duotone"
+ ],
+ "PaperPlane": [
+  "PaperPlaneTilt",
   "duotone"
  ],
  "Pause": [
@@ -330,7 +357,8 @@
  ],
  "Search": [
   "MagnifyingGlass",
-  "bold"
+  "bold",
+  true
  ],
  "Send": [
   "PaperPlaneTilt",
@@ -382,7 +410,8 @@
  ],
  "Trello": [
   "SquareSplitHorizontal",
-  "duotone"
+  "duotone",
+  true
  ],
  "TrendingDown": [
   "TrendDown",
@@ -414,7 +443,8 @@
  ],
  "Videos": [
   "VideoCamera",
-  "duotone"
+  "duotone",
+  true
  ],
  "Volume": [
   "SpeakerHigh",
