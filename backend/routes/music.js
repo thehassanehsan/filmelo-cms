@@ -4,6 +4,7 @@ const { pool } = require('../db/schema');
 const { auth, requireRole } = require('../middleware/auth');
 const { fail, route, blank } = require('../lib/http');
 const { log } = require('../lib/access');
+const { getSetting, setSetting } = require('../lib/settings');
 
 // The soundtrack: songs an admin uploads, played for everyone, on the sign-in page too.
 const EACH = 15 * 1024 * 1024, ALL = 180 * 1024 * 1024;
@@ -12,6 +13,10 @@ const typeOf = (b) => b.subarray(0, 3).toString('latin1') === 'ID3' || (b[0] ===
 const list = async () => (await pool.query('SELECT id,title,size::float8 AS size,is_on FROM tracks ORDER BY pos,created_at')).rows;
 const name = (v) => blank(v) ? null : String(v).replace(/[\u0000-\u001f]/g, '').trim().slice(0, 120);
 
+// How loud the soundtrack may ever get, for everyone
+const START = .2;
+const max = async () => { const v = Number((await getSetting('music_max'))?.level); return v >= 0 && v <= 1 ? v : START; };
+router.get('/now', route(async (req, res) => res.json({ max: await max(), tracks: (await list()).filter(x => x.is_on).map(({ id, title }) => ({ id, title })) })));
 router.get('/', route(async (req, res) => { const t = (await list()).filter(x => x.is_on).map(({ id, title }) => ({ id, title })); res.set('Cache-Control', 'public, max-age=30'); res.json(t); }));
 // Sent in pieces when a browser asks for them, which iPhones always do
 router.get('/:id/file', route(async (req, res) => {
@@ -26,7 +31,7 @@ router.get('/:id/file', route(async (req, res) => {
 }));
 
 router.use(auth, requireRole('admin'));
-router.get('/all', route(async (req, res) => { const t = await list(); res.json({ tracks: t, used: t.reduce((n, x) => n + x.size, 0), room: ALL, each: EACH }); }));
+router.get('/all', route(async (req, res) => { const t = await list(); res.json({ max: await max(), tracks: t, used: t.reduce((n, x) => n + x.size, 0), room: ALL, each: EACH }); }));
 router.post('/', express.raw({ type: () => true, limit: EACH }), route(async (req, res) => {
   const b = req.body, type = Buffer.isBuffer(b) && b.length > 1000 ? typeOf(b) : null; if (!type) fail(400, 'That isn’t a song file Filmelo can play. Use an MP3.');
   const used = (await pool.query('SELECT COALESCE(SUM(size),0)::float8 AS n,COALESCE(MAX(pos),0)::int AS p FROM tracks')).rows[0];
@@ -34,6 +39,10 @@ router.post('/', express.raw({ type: () => true, limit: EACH }), route(async (re
   const title = name(req.query.title) || 'Untitled';
   const r = await pool.query('INSERT INTO tracks (title,type,size,data,pos,created_by) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id', [title, type, b.length, b, used.p + 1, req.user.id]);
   await log(req.user, 'add_song', 'music', r.rows[0].id, { title }); res.status(201).json(await list());
+}));
+router.put('/level', route(async (req, res) => {
+  const v = req.body.max; if (typeof v !== 'number' || !(v >= 0 && v <= 1)) fail(400, 'Choose a volume from 0 to 100');
+  await setSetting('music_max', { level: v }); await log(req.user, 'music_volume', 'music', null, { level: Math.round(v * 100) }); res.json({ max: v });
 }));
 router.put('/:id', route(async (req, res) => {
   if (!uuid.test(req.params.id)) fail(404, 'Not found');

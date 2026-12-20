@@ -6,7 +6,7 @@ const Controls = ({ list }) => {
   const m = useMusic(), t = m.tracks[m.at];
   return <div className="music" data-quiet><b className="music-now">{t?.title}</b>
     <div className="music-keys"><button type="button" onClick={prev} aria-label="Previous song"><SkipBack size={21}/></button><button type="button" className="main" onClick={() => setOn(!m.on)} aria-label={m.on ? 'Turn music off' : 'Turn music on'}>{m.on ? <Pause2 size={25}/> : <Play2 size={25}/>}</button><button type="button" onClick={next} aria-label="Next song"><SkipForward size={21}/></button></div>
-    <label className="music-vol"><Volume size={20}/><input type="range" min="0" max="100" value={Math.round(m.vol * 100)} onChange={e => setVol(e.target.value / 100)} aria-label="Music volume" style={{ '--v': `${m.vol * 100}%` }}/></label>
+    <label className="music-vol"><Volume size={20}/><input type="range" min="0" max="100" value={Math.round(m.vol * 100)} onChange={e => setVol(e.target.value / 100)} aria-label="Your music volume" style={{ '--v': `${m.vol * 100}%` }}/></label>
     {list && m.tracks.length > 1 && <div className="music-list">{m.tracks.map((x, i) => <button type="button" key={x.id} aria-pressed={i === m.at} onClick={() => choose(x.id)}>{x.title}</button>)}</div>}</div>;
 };
 // In the menu and in Settings
