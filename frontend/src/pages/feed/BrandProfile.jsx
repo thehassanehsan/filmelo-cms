@@ -3,10 +3,10 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../../utils/api';
 import { useAuth } from '../../context/AuthContext';
 import { useWorkspace } from '../../context/WorkspaceContext';
-import { CalendarCheck, ChevronLeft, ChevronRight, ExternalLink, GridNine, Instagram, Play, Plus, Videos as VideosIcon } from '../../lib/icons';
+import { CalendarCheck, ExternalLink, GridNine, Instagram, Plus, Videos as VideosIcon } from '../../lib/icons';
 import { KINDS, kindStyle } from '../../lib/kinds';
 import { daysText } from '../../lib/posting';
-import { COLS, tasksChanged, toDate } from '../../lib/tasks';
+import { COLS, tasksChanged } from '../../lib/tasks';
 import { useGet } from '../../lib/useGet';
 import { useTasks } from '../../lib/useTasks';
 import { homePath } from '../../lib/worlds';
@@ -14,20 +14,12 @@ import { BrandFace } from '../../components/BrandFace';
 import { Panel } from '../../components/Fold';
 import { GiveAll } from '../../components/Give';
 import { HideButton } from '../../components/HideButton';
-import { PostSheet, big } from '../../components/PostLine';
+import { big } from '../../components/PostLine';
 import { StoryView } from '../../components/feed/Stories';
 import { Poster } from '../../components/feed/Poster';
 import { Modal, PrivateTag, Spinner, toast } from '../../components/ui';
+import { PostedGrid } from './FeedPosted';
 import { storyBrands } from './FeedHome';
-
-const PostedGrid = ({ b }) => {
-  const [month, setMonth] = useState(''), [open, setOpen] = useState(null), got = useGet([`/posts?brand=${b.id}${month ? `&month=${month}` : ''}`]);
-  if (!got) return <div className="center-pad"><Spinner/></div>;
-  const d = got[0], at = d.months.findIndex(m => m.month === d.month), older = d.months[at + 1], newer = d.months[at - 1], n = d.posts.filter(p => /reel|video/i.test(p.type)).length;
-  if (!d.months.length) return <p className="ig-none">Nothing has gone out yet.</p>;
-  return <><div className="ig-month"><button className="ig-icon" disabled={!older} onClick={() => setMonth(older.month)} aria-label="Earlier month"><ChevronLeft size={24}/></button><h3>{toDate(`${d.month}-01`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}<small>{n} {n === 1 ? 'video' : 'videos'}, {d.posts.length} posts</small></h3><button className="ig-icon" disabled={!newer} onClick={() => setMonth(newer.month)} aria-label="Later month"><ChevronRight size={24}/></button></div>
-    <div className="ig-grid">{d.posts.map(p => { const text = String(p.caption || p.type).split('\n').find(s => s.trim()) || p.type; return <button key={p.id} onClick={() => setOpen(p)} aria-label={text}><Poster small brand={b} title={text} seed={p.id} src={p.picture}/>{p.stats?.views > 0 && <i><Play size={14}/> {big(p.stats.views)}</i>}</button>; })}</div>{open && <PostSheet p={open} brand={b} onClose={() => setOpen(null)}/>}</>;
-};
 
 // A brand like a profile: who they are, the numbers, then a grid
 export const BrandProfile = ({ x, list, sheet }) => {

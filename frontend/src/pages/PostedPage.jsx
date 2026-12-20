@@ -1,5 +1,7 @@
 import { useSearchParams } from 'react-router-dom';
 import { ChevronDown, Videos } from '../lib/icons';
+import { useFeed } from '../lib/look';
+import { FeedPosted } from './feed/FeedPosted';
 import { useGet } from '../lib/useGet';
 import { prettyDay, today } from '../lib/tasks';
 import { many } from '../lib/worldData';
@@ -10,7 +12,8 @@ import { Spinner } from '../components/ui';
 const ago = (day) => { if (!day) return 'Nothing posted yet'; const n = Math.round((Date.parse(today()) - Date.parse(day)) / 864e5); return n <= 0 ? 'Last post today' : n === 1 ? 'Last post yesterday' : n < 15 ? `Last post ${n} days ago` : `Last post ${prettyDay(day, { day: 'numeric', month: 'short' })}`; };
 
 // Pick a brand, see what it posted. Nothing else on the page.
-export const PostedPage = () => {
+export const PostedPage = () => useFeed() ? <FeedPosted/> : <ClassicPosted/>;
+const ClassicPosted = () => {
   const [params, setParams] = useSearchParams(), brand = params.get('brand'), got = useGet(['/brands', '/brands/progress']);
   if (!got) return <div className="center-pad"><Spinner size="spinner-lg"/></div>;
   const of = (b) => got[1].find(m => m.brand_id === b.id), list = got[0].filter(b => of(b)).sort((a, b) => !!of(b).last - !!of(a).last || b.active - a.active || String(of(b).last).localeCompare(String(of(a).last)) || a.name.localeCompare(b.name)), b = list.find(x => x.id === brand), all = brand === 'all';

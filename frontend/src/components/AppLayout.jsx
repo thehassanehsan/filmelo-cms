@@ -1,11 +1,13 @@
 import { Suspense, useState, useRef, useEffect, useCallback } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
-import { ArrowLeft, Bell, Eye, Heart, Menu, PaperPlane, Plus, Search, Timer, Trash2, X } from '../lib/icons';
+import { ArrowLeft, Bell, Eye, Heart, Menu, PaperPlane, Plus, Question, Search, Timer, Trash2, X } from '../lib/icons';
 import { motion } from 'motion/react';
 import { Sidebar } from './Sidebar';
 import { allPages, homePath, pageOf, worldOf } from '../lib/worlds';
 import { MobileNav, MenuSheet } from './MobileNav';
-import { ThemeSwitch } from './ThemeSwitch';
+import { LookSwitch } from './StyleSwitch';
+import { Tour } from './Tour';
+import { ThemeButton, ThemeSwitch } from './ThemeSwitch';
 import { Spinner, timeAgo } from './ui';
 import { api, stale, warm, viewAsTeam, viewingAsTeam } from '../utils/api';
 import { useAuth } from '../context/AuthContext';
@@ -14,6 +16,7 @@ import { CommandBar } from './CommandBar';
 import { NewTask } from './NewTask';
 import { useFeed } from '../lib/look';
 import { FeedDock, FeedSide } from './feed/Shell';
+import { Activity } from './feed/Activity';
 import { TaskSheet } from './TaskSheet';
 import { GiveSheet } from './Give';
 import { keepOn } from '../lib/push';
@@ -31,7 +34,7 @@ const MAP_PAGES = /^\/admin\/(team|brand)-map/;
 const SCENE_PAGES = /^\/(admin|professional)\/(today|planner)\/?$/;
 const OWN_TITLE = /^\/(admin|professional)(\/(work|crew|control)(\/.*)?|\/brands(\/.+)?|\/trello)?\/?$/; // pages that bring their own heading
 
-const NotifPanel = ({ onClose, onCountChange }) => {
+const NotifPanel = ({ onClose, onCountChange, feed }) => {
   const [notifs, setNotifs] = useState([]);
   const ref = useRef();
   const navigate = useNavigate();
@@ -75,6 +78,7 @@ const NotifPanel = ({ onClose, onCountChange }) => {
     onCountChange?.();
   };
 
+  if (feed) return <div className="notif-panel ig-activity" role="region" aria-label="Notifications" ref={ref}><Activity notifs={notifs} open={markRead} clear={clearOne} readAll={markAll} clearAll={clearAll} onClose={onClose}/></div>;
   return (
     <div className="notif-panel" ref={ref}>
       <div className="notif-panel-header">
@@ -115,6 +119,7 @@ export const AppLayout = ({ children }) => {
   const navigate = useNavigate();
   const [notifOpen, setNotifOpen] = useState(false);
   const [unread, setUnread] = useState(0);
+  const [mail, setMail] = useState(0);
   const [scrolled, setScrolled] = useState(false);
   const area = useRef();
   const closeGive = useCallback(() => setGive(null), [setGive]);
@@ -125,7 +130,7 @@ export const AppLayout = ({ children }) => {
   useEffect(() => { document.documentElement.toggleAttribute('data-feed', feed); return () => document.documentElement.removeAttribute('data-feed'); }, [feed]);
   const onMap = MAP_PAGES.test(loc.pathname);
   const world = worldOf(user.role, user.is_super, loc.pathname), page = pageOf(user.role, user.is_super, loc.pathname), alone = OWN_TITLE.test(loc.pathname);
-  const title = page?.label || 'Filmelo', atTop = loc.pathname === base || loc.pathname === world?.to;
+  const title = feed && loc.pathname === `${base}/work` ? 'Brands' : page?.label || 'Filmelo', atTop = loc.pathname === base || loc.pathname === world?.to;
   // Back goes where you came from; opened directly, it goes up to the world this page is in
   const back = () => { if (window.history.state?.idx > 0) navigate(-1); else navigate(world?.to || base); };
 
@@ -133,6 +138,12 @@ export const AppLayout = ({ children }) => {
     api.get('/notifications').then(d => { const n = d.filter(x => !x.is_read).length; setUnread(n); n ? navigator.setAppBadge?.(n).catch(() => {}) : navigator.clearAppBadge?.().catch(() => {}); }).catch(() => {});
   };
   useEffect(() => { loadUnread(); window.scrollTo(0, 0); tellFrame(); }, [loc.pathname]);
+  // New messages, for the little number on the paper plane
+  useEffect(() => {
+    if (!feed) return undefined;
+    const ask = () => { if (!document.hidden) api.get('/messages/unread/count').then(r => setMail(r.count)).catch(() => {}); };
+    ask(); const id = setInterval(ask, 20000); window.addEventListener('fm:read', ask); return () => { clearInterval(id); window.removeEventListener('fm:read', ask); };
+  }, [feed]);
   useEffect(() => labelTables(area.current), []);
   // Phone notifications: a soft sound and a fresh list while the app is open, and the right page when one is tapped
   useEffect(() => {
@@ -193,13 +204,13 @@ export const AppLayout = ({ children }) => {
   }, [base, loc.pathname, navigate, setPanel, user.role]);
 
   return (
-    <div data-w={world?.key} className={`app-layout ${feed ? 'feed' : ''} ${loc.pathname === base ? 'at-home' : ''} ${onScene ? 'on-scene' : ''} ${onMap ? 'on-map' : ''} ${scrolled ? 'scrolled' : ''} ${!onScene && !alone ? 'has-place' : ''}`}>
+    <div data-w={world?.key} className={`app-layout ${feed ? 'feed' : ''} ${loc.pathname === base ? 'at-home' : ''} ${atTop ? 'at-top' : ''} ${onScene ? 'on-scene' : ''} ${onMap ? 'on-map' : ''} ${scrolled ? 'scrolled' : ''} ${!onScene && !alone ? 'has-place' : ''}`}>
 {!feed && <div className={`scene ${onScene ? '' : 'soft'}`} aria-hidden="true">{!onScene && [0, 1, 2, 3].map(i => <i key={i}/>)}</div>}
-      {feed ? <FeedSide/> : <Sidebar/>}
+      {feed ? <FeedSide mail={mail}/> : <Sidebar/>}
       <div className="main-area" ref={area}>
         <header className="topbar">
-          {atTop ? <Link to={base} className="topbar-logo" aria-label="Go to your home page">{feed ? <span className="ig-word">Filmelo</span> : <div className="fm-logo-mark"/>}</Link>
-            : <button className="back-btn" onClick={back} aria-label="Back"><ArrowLeft size={20}/><span>Back</span></button>}
+          {atTop && (!feed || loc.pathname === base) ? <Link to={base} className="topbar-logo" aria-label="Go to your home page">{feed ? <span className="ig-word">Filmelo</span> : <div className="fm-logo-mark"/>}</Link>
+            : feed && atTop ? null : <button className="back-btn" onClick={back} aria-label="Back"><ArrowLeft size={20}/><span>Back</span></button>}
           <div className="topbar-title">{title}</div>
           <button className="search-open" onClick={() => setPanel('command')} aria-label="Search or jump to">
             <Search size={18}/><span>Search or jump to…</span><kbd>Ctrl K</kbd>
@@ -207,17 +218,18 @@ export const AppLayout = ({ children }) => {
           <div className="topbar-actions">
             {viewingAsTeam() && <button className="focus-pill" onClick={() => viewAsTeam(false)}><Eye size={16}/><span>Viewing as others</span><X size={15}/></button>}
             {focus && <button className="focus-pill" onClick={() => setFocusOpen(true)} aria-label="Back to focus session"><Timer size={16}/>{clock(focusLeft)}</button>}
-            {user.role === 'admin' && <button className="btn btn-primary create-btn" onClick={() => setPanel('create')}><Plus size={18}/> New task</button>}
-            <span className="only-wide"><ThemeSwitch/></span>
+            {user.role === 'admin' && <button className="btn btn-primary create-btn" data-tour="new" onClick={() => setPanel('create')}><Plus size={18}/> New task</button>}
+            {user.role !== 'client' && <LookSwitch/>}<span className="only-wide"><ThemeSwitch/></span><ThemeButton/>
+            {user.role !== 'client' && <button className="topbar-icon-btn tour-btn" data-tour="tour" onClick={() => window.dispatchEvent(new Event('fm:tour'))} aria-label="Tutorial"><Question size={feed ? 27 : 23}/><span>Tutorial</span></button>}
             <div style={{ position: 'relative' }}>
-              <button className="topbar-icon-btn" onMouseDown={e => e.stopPropagation()} onClick={() => setNotifOpen(o => !o)}
+              <button className="topbar-icon-btn" data-tour="bell" onMouseDown={e => e.stopPropagation()} onClick={() => setNotifOpen(o => !o)}
                 aria-label={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'} aria-expanded={notifOpen}>
                 {feed ? <Heart size={28}/> : <Bell size={18}/>}{unread > 0 && <span className="notif-dot"/>}
               </button>
-              {notifOpen && <NotifPanel onClose={closeNotif} onCountChange={loadUnread}/>}
+              {notifOpen && <NotifPanel feed={feed} onClose={closeNotif} onCountChange={loadUnread}/>}
             </div>
-            {feed && <Link to={`${base}/teamchat`} className="topbar-icon-btn" aria-label="Team chat"><PaperPlane size={27}/></Link>}
-            <button className="topbar-icon-btn menu-btn" onClick={() => setPanel('menu')} aria-label="Open menu"><Menu size={20}/></button>
+            {feed && <Link to={`${base}/messages`} className="topbar-icon-btn dm-link" data-tour="chat" aria-label={mail ? `Messages, ${mail} unread` : 'Messages'}><PaperPlane size={27}/>{mail > 0 && <em className="dm-count">{mail > 9 ? '9+' : mail}</em>}</Link>}
+            <button className="topbar-icon-btn menu-btn" data-tour="menu" onClick={() => setPanel('menu')} aria-label="Open menu"><Menu size={20}/></button>
           </div>
         </header>
 
@@ -235,6 +247,7 @@ export const AppLayout = ({ children }) => {
       {taskId && user.role !== 'client' && <TaskSheet key={taskId} id={taskId} onClose={closeTask}/>}
       {give && user.role === 'admin' && <GiveSheet give={give} onClose={closeGive}/>}
       <FocusMode/>
+      {user.role !== 'client' && <Tour/>}
       <Intro/>
     </div>
   );

@@ -2,9 +2,12 @@ import { useState, useEffect, useRef } from 'react';
 import { Send, Users } from '../lib/icons';
 import { api } from '../utils/api';
 import { Avatar, Spinner, timeAgo, toast } from '../components/ui';
+import { useFeed } from '../lib/look';
+import { Inbox } from './feed/Inbox';
 import { useAuth } from '../context/AuthContext';
 
-export const TeamChatPage = () => {
+export const TeamChatPage = () => useFeed() ? <Inbox/> : <ClassicTeamChatPage/>;
+const ClassicTeamChatPage = () => {
   const { user } = useAuth();
   const [messages, setMessages] = useState([]);
   const [text, setText] = useState('');

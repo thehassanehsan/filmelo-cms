@@ -108,6 +108,10 @@
   "Coins",
   "duotone"
  ],
+ "Compose": [
+  "NotePencil",
+  "duotone"
+ ],
  "Copy": [
   "Copy",
   "duotone"
@@ -339,6 +343,10 @@
   "Plus",
   "bold"
  ],
+ "Question": [
+  "Question",
+  "duotone"
+ ],
  "Receipt": [
   "Receipt",
   "duotone"
@@ -378,6 +386,10 @@
  ],
  "Smartphone": [
   "DeviceMobile",
+  "duotone"
+ ],
+ "Smiley": [
+  "Smiley",
   "duotone"
  ],
  "Sparkle": [

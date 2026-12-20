@@ -5,7 +5,7 @@ const { fail, route, blank } = require('../lib/http');
 const { visible, mine, person, named, initialled, notify } = require('../lib/access');
 
 // Only the two people in a chat read it. Earlier wording of an edited message isn't shown to the other person.
-const cols = (user) => `m.id,m.sender_id,m.receiver_id,CASE WHEN m.is_deleted THEN '[Message deleted]' ELSE m.content END AS content,m.is_read,m.is_edited,m.is_deleted,m.created_at,m.updated_at,${named(user, 's')} AS sender_name,${initialled(user, 's')} AS sender_initials,CASE WHEN m.forwarded_from IS NOT NULL THEN COALESCE(${named(user, 'fu')},'someone') END AS forwarded_from_name`;
+const cols = (user) => `m.id,m.sender_id,m.receiver_id,CASE WHEN m.is_deleted THEN '[Message deleted]' ELSE m.content END AS content,m.is_read,m.is_edited,m.is_deleted,m.created_at,m.updated_at,cardinality(m.hearts) AS hearts,('${user.id}'=ANY(m.hearts)) AS loved,${named(user, 's')} AS sender_name,${initialled(user, 's')} AS sender_initials,CASE WHEN m.forwarded_from IS NOT NULL THEN COALESCE(${named(user, 'fu')},'someone') END AS forwarded_from_name`;
 const JOINS = `LEFT JOIN users s ON s.id=m.sender_id LEFT JOIN messages f ON f.id=m.forwarded_from LEFT JOIN users fu ON fu.id=f.sender_id`;
 const shown = (user) => `NOT EXISTS (SELECT 1 FROM clients c WHERE c.user_id=u.id AND NOT (${visible(user, 'c')})) AND ${person(user)}${user.role === 'professional' ? ` AND (u.role<>'client' OR EXISTS (SELECT 1 FROM clients c WHERE c.user_id=u.id AND (${mine(user, 'c.id')} OR '${user.id}'=ANY(COALESCE(c.allowed_message_user_ids,'{}')))))` : ''}`;
 const contacts = async (user, id) => {
@@ -55,6 +55,12 @@ router.put('/:id/edit', route(async (req, res) => {
   if (blank(req.body.content)) fail(400, 'Write something first');
   const r = await pool.query(`WITH m AS (UPDATE messages SET original_content=COALESCE(original_content,content), content=$1, is_edited=true, updated_at=NOW() WHERE id=$2 RETURNING *) SELECT ${cols(req.user)} FROM m ${JOINS}`, [req.body.content.trim(), m.id]);
   res.json(r.rows[0]);
+}));
+// A heart on a message: from either of the two people in the chat, on and off again
+router.put('/:id/heart', route(async (req, res) => {
+  if (!uuid.test(req.params.id)) fail(404, 'Message not found');
+  const r = await pool.query(`WITH m AS (UPDATE messages SET hearts=CASE WHEN $2=ANY(hearts) THEN array_remove(hearts,$2) ELSE array_append(hearts,$2) END WHERE id=$1 AND is_deleted=false AND (sender_id=$2 OR receiver_id=$2) RETURNING *) SELECT ${cols(req.user)} FROM m ${JOINS}`, [req.params.id, req.user.id]);
+  res.json(r.rows[0] || fail(404, 'Message not found'));
 }));
 router.delete('/:id', route(async (req, res) => {
   const m = await own(req); // the text is kept on the server, hidden from both people

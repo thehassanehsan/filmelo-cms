@@ -22,7 +22,7 @@ export const Sidebar = () => {
       <div className="rail-items">
         {mainItems(user).map(p => <Link key={p.label} to={p.to} data-w={p.key} className={on === p.label ? 'active' : ''} aria-current={on === p.label ? 'page' : undefined}><p.icon size={24}/><span>{p.label}</span></Link>)}
         <button onClick={() => setPanel('command')}><Search size={24}/><span>Find</span></button>
-        <button onClick={() => setPanel('menu')} aria-expanded={panel === 'menu'}><LayoutGrid size={24}/><span>Menu</span></button>
+        <button data-tour="menu" onClick={() => setPanel('menu')} aria-expanded={panel === 'menu'}><LayoutGrid size={24}/><span>Menu</span></button>
       </div>
       <button className="rail-me" onClick={() => setPanel('menu')} aria-label="Your account"><Avatar initials={user.avatar_initials || user.name?.[0] || '?'} size="md"/></button>
     </nav>

@@ -3,6 +3,8 @@ import { useSearchParams } from 'react-router-dom';
 import { ArrowRight, Check, Plus, Search, X } from '../../lib/icons';
 import { useAuth } from '../../context/AuthContext';
 import { useWorkspace } from '../../context/WorkspaceContext';
+import { useFeed } from '../../lib/look';
+import { FeedTasks } from '../feed/FeedTasks';
 import { useGet } from '../../lib/useGet';
 import { COLS, byPriority, dueDay } from '../../lib/tasks';
 import { pointOf, useTasks } from '../../lib/useTasks';
@@ -38,7 +40,8 @@ const People = ({ tasks, team }) => {
     {free.length > 0 && <section className="who-free" aria-label="Free right now"><h3>Free right now</h3><div>{free.map(({ p }) => <button key={p.id} onClick={() => add(p.id)} aria-label={`New task for ${p.name}`}><Avatar initials={p.avatar_initials || p.name[0]} size="md"/> {p.name.split(' ')[0]} <Plus size={16} strokeWidth={3}/></button>)}</div></section>}</div>;
 };
 
-export const TasksPage = () => {
+export const TasksPage = () => useFeed() ? <FeedTasks/> : <ClassicTasks/>;
+const ClassicTasks = () => {
   const { user } = useAuth(), { setTaskId } = useWorkspace(), admin = user.role === 'admin', narrow = useNarrow();
   const { tasks, loading, setStatus } = useTasks();
   const team = useGet(admin ? ['/users'] : ['/tasks']), [view, setView] = useState(admin ? readView : 'stage'), [allDone, setAllDone] = useState(false), see = (v) => { setView(v); try { localStorage.setItem('fm_tasks_view', v); } catch { /* private mode */ } };

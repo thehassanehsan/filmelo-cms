@@ -2,9 +2,12 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { ArrowLeft, Send, Search, MessageSquare, Edit2, Trash2, CornerUpRight, Check, CheckCheck, X } from '../lib/icons';
 import { api } from '../utils/api';
 import { Avatar, Spinner, timeAgo, toast } from '../components/ui';
+import { useFeed } from '../lib/look';
+import { Inbox } from './feed/Inbox';
 import { useAuth } from '../context/AuthContext';
 
-export const MessagesPage = () => {
+export const MessagesPage = () => useFeed() ? <Inbox/> : <ClassicMessagesPage/>;
+const ClassicMessagesPage = () => {
   const { user } = useAuth();
   const [contacts, setContacts]         = useState([]);
   const [conversations, setConversations] = useState([]);

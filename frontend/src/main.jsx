@@ -9,6 +9,7 @@ import './ink.css'
 import './board.css'
 import './alive.css'
 import './feed.css'
+import './tour.css'
 import App from './App.jsx'
 import { fillWithPhoneFrame, isSqueezed } from './lib/phone'
 

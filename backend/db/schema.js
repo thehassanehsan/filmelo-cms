@@ -432,6 +432,8 @@ const initDB = async () => {
       `ALTER TABLE brands ADD COLUMN IF NOT EXISTS own JSONB NOT NULL DEFAULT '{}'`,
       // what someone usually gets for one task; empty when they have no set rate
       `ALTER TABLE users ADD COLUMN IF NOT EXISTS flat_rate NUMERIC(12,2)`,
+      `ALTER TABLE messages ADD COLUMN IF NOT EXISTS hearts UUID[] NOT NULL DEFAULT '{}'`,
+      `ALTER TABLE team_chat ADD COLUMN IF NOT EXISTS hearts UUID[] NOT NULL DEFAULT '{}'`,
     ];
     for (const sql of alters) {
       try { await client.query(sql); }
