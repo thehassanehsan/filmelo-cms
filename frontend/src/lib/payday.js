@@ -1,5 +1,6 @@
 import { play } from './sound';
 import { fmtCurrency } from '../components/ui';
+import { practicing } from '../utils/api';
 
 const INK = '#0B0D12';
 const coin = `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="#FFC400" stroke="${INK}" stroke-width="4"/><path d="M14 27l8-14h5l-8 14z" fill="#fff"/></svg>`;
@@ -11,7 +12,7 @@ const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } ca
 export const payday = (amount, { who, note, total = !who } = {}) => {
   const sum = Number(amount); if (!(sum > 0)) return;
   const today = read('fm_paid_day'), so = total ? (today?.d === day() ? today.n : 0) + sum : 0;
-  if (total) write('fm_paid_day', { d: day(), n: so });
+  if (total && !practicing()) write('fm_paid_day', { d: day(), n: so });
   play('cash'); navigator.vibrate?.([30, 40, 30, 40, 90]);
   document.querySelector('.payday')?.remove();
   const w = document.createElement('div'); w.className = 'payday'; w.setAttribute('role', 'status');
@@ -33,11 +34,12 @@ const KEY = (id) => `fm_paid_${id}`;
 export const finished = (t, me) => {
   if (t?.status !== 'done' || !(Number(t.earned) > 0)) return;
   const own = t.assigned_to === me.id;
-  if (own) { const seen = read(KEY(me.id)); if (seen) write(KEY(me.id), [...new Set([...seen, t.id])].slice(-600)); }
+  if (own && !practicing()) { const seen = read(KEY(me.id)); if (seen) write(KEY(me.id), [...new Set([...seen, t.id])].slice(-600)); }
   setTimeout(() => payday(t.earned, { who: own ? null : t.assignee_name?.split(' ')[0] || 'them' }), 650); // after the DONE burst
 };
 // Work that was approved while this person was away pays out when they come back
 export const whileAway = (tasks, me) => {
+  if (practicing()) return;
   const paid = tasks.filter(t => t.status === 'done' && t.assigned_to === me.id && Number(t.earned) > 0), seen = read(KEY(me.id));
   write(KEY(me.id), paid.map(t => t.id).slice(-600));
   const fresh = seen ? paid.filter(t => !seen.includes(t.id)) : [];

@@ -20,7 +20,7 @@ export const Sidebar = () => {
     <nav className="rail" aria-label="Main">
       <Link to={homePath(user.role)} className="rail-logo" aria-label="Go to your home page"><div className="fm-logo-mark"/></Link>
       <div className="rail-items">
-        {mainItems(user).map(p => <Link key={p.label} to={p.to} data-w={p.key} className={on === p.label ? 'active' : ''} aria-current={on === p.label ? 'page' : undefined}><p.icon size={24}/><span>{p.label}</span></Link>)}
+        {mainItems(user).map(p => <Link key={p.label} to={p.to} data-tour={`nav-${p.label.toLowerCase()}`} data-w={p.key} className={on === p.label ? 'active' : ''} aria-current={on === p.label ? 'page' : undefined}><p.icon size={24}/><span>{p.label}</span></Link>)}
         <button onClick={() => setPanel('command')}><Search size={24}/><span>Find</span></button>
         <button data-tour="menu" onClick={() => setPanel('menu')} aria-expanded={panel === 'menu'}><LayoutGrid size={24}/><span>Menu</span></button>
       </div>

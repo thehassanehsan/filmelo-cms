@@ -23,7 +23,15 @@ export const serverState = async () => {
   } catch { return 'down'; }
 };
 
+// While someone is practising in the tutorial, answers come from lib/practice.js. No change ever leaves the page.
+let pretend = null;
+export const setPractice = (answer) => { pretend = answer; forget(); };
+export const practicing = () => !!pretend;
+const played = async (method, path, body) => { const r = pretend(method, path, body); if (r === undefined) return method === 'GET' ? undefined : {}; await new Promise(f => setTimeout(f, method === 'GET' ? 0 : 160)); const copy = JSON.parse(JSON.stringify(r)); if (method === 'GET') seen.set(path, copy); return copy; };
+
 const request = async (method, path, body) => {
+  if (pretend) { const r = await played(method, path, body); if (r !== undefined) return r; }
+  const own = !pretend;
   const token = getToken();
   const opts = {
     method,
@@ -44,7 +52,7 @@ const request = async (method, path, body) => {
     err.status = res.status;
     throw err;
   }
-  if (method === 'GET') seen.set(path, data);
+  if (method === 'GET' && own === !pretend) seen.set(path, data);
   return data;
 };
 
@@ -52,7 +60,7 @@ const request = async (method, path, body) => {
 // starts afresh, and things that must be live (chats, alerts, sign-in) always ask the server.
 const LIVE = /^\/(messages|teamchat|notifications|auth|orion|activity|private|board\/pulse)/, FRESH = 45000;
 const get = (path) => {
-  if (LIVE.test(path)) return request('GET', path);
+  if (pretend || LIVE.test(path)) return request('GET', path);
   if (times.get(path) > Date.now() - FRESH && seen.has(path)) return Promise.resolve(seen.get(path));
   if (asking.has(path)) return asking.get(path);
   const mine = round;

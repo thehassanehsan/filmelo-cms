@@ -1,7 +1,8 @@
 import { play } from './sound';
+import { practicing } from '../utils/api';
 
 // How many were finished today on this device: the burst grows with a streak
-const streak = () => { const d = new Date().toDateString(); let s = {}; try { s = JSON.parse(localStorage.getItem('fm_streak')) || {}; } catch { /* first time */ } const n = s.d === d ? s.n + 1 : 1; try { localStorage.setItem('fm_streak', JSON.stringify({ d, n })); } catch { /* private mode */ } return n; };
+const streak = () => { if (practicing()) return 1; const d = new Date().toDateString(); let s = {}; try { s = JSON.parse(localStorage.getItem('fm_streak')) || {}; } catch { /* first time */ } const n = s.d === d ? s.n + 1 : 1; try { localStorage.setItem('fm_streak', JSON.stringify({ d, n })); } catch { /* private mode */ } return n; };
 const PAPER = ['#D8F000', '#37C5FF', '#FF6A45', '#FFFFFF', '#FF4F9A'];
 
 // A comic burst when something is finished. It fires only on Done, and never blocks a tap.

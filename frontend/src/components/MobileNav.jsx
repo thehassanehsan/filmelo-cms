@@ -15,7 +15,7 @@ import { Avatar } from './ui';
 export const MobileNav = () => {
   const { user } = useAuth(), { setPanel } = useWorkspace();
   const on = activeItem(user, useLocation().pathname), items = mainItems(user);
-  const links = items.map(p => <Link key={p.label} to={p.to} data-w={p.key} className={on === p.label ? 'active' : ''} aria-current={on === p.label ? 'page' : undefined}><i><p.icon size={24}/></i>{p.label}</Link>);
+  const links = items.map(p => <Link key={p.label} to={p.to} data-tour={`nav-${p.label.toLowerCase()}`} data-w={p.key} className={on === p.label ? 'active' : ''} aria-current={on === p.label ? 'page' : undefined}><i><p.icon size={24}/></i>{p.label}</Link>);
   if (user.role === 'admin') links.splice(2, 0, <button key="+" className="dock-add" data-tour="new" onClick={() => setPanel('create')} aria-label="New task"><Plus size={26}/></button>);
   return <nav className="dock" aria-label="Main">{links}</nav>;
 };
@@ -47,7 +47,7 @@ export const MenuSheet = ({ onClose }) => {
             <button aria-expanded={open === w.key} onClick={() => setOpen(open === w.key ? null : w.key)}><w.icon size={22}/><b>{w.label}</b><ChevronDown size={18}/></button>
             {open === w.key && rows([{ label: `${w.label} home`, to: w.to, icon: w.icon }, ...w.pages])}
           </div>))}
-        {user.role !== 'client' && <button className="switch-row tour-row" onClick={() => { onClose(); window.dispatchEvent(new Event('fm:tour')); }}><Question size={22}/><div><b>Tutorial</b></div><ChevronDown size={18}/></button>}
+        {<button className="switch-row tour-row" onClick={() => { onClose(); window.dispatchEvent(new Event('fm:tour')); }}><Question size={22}/><div><b>Tutorial</b></div><ChevronDown size={18}/></button>}
         <div className="sheet-switches">{user.role !== 'client' && <StyleSwitch onChange={onClose}/>}<AlertSwitch/><SoundSwitch/><div className="switch-row"><Moon size={22}/><div><b>Dark mode</b></div><ThemeSwitch/></div></div>
         {!feed && <button className="btn btn-secondary btn-lg" onClick={() => setPanel('scenes')}><Image size={17}/> Change the landscape</button>}
         <button className="btn btn-danger btn-lg" style={{ marginTop: '.6rem' }} onClick={logout}><LogOut size={17}/> Sign out</button>

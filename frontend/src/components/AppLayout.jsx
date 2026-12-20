@@ -220,7 +220,7 @@ export const AppLayout = ({ children }) => {
             {focus && <button className="focus-pill" onClick={() => setFocusOpen(true)} aria-label="Back to focus session"><Timer size={16}/>{clock(focusLeft)}</button>}
             {user.role === 'admin' && <button className="btn btn-primary create-btn" data-tour="new" onClick={() => setPanel('create')}><Plus size={18}/> New task</button>}
             {user.role !== 'client' && <LookSwitch/>}<span className="only-wide"><ThemeSwitch/></span><ThemeButton/>
-            {user.role !== 'client' && <button className="topbar-icon-btn tour-btn" data-tour="tour" onClick={() => window.dispatchEvent(new Event('fm:tour'))} aria-label="Tutorial"><Question size={feed ? 27 : 23}/><span>Tutorial</span></button>}
+            {<button className="topbar-icon-btn tour-btn" data-tour="tour" onClick={() => window.dispatchEvent(new Event('fm:tour'))} aria-label="Tutorial"><Question size={feed ? 27 : 23}/><span>Tutorial</span></button>}
             <div style={{ position: 'relative' }}>
               <button className="topbar-icon-btn" data-tour="bell" onMouseDown={e => e.stopPropagation()} onClick={() => setNotifOpen(o => !o)}
                 aria-label={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'} aria-expanded={notifOpen}>
@@ -247,7 +247,7 @@ export const AppLayout = ({ children }) => {
       {taskId && user.role !== 'client' && <TaskSheet key={taskId} id={taskId} onClose={closeTask}/>}
       {give && user.role === 'admin' && <GiveSheet give={give} onClose={closeGive}/>}
       <FocusMode/>
-      {user.role !== 'client' && <Tour/>}
+      <Tour/>
       <Intro/>
     </div>
   );

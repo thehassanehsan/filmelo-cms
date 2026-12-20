@@ -3,6 +3,7 @@ import { Plus, Edit2, Trash2, Search, Play, MessageSquare, ExternalLink, Film } 
 import { formFrom } from '../lib/form';
 import { api } from '../utils/api';
 import { Modal, Confirm, Badge, EmptyState, Spinner, Avatar, fmtDate, timeAgo, toast } from '../components/ui';
+import { PracticeVideo, isPractice } from '../components/PracticeVideo';
 import { useAuth } from '../context/AuthContext';
 
 // Convert any video/drive link to embeddable URL
@@ -50,15 +51,15 @@ const DeliverableForm = ({ initial, clients, projects, onSave, onClose }) => {
   };
 
   return (
-    <form onSubmit={handleSubmit}>
+    <form onSubmit={handleSubmit} className="file-form">
       <div className="form-group">
         <label className="form-label">Deliverable Title *</label>
-        <input className="form-input" value={form.title} onChange={set('title')} required placeholder="Brand Video — Final Cut" />
+        <input className="form-input" data-tour="file-title" value={form.title} onChange={set('title')} required placeholder="Brand Video — Final Cut" />
       </div>
       <div className="form-row">
         <div className="form-group">
           <label className="form-label">Client *</label>
-          <select className="form-select" value={form.client_id} onChange={e => setForm(f => ({ ...f, client_id: e.target.value, project_id: '' }))} required>
+          <select className="form-select" data-tour="file-client" value={form.client_id} onChange={e => setForm(f => ({ ...f, client_id: e.target.value, project_id: '' }))} required>
             <option value="">Select client</option>
             {clients.map(c => <option key={c.id} value={c.id}>{c.company_name}</option>)}
           </select>
@@ -73,13 +74,13 @@ const DeliverableForm = ({ initial, clients, projects, onSave, onClose }) => {
       </div>
       <div className="form-group">
         <label className="form-label">Video / File Link</label>
-        <input className="form-input" value={form.video_link} onChange={set('video_link')} placeholder="YouTube, Vimeo, or Google Drive share link" />
+        <input className="form-input" data-tour="file-link" value={form.video_link} onChange={set('video_link')} placeholder="YouTube, Vimeo, or Google Drive share link" />
         <div className="form-hint">Paste a YouTube, Vimeo, or Google Drive link — it will be embedded for the client to preview.</div>
       </div>
       <div className="form-row">
         <div className="form-group">
           <label className="form-label">Status</label>
-          <select className="form-select" value={form.status} onChange={set('status')}>
+          <select className="form-select" data-tour="file-status" value={form.status} onChange={set('status')}>
             <option value="draft">Draft</option>
             <option value="revision">Revision</option>
             <option value="final">Final</option>
@@ -96,7 +97,7 @@ const DeliverableForm = ({ initial, clients, projects, onSave, onClose }) => {
       </div>
       <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end', marginTop: '0.5rem' }}>
         <button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button>
-        <button type="submit" className="btn btn-primary" disabled={loading}>
+        <button type="submit" data-tour="file-save" className="btn btn-primary" disabled={loading}>
           {loading ? <Spinner /> : (initial ? 'Save Changes' : 'Upload Deliverable')}
         </button>
       </div>
@@ -137,7 +138,7 @@ const DeliverableDetail = ({ deliverable, onClose, currentUser, onUpdate }) => {
       )}
 
       {/* Video embed */}
-      {embedUrl ? (
+      {isPractice(deliverable.video_link) ? <div className="practice-frame"><PracticeVideo/></div> : embedUrl ? (
         <div style={{ marginBottom: '1.25rem', borderRadius: 'var(--radius-lg)', overflow: 'hidden', border: '1.5px solid var(--border)', background: '#000', aspectRatio: '16/9' }}>
           <iframe src={embedUrl} style={{ width: '100%', height: '100%', border: 'none', display: 'block' }}
             allow="autoplay; fullscreen; picture-in-picture" allowFullScreen title="Deliverable preview" />
@@ -260,7 +261,7 @@ export const DeliverablesPage = ({ readOnly = false }) => {
           <p className="text-sm text-muted">{items.length} deliverable{items.length !== 1 ? 's' : ''}</p>
         </div>
         {!readOnly && (
-          <button className="btn btn-primary" onClick={() => setModal('add')}>
+          <button className="btn btn-primary" data-tour="upload" onClick={() => setModal('add')}>
             <Plus size={15}/> Upload
           </button>
         )}
@@ -300,7 +301,7 @@ export const DeliverablesPage = ({ readOnly = false }) => {
               <div key={d.id} className="deliverable-card">
                 {/* Thumbnail / preview */}
                 <div className="deliverable-thumb" onClick={() => openDetail(d)}>
-                  {embed ? (
+                  {isPractice(d.video_link) ? <PracticeVideo/> : embed ? (
                     <>
                       <iframe src={embed} title="preview" tabIndex={-1} />
                       <div className="deliverable-thumb-overlay">
