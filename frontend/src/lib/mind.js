@@ -45,7 +45,7 @@ export const spread = (root, open) => {
   const tall = (n) => { n.sub = opened(n, open).map(k => ({ ...k })); const s = n.sub.reduce((h, k) => h + tall(k), 0); return n.h = Math.max(TALL[n.kind] || 0, s + (s && n.kind !== 'leaf' ? 14 : 0)); };
   const top = { ...root, sub: root.kids.map(k => ({ ...k })) }; top.sub.forEach(tall);
   const sides = [[], []], sum = [0, 0];
-  top.sub.forEach((n, i) => { const s = sum[1] <= sum[0] ? 1 : 0; n.color = PAINT[i % PAINT.length]; sides[s].push(n); sum[s] += n.h; });
+  top.sub.forEach((n, i) => { const s = sum[1] <= sum[0] ? 1 : 0; n.color = n.color || PAINT[i % PAINT.length]; sides[s].push(n); sum[s] += n.h; });
   let left = -100, right = 100;
   const put = (n, x, y, dir, depth, from) => {
     const w = WIDE[n.kind]; Object.assign(n, { x: x + dir * w / 2, y, w, dir, depth }); nodes.push(n); left = Math.min(left, n.x - w / 2); right = Math.max(right, n.x + w / 2);
@@ -66,6 +66,6 @@ export const trail = (root, open) => {
     y += h + (n.kind === 'leaf' ? 4 : 9);
     for (const k of opened(n, open)) walk({ ...k, color: n.color }, depth + 1, { x: x + 14, y: mid + h / 2 - 8 });
   };
-  root.kids.forEach((n, i) => walk({ ...n, color: PAINT[i % PAINT.length] }, 1, { x: 12, y: 84 }));
+  root.kids.forEach((n, i) => walk({ ...n, color: n.color || PAINT[i % PAINT.length] }, 1, { x: 12, y: 84 }));
   return { nodes, lines: lines.reverse(), h: y + 8 };
 };

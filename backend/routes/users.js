@@ -22,6 +22,12 @@ router.get('/', route(async (req, res) => {
   res.json(r.rows);
 }));
 
+// Everyone's character, for the small faces across the app
+router.get('/faces', route(async (req, res) => {
+  const r = await pool.query(`SELECT u.id,u.avatar_initials AS initials,u.avatar FROM users u WHERE u.is_active AND (u.id=$1 OR (${req.user.role === 'admin' ? shown(req.user) : `u.role<>'client' AND ${person(req.user)}`}))`, [req.user.id]);
+  res.json(r.rows);
+}));
+
 router.use(requireRole('admin'));
 
 router.post('/', route(async (req, res) => {

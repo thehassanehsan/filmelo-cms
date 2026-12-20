@@ -2,7 +2,7 @@ import { useCallback, useEffect, useImperativeHandle, useRef, forwardRef } from 
 import { Maximize, Minus, Plus } from '../lib/icons';
 
 // A surface you can drag, pinch and zoom. World point 0,0 sits in the middle.
-export const MapStage = forwardRef(({ bounds, children, label }, ref) => {
+export const MapStage = forwardRef(({ bounds, children, label, boxed }, ref) => {
   const box = useRef(), world = useRef(), v = useRef({ x: 0, y: 0, k: 1 }), fingers = useRef(new Map()), moved = useRef(false);
   const apply = useCallback((smooth) => {
     const { x, y, k } = v.current;
@@ -11,10 +11,10 @@ export const MapStage = forwardRef(({ bounds, children, label }, ref) => {
     box.current.style.setProperty('--gx', `${x}px`); box.current.style.setProperty('--gy', `${y}px`); box.current.style.setProperty('--gk', k);
   }, []);
   const fit = useCallback((smooth = true, panel = 0) => {
-    const r = box.current.getBoundingClientRect(), small = r.width <= 768, W = r.width - (small ? 12 : 170) - panel, H = r.height - (small ? 330 : 265);
-    const k = Math.min(1.15, Math.max(.6, Math.min(W / bounds.w, H / bounds.h)));
+    const r = box.current.getBoundingClientRect(), small = r.width <= 768, W = r.width - (boxed ? 40 : small ? 12 : 170) - panel, H = r.height - (boxed ? 40 : small ? 330 : 265);
+    const k = Math.min(1.15, Math.max(boxed ? .42 : .6, Math.min(W / bounds.w, H / bounds.h)));
     v.current = { k, x: -(bounds.cx || 0) * k - panel / 2, y: -(bounds.cy || 0) * k }; apply(smooth);
-  }, [bounds, apply]);
+  }, [bounds, apply, boxed]);
   const zoom = useCallback((f, px = 0, py = 0, smooth) => {
     const o = v.current, k = Math.min(2.4, Math.max(.25, o.k * f)), q = k / o.k;
     v.current = { k, x: px - (px - o.x) * q, y: py - (py - o.y) * q }; apply(smooth);
@@ -29,7 +29,8 @@ export const MapStage = forwardRef(({ bounds, children, label }, ref) => {
   useEffect(() => {
     const el = box.current;
     const at = (e) => { const r = el.getBoundingClientRect(); return [e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2]; };
-    const wheel = (e) => { e.preventDefault(); const [x, y] = at(e); if (e.ctrlKey || !e.shiftKey) zoom(Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0016)), x, y); };
+    const wheel = (e) => { if (boxed && !e.ctrlKey && !e.metaKey) return; e.preventDefault(); // inside a page, the wheel keeps scrolling the page
+      const [x, y] = at(e); if (e.ctrlKey || !e.shiftKey) zoom(Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0016)), x, y); };
     const down = (e) => { fingers.current.set(e.pointerId, at(e)); moved.current = false; };
     const move = (e) => {
       const f = fingers.current, was = f.get(e.pointerId); if (!was) return;
@@ -50,10 +51,10 @@ export const MapStage = forwardRef(({ bounds, children, label }, ref) => {
     el.addEventListener('wheel', wheel, { passive: false }); el.addEventListener('pointerdown', down); el.addEventListener('click', click, true);
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
     return () => { el.removeEventListener('wheel', wheel); el.removeEventListener('pointerdown', down); el.removeEventListener('click', click, true); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); };
-  }, [apply, zoom]);
+  }, [apply, zoom, boxed]);
 
   return (
-    <div className="stage" ref={box} role="group" aria-label={label}>
+    <div className={`stage ${boxed ? 'boxed' : ''}`} style={boxed ? { aspectRatio: `${Math.round(bounds.w)} / ${Math.round(bounds.h)}` } : undefined} ref={box} role="group" aria-label={label}>
       <div className="stage-cam"><div className="stage-world" ref={world}>{children}</div></div>
       <div className="stage-tools">
         <button onClick={() => zoom(1.3, 0, 0, true)} aria-label="Zoom in"><Plus size={18}/></button>

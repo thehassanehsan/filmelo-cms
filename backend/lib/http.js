@@ -16,6 +16,7 @@ const errors = (err, req, res, next) => {
     '23503': [400, 'That item no longer exists'], '23505': [409, 'That already exists'],
   }[err.code];
   if (known) return res.status(known[0]).json({ error: known[1] });
+  if (err.type === 'entity.too.large') return res.status(413).json({ error: 'That file is too big' });
   if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'The request could not be read' });
   console.error(`${req.method} ${req.path}:`, err);
   res.status(500).json({ error: 'Something went wrong. Please try again.' });

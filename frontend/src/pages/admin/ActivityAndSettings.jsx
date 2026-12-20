@@ -1,3 +1,4 @@
+import { MusicRow } from '../../components/MusicBox';
 import { useState, useEffect } from 'react';
 import { Activity, Save } from '../../lib/icons';
 import { AlertSwitch, SoundSwitch } from '../../components/AlertSwitch';
@@ -86,7 +87,7 @@ export const SettingsPage = () => {
         </div>
       </div>
       <div style={{ maxWidth: 560 }}>
-        <div className="card" style={{ marginBottom: '1.25rem' }}><StyleSwitch/><AlertSwitch/><SoundSwitch/></div>
+        <div className="card" style={{ marginBottom: '1.25rem' }}><StyleSwitch/><AlertSwitch/><SoundSwitch/><MusicRow/></div>
         <div className="card" style={{ marginBottom: '1.25rem' }}>
           <div className="card-header"><div className="card-title">Profile</div></div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1.5rem' }}>

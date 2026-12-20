@@ -10,12 +10,13 @@ const app = express();
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
 app.use(cors({ origin: true, methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'], allowedHeaders: ['Content-Type', 'Authorization', 'X-View-As'], maxAge: 600 }));
-app.use(express.json({ limit: '2mb' }));
+const json = express.json({ limit: '2mb' });
+app.use((req, res, next) => req.path === '/api/music' ? next() : json(req, res, next)); // a song arrives as it is
 app.use((req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 
 app.get('/health', (req, res) => res.json({ status: 'ok', time: new Date().toISOString(), build: 'v5-studio', commit: (process.env.RENDER_GIT_COMMIT || process.env.RAILWAY_GIT_COMMIT_SHA || '').slice(0, 7) }));
 
-for (const name of ['auth', 'users', 'clients', 'projects', 'tasks', 'reports', 'messages', 'deliverables', 'dailyreports', 'teamchat', 'drive', 'sales', 'accounting', 'export', 'brands', 'board', 'posting', 'posts', 'push', 'orion']) {
+for (const name of ['auth', 'users', 'clients', 'projects', 'tasks', 'reports', 'messages', 'deliverables', 'dailyreports', 'teamchat', 'drive', 'sales', 'accounting', 'export', 'brands', 'board', 'posting', 'posts', 'push', 'orion', 'work', 'music']) {
   app.use(`/api/${name}`, require(`./routes/${name}`));
 }
 app.use('/api', require('./routes/misc'));

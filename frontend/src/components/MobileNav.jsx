@@ -7,6 +7,7 @@ import { useWorkspace } from '../context/WorkspaceContext';
 import { clientPages, inBar, isHere, placeOf, places, roleLabels } from '../lib/worlds';
 import { activeItem, mainItems } from './Sidebar';
 import { AlertSwitch, SoundSwitch } from './AlertSwitch';
+import { MusicRow } from './MusicBox';
 import { StyleSwitch } from './StyleSwitch';
 import { useFeed } from '../lib/look';
 import { ThemeSwitch } from './ThemeSwitch';
@@ -41,7 +42,7 @@ export const MenuSheet = ({ onClose }) => {
           <button className="modal-close" onClick={onClose} aria-label="Close menu"><X size={18}/></button>
         </div>
         <nav className={`menu-places ${staff ? 'phone-only' : ''}`} aria-label="More places">{rows.map(p => <Link key={p.to} to={p.to} data-close data-tour={`menu-${p.label.toLowerCase()}`} className={(here ? here.key === p.key : isHere(path, p.to)) ? 'active' : ''}><i data-w={p.tone}><p.icon size={24}/></i>{p.label}</Link>)}</nav>
-        <div className="sheet-switches">{staff && <StyleSwitch onChange={onClose}/>}<button className="switch-row tour-row" onClick={() => { onClose(); window.dispatchEvent(new Event('fm:tour')); }}><Question size={22}/><div><b>Tutorial</b></div><ChevronDown size={18}/></button><AlertSwitch/><SoundSwitch/><div className="switch-row"><Moon size={22}/><div><b>Dark mode</b></div><ThemeSwitch/></div></div>
+        <div className="sheet-switches">{staff && <StyleSwitch onChange={onClose}/>}<button className="switch-row tour-row" onClick={() => { onClose(); window.dispatchEvent(new Event('fm:tour')); }}><Question size={22}/><div><b>Tutorial</b></div><ChevronDown size={18}/></button><AlertSwitch/><SoundSwitch/><MusicRow/><div className="switch-row"><Moon size={22}/><div><b>Dark mode</b></div><ThemeSwitch/></div></div>
         {!feed && <button className="btn btn-secondary btn-lg" onClick={() => setPanel('scenes')}><Image size={17}/> Change the landscape</button>}
         <button className="btn btn-danger btn-lg" style={{ marginTop: '.6rem' }} onClick={logout}><LogOut size={17}/> Sign out</button>
       </div>

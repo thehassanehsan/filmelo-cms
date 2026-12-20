@@ -1,3 +1,4 @@
+import { hush } from '../lib/music';
 import { useState, useEffect } from 'react';
 import { Plus, Edit2, Trash2, Search, Play, MessageSquare, ExternalLink, Film } from '../lib/icons';
 import { formFrom } from '../lib/form';
@@ -110,6 +111,7 @@ const DeliverableDetail = ({ deliverable, onClose, currentUser, onUpdate }) => {
   const [text, setText] = useState('');
   const [posting, setPosting] = useState(false);
   const embedUrl = toEmbedUrl(deliverable.video_link);
+  useEffect(() => { if (!embedUrl) return undefined; hush(true); return () => hush(false); }, [embedUrl]);
 
   const postRemark = async () => {
     if (!text.trim()) return;

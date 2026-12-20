@@ -1,6 +1,7 @@
 const BASE = import.meta.env.VITE_API_URL || '/api';
 
-const getToken = () => localStorage.getItem('fm_token');
+export const serverAt = BASE;
+export const getToken = () => localStorage.getItem('fm_token');
 
 // Last answer for each GET, so a page you've seen appears instantly while it refreshes
 const seen = new Map();
@@ -58,7 +59,7 @@ const request = async (method, path, body) => {
 
 // Lists loaded moments ago are reused, so moving between pages is instant. Any change made here
 // starts afresh, and things that must be live (chats, alerts, sign-in) always ask the server.
-const LIVE = /^\/(messages|teamchat|notifications|auth|orion|activity|private|board\/pulse)/, FRESH = 45000;
+const LIVE = /^\/(messages|teamchat|notifications|auth|orion|activity|private|music|board\/pulse)/, FRESH = 45000;
 const get = (path) => {
   if (pretend || LIVE.test(path)) return request('GET', path);
   if (times.get(path) > Date.now() - FRESH && seen.has(path)) return Promise.resolve(seen.get(path));

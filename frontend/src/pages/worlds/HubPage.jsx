@@ -6,7 +6,7 @@ import { FeedHome } from '../feed/FeedHome';
 import { useGet } from '../../lib/useGet';
 import { useTasks } from '../../lib/useTasks';
 import { many } from '../../lib/worldData';
-import { AlertInvite } from '../../components/AlertSwitch';
+import { AlertInvite, CharacterInvite } from '../../components/AlertSwitch';
 import { Buddy, nightTime } from '../../components/Buddy';
 import { BrandProgress } from '../../components/HomeBits';
 import { NeedsYou, needs } from '../../components/NeedsYou';
@@ -28,6 +28,7 @@ const ClassicHome = () => {
   return (
     <div className="hub calm">
       <header className="hub-hi"><Buddy mood={mood} size={96}/><div><h1>{greeting(user.name)}</h1><p className="hub-say" key={line}>{line}</p></div></header>
+      <CharacterInvite user={user}/>
       <AlertInvite/>
       {ready && <NeedsYou groups={groups} setStatus={setStatus} admin={admin}/>}
       {ready && <BrandProgress month={month[1]} brands={month[2]} base={base}/>}

@@ -1,11 +1,11 @@
-import { Archive, Building2, Briefcase, CalendarCheck, CalendarRange, CheckSquare, ClipboardList, Crew, DollarSign, Download, EyeOff, FileText, Film, HardDrive, Home, LayoutDashboard, LayoutGrid, MapTrifold, MessageSquare, Orbit, Plugs, Receipt, Settings, Smartphone, Sun, Trello, TrendingUp, Activity, User, Users, Videos, Waves } from './icons';
+import { Archive, Building2, Briefcase, CalendarCheck, CalendarRange, CheckSquare, ClipboardList, Crew, DollarSign, Download, EyeOff, FileText, Film, HardDrive, Home, LayoutDashboard, LayoutGrid, MapTrifold, MessageSquare, MindTree, MusicNotes, Orbit, Plugs, Receipt, Settings, Smartphone, Sun, Sword, Trello, TrendingUp, Activity, User, Users, Videos, Waves } from './icons';
 
 // Where things live. Every thing has exactly one place; different ways to look at it are tabs inside that place.
 // Anything that links to a page should send people to its one place, never build a second list of it somewhere else.
 const tab = (label, to, icon) => ({ label, to, icon });
 const place = (key, label, icon, tone, pages, more) => ({ key, label, icon, tone, pages, to: pages[0].to, also: [], ...more });
 const BOTH = (b, admin) => [
-  place('brands', 'Brands', Briefcase, 'work', [tab('All', `${b}/work`, LayoutGrid), tab('Trello', `${b}/trello`, Trello), ...(admin ? [tab('Map', `${b}/brand-map`, MapTrifold), tab('Contacts', `${b}/clients`, Building2)] : [])], { also: [`${b}/brands`, `${b}/projects`] }),
+  place('brands', 'Brands', Briefcase, 'work', [tab('All', `${b}/work`, LayoutGrid), tab('Trello', `${b}/trello`, Trello), ...(admin ? [tab('Map', `${b}/brand-map`, MapTrifold), tab('Contacts', `${b}/clients`, Building2)] : [])], { also: [`${b}/brands`, `${b}/projects`, `${b}/work-done`] }),
   place('tasks', 'Tasks', CheckSquare, 'work', [tab('List', `${b}/tasks`, CheckSquare), tab('Week', `${b}/planner`, CalendarRange)]),
   place('posts', 'Posts', Videos, 'work', [tab('Coming', `${b}/posting`, CalendarCheck), tab('Posted', `${b}/posted`, Videos)]),
   place('files', 'Files', Film, 'work', [tab('Videos', `${b}/deliverables`, Film), tab('Drive', `${b}/drive`, HardDrive)]),
@@ -16,14 +16,14 @@ const ADMIN = (b, isSuper) => [...BOTH(b, true),
   CHAT(b),
   place('money', 'Money', DollarSign, 'admin', [tab('Overview', `${b}/overview`, LayoutDashboard), tab('Invoices', `${b}/invoices`, Receipt), tab('Team pay', `${b}/earnings`, DollarSign), tab('Accounting', `${b}/accounting`, Waves), tab('Sales', `${b}/sales`, TrendingUp)]),
   place('reports', 'Reports', FileText, 'admin', [tab('For clients', `${b}/reports`, FileText), tab('Team’s days', `${b}/dailyreports`, ClipboardList)]),
-  place('settings', 'Settings', Settings, 'admin', [tab('You', `${b}/settings`, User), tab('Archive', `${b}/archive`, Archive), tab('Activity', `${b}/activity`, Activity), tab('Export', `${b}/export`, Download), ...(isSuper ? [tab('Private', `${b}/private`, EyeOff), tab('ORION', `${b}/orion`, Plugs)] : []), tab('Get the app', '/get-app', Smartphone)]),
+  place('settings', 'Settings', Settings, 'admin', [tab('You', `${b}/settings`, User), tab('Character', `${b}/character`, Sword), tab('Music', `${b}/music`, MusicNotes), tab('Archive', `${b}/archive`, Archive), tab('Activity', `${b}/activity`, Activity), tab('Export', `${b}/export`, Download), ...(isSuper ? [tab('Private', `${b}/private`, EyeOff), tab('ORION', `${b}/orion`, Plugs)] : []), tab('Get the app', '/get-app', Smartphone)]),
 ];
 const TEAM = (b) => [...BOTH(b), CHAT(b),
   place('pay', 'My pay', DollarSign, 'team', [tab('My pay', `${b}/earnings`, DollarSign)]),
   place('reports', 'Reports', FileText, 'team', [tab('My day', `${b}/dailyreports`, Sun), tab('For clients', `${b}/reports`, FileText)]),
-  place('settings', 'Settings', Settings, 'team', [tab('You', `${b}/settings`, User), tab('Get the app', '/get-app', Smartphone)]),
+  place('settings', 'Settings', Settings, 'team', [tab('You', `${b}/settings`, User), tab('Character', `${b}/character`, Sword), tab('Get the app', '/get-app', Smartphone)]),
 ];
-const CLIENT = [tab('Home', '/client', Home), tab('Projects', '/client/projects', Briefcase), tab('Files', '/client/deliverables', Film), tab('Reports', '/client/reports', FileText), tab('Messages', '/client/messages', MessageSquare), tab('Invoices', '/client/invoices', Receipt), tab('Settings', '/client/settings', Settings), tab('Get the app', '/get-app', Smartphone)];
+const CLIENT = [tab('Home', '/client', Home), tab('Work done', '/client/work-done', MindTree), tab('Files', '/client/deliverables', Film), tab('Reports', '/client/reports', FileText), tab('Messages', '/client/messages', MessageSquare), tab('Projects', '/client/projects', Briefcase), tab('Invoices', '/client/invoices', Receipt), tab('Settings', '/client/settings', Settings), tab('Get the app', '/get-app', Smartphone)];
 
 export const homePath = (role) => role === 'admin' ? '/admin' : role === 'professional' ? '/professional' : '/client';
 export const homeTab = (role) => ({ ...tab('Home', homePath(role), Home), key: 'home' });

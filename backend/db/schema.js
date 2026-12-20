@@ -434,6 +434,14 @@ const initDB = async () => {
       `ALTER TABLE users ADD COLUMN IF NOT EXISTS flat_rate NUMERIC(12,2)`,
       `ALTER TABLE messages ADD COLUMN IF NOT EXISTS hearts UUID[] NOT NULL DEFAULT '{}'`,
       `ALTER TABLE team_chat ADD COLUMN IF NOT EXISTS hearts UUID[] NOT NULL DEFAULT '{}'`,
+      // Work done: what was made for a client. The files stay on Google Drive.
+      `ALTER TABLE clients ADD COLUMN IF NOT EXISTS work_on BOOLEAN NOT NULL DEFAULT false`,
+      `CREATE TABLE IF NOT EXISTS work_topics (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), client_id UUID NOT NULL REFERENCES clients(id) ON DELETE CASCADE, key VARCHAR(120) NOT NULL, title VARCHAR(200) NOT NULL, area VARCHAR(60) NOT NULL DEFAULT 'Other', day DATE, note TEXT, points TEXT[] NOT NULL DEFAULT '{}', links TEXT[] NOT NULL DEFAULT '{}', folder VARCHAR(80), shown BOOLEAN NOT NULL DEFAULT false, edited BOOLEAN NOT NULL DEFAULT false, created_at TIMESTAMPTZ DEFAULT NOW(), UNIQUE (client_id,key))`,
+      `CREATE TABLE IF NOT EXISTS work_files (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), topic_id UUID NOT NULL REFERENCES work_topics(id) ON DELETE CASCADE, drive_id VARCHAR(80) NOT NULL, title VARCHAR(300) NOT NULL, kind VARCHAR(12) NOT NULL DEFAULT 'other', size BIGINT, shown BOOLEAN NOT NULL DEFAULT false, is_open BOOLEAN, edited BOOLEAN NOT NULL DEFAULT false, pos INTEGER NOT NULL DEFAULT 0, UNIQUE (topic_id,drive_id))`,
+      `CREATE TABLE IF NOT EXISTS tracks (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), title VARCHAR(120) NOT NULL, type VARCHAR(20) NOT NULL, size INTEGER NOT NULL, data BYTEA NOT NULL, is_on BOOLEAN NOT NULL DEFAULT true, pos INTEGER NOT NULL DEFAULT 0, created_by UUID REFERENCES users(id) ON DELETE SET NULL, created_at TIMESTAMPTZ DEFAULT NOW())`,
+      `ALTER TABLE tracks ALTER COLUMN data SET STORAGE EXTERNAL`, // songs don't shrink, and this reads parts of them fast
+      // the character someone made for themselves
+      `ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar JSONB`,
     ];
     for (const sql of alters) {
       try { await client.query(sql); }

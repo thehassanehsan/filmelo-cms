@@ -160,16 +160,17 @@ const teamDay = (b) => [
 const clientAround = (b) => [
   s('clap', b, ['.hero', '.page'], 'Welcome', 'This is your own portal. Everything we make for you is here, and only you can see it.'),
   s('clap', b, '.grid-2', 'At a glance', 'Your projects and how far they are, and your newest reports.'),
-  s('tick', b, T('nav-projects'), 'Now go to Projects', 'These tabs take you around, on every page. Press this one.', tap),
-  s('tick', `${b}/projects`, ['.page .card', '.page-header'], 'Your projects', 'What we’re working on, and when it’s due.'),
-  s('lens', `${b}/projects`, T('nav-files'), 'Now go to Files', 'Press it.', tap),
+  s('tick', b, T('nav-work done'), 'Now go to Work done', 'These tabs take you around, on every page. Press this one.', tap),
+  s('tick', `${b}/work-done`, ['.wd-stats', '.wd-head'], 'Everything we’ve made', 'Plans, documents, videos and designs, all in one place. Tap a number to see only those.'),
+  s('tick', `${b}/work-done`, ['.wd-ways', '.wd-head'], 'Three ways to look', 'A map of how it all connects, a timeline, or simply the files. Tap anything to open it right here.'),
+  s('lens', `${b}/work-done`, T('nav-files'), 'Now go to Files', 'Press it.', tap),
   s('lens', `${b}/deliverables`, ['.page-header'], 'Your videos', 'Every video we make for you shows here, ready to watch.'),
   s('tick', `${b}/deliverables`, T('nav-reports'), 'Now go to Reports', 'Press it.', tap),
   s('tick', `${b}/reports`, ['.page-header'], 'How it’s going', 'Your reports, with what we did and how it performed.'),
   s('ping', `${b}/reports`, T('nav-messages'), 'Now go to Messages', 'Press it.', tap),
   s('ping', `${b}/messages`, ['.dm aside', '.dm'], 'Talk to us', 'Choose a person and write. They get a notification straight away.'),
   s('ping', `${b}/messages`, T('bell'), 'Notifications', 'I ring when a new video is ready or someone answers you. A dot means it’s new.'),
-  s('clap', `${b}/messages`, T('menu'), 'Everything else', 'Invoices and settings are in the menu. Press it.', tap),
+  s('clap', `${b}/messages`, T('menu'), 'Everything else', 'Projects, invoices and settings are in the menu. Press it.', tap),
   s('clap', `${b}/messages`, '.menu-places', 'Every page', 'You can change your password in Settings, and put Filmelo on your phone with Get the app.', { panel: 'menu' }),
 ];
 const clientWatch = (b) => [

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Briefcase, FileText } from '../../lib/icons';
+import { ArrowRight, Briefcase, FileText } from '../../lib/icons';
+import { tally } from '../../lib/workdone';
 import { api } from '../../utils/api';
 import { Art } from '../../components/Art';
 import { artFor } from '../../lib/art';
@@ -13,9 +14,10 @@ import { DeliverablesPage } from '../DeliverablesPage';
 export const ClientDashboard = () => {
   const { user } = useAuth();
   const [data, setData]   = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(true), [work, setWork] = useState(() => api.peek('/work/mine'));
 
   useEffect(() => {
+    api.get('/work/mine').then(setWork).catch(() => {});
     api.get('/dashboard/client')
       .then(setData)
       .catch(e => toast.error(e.message))
@@ -46,6 +48,8 @@ export const ClientDashboard = () => {
           ? <>Your projects, <span className="marker">all here.</span></>
           : <>{plural(activeProjects, 'project')} <span className="marker">under way.</span></>}
       </Hero>
+
+      {work?.topics.length > 0 && (n => <Link to="/client/work-done" className="wd-home"><h2>Everything we’ve made for you</h2>{[[n.topics, 'pieces of work'], [n.docs, 'documents'], [n.videos, 'videos'], [n.designs, 'designs']].filter(x => x[0]).map(([v, l]) => <span key={l}><b>{v}</b><small>{l}</small></span>)}<ArrowRight size={26}/></Link>)(tally(work.topics, work.client.name))}
 
       <div className="stats-grid" style={{ marginBottom:'1.75rem' }}>
         <div className="stat-card">

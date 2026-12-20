@@ -62,6 +62,13 @@ const ProfessionalTasksPage = page(loadProfessionalPages, 'ProfessionalTasksPage
 const ProfessionalReportsPage = page(loadProfessionalPages, 'ProfessionalReportsPage');
 const ProfessionalSettingsPage = page(loadProfessionalPages, 'ProfessionalSettingsPage');
 const loadClientPages = () => import('./pages/client/ClientPages');
+const loadCharacter = () => import('./pages/CharacterPage');
+const CharacterPage = page(loadCharacter, 'CharacterPage');
+const loadMusic = () => import('./pages/admin/MusicPage');
+const MusicPage = page(loadMusic, 'MusicPage');
+const loadWorkDone = () => import('./pages/WorkDone');
+const ClientWorkDone = page(loadWorkDone, 'ClientWorkDone');
+const AdminWorkDone = page(loadWorkDone, 'AdminWorkDone');
 const ClientDashboard = page(loadClientPages, 'ClientDashboard');
 const ClientProjectsPage = page(loadClientPages, 'ClientProjectsPage');
 const ClientReportsPage = page(loadClientPages, 'ClientReportsPage');
@@ -83,7 +90,7 @@ const AccountingPage = page(loadAccountingPage, 'AccountingPage');
 const loadEarningsPage = () => import('./pages/EarningsPage');
 const EarningsPage = page(loadEarningsPage, 'EarningsPage');
 // Once the first page is up, fetch the rest quietly so every tap is instant
-const ahead = () => [loadTrelloPage, loadPostedPage, loadPlannerPage, loadTeamMapPage, loadBrandMapPage, loadPrivatePage, loadBrandPage, loadPostingPage, loadOrionPage, loadSetupPage, loadGetAppPage, loadAdminDashboard, loadClientsPage, loadProjectsPage, loadTasksPage, loadReportsPage, loadInvoicesPage, loadTeamPage, loadActivityAndSettings, loadProfessionalEarningsDashboard, loadExportPage, loadProfessionalPages, loadClientPages, loadInbox, loadDrivePage, loadDailyReportsPage, loadDeliverablesPage, loadSalesPipelinePage, loadAccountingPage, loadEarningsPage].reduce((p, load) => p.then(load).catch(() => {}), Promise.resolve());
+const ahead = () => [loadTrelloPage, loadPostedPage, loadPlannerPage, loadTeamMapPage, loadBrandMapPage, loadPrivatePage, loadBrandPage, loadPostingPage, loadOrionPage, loadSetupPage, loadGetAppPage, loadAdminDashboard, loadClientsPage, loadProjectsPage, loadTasksPage, loadReportsPage, loadInvoicesPage, loadTeamPage, loadActivityAndSettings, loadProfessionalEarningsDashboard, loadExportPage, loadProfessionalPages, loadClientPages, loadWorkDone, loadCharacter, loadMusic, loadInbox, loadDrivePage, loadDailyReportsPage, loadDeliverablesPage, loadSalesPipelinePage, loadAccountingPage, loadEarningsPage].reduce((p, load) => p.then(load).catch(() => {}), Promise.resolve());
 if (typeof window !== 'undefined') window.addEventListener('load', () => setTimeout(ahead, 1200));
 
 const PR = ({ children, roles }) => {
@@ -190,6 +197,11 @@ export default function App() {
 
           {/* ── CLIENT — No Drive, No TeamChat, No financial amounts ── */}
           <Route path="/client"                element={<PR roles={['client','admin']}><ClientDashboard/></PR>}/>
+          <Route path="/admin/character"      element={<PR roles={['admin']}><CharacterPage/></PR>}/>
+          <Route path="/professional/character" element={<PR roles={['professional']}><CharacterPage/></PR>}/>
+          <Route path="/admin/music"          element={<PR roles={['admin']}><MusicPage/></PR>}/>
+          <Route path="/client/work-done"      element={<PR roles={['client']}><ClientWorkDone/></PR>}/>
+          <Route path="/admin/work-done/:id"   element={<PR roles={['admin']}><AdminWorkDone/></PR>}/>
           <Route path="/client/projects"       element={<PR roles={['client','admin']}><ClientProjectsPage/></PR>}/>
           <Route path="/client/reports"        element={<PR roles={['client','admin']}><ClientReportsPage/></PR>}/>
           <Route path="/client/invoices"       element={<PR roles={['client','admin']}><ClientInvoicesPage/></PR>}/>

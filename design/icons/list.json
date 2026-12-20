@@ -15,12 +15,20 @@
   "Archive",
   "duotone"
  ],
+ "ArrowDown": [
+  "ArrowDown",
+  "bold"
+ ],
  "ArrowLeft": [
   "ArrowLeft",
   "bold"
  ],
  "ArrowRight": [
   "ArrowRight",
+  "bold"
+ ],
+ "ArrowUp": [
+  "ArrowUp",
   "bold"
  ],
  "BarChart2": [
@@ -66,6 +74,10 @@
  ],
  "CalendarRange": [
   "CalendarDots",
+  "duotone"
+ ],
+ "Chats": [
+  "ChatsCircle",
   "duotone"
  ],
  "Check": [
@@ -126,6 +138,14 @@
   "duotone",
   true
  ],
+ "Dice": [
+  "DiceFive",
+  "duotone"
+ ],
+ "DocFile": [
+  "FileText",
+  "duotone"
+ ],
  "DollarSign": [
   "CurrencyDollar",
   "duotone",
@@ -157,6 +177,10 @@
  ],
  "Eyes": [
   "EyeSlash",
+  "duotone"
+ ],
+ "File": [
+  "File",
   "duotone"
  ],
  "FileText": [
@@ -230,6 +254,10 @@
   "ImageSquare",
   "duotone"
  ],
+ "ImageFile": [
+  "ImageSquare",
+  "duotone"
+ ],
  "Inbox": [
   "Tray",
   "duotone"
@@ -291,6 +319,10 @@
   "duotone",
   true
  ],
+ "MindTree": [
+  "TreeStructure",
+  "duotone"
+ ],
  "Minimize2": [
   "ArrowsInSimple",
   "duotone"
@@ -310,6 +342,10 @@
  "MoreDots": [
   "DotsThree",
   "bold"
+ ],
+ "MusicNotes": [
+  "MusicNotes",
+  "fill"
  ],
  "Network": [
   "TreeStructure",
@@ -331,6 +367,10 @@
   "Pause",
   "duotone"
  ],
+ "Pause2": [
+  "Pause",
+  "fill"
+ ],
  "Pencil": [
   "PencilSimple",
   "duotone"
@@ -339,6 +379,10 @@
   "Play",
   "duotone",
   true
+ ],
+ "Play2": [
+  "Play",
+  "fill"
  ],
  "Plugs": [
   "PlugsConnected",
@@ -364,6 +408,14 @@
   "RocketLaunch",
   "duotone"
  ],
+ "Rotate": [
+  "ArrowsClockwise",
+  "bold"
+ ],
+ "Rows": [
+  "Rows",
+  "duotone"
+ ],
  "Save": [
   "FloppyDisk",
   "duotone"
@@ -382,9 +434,21 @@
   "duotone",
   true
  ],
+ "SheetFile": [
+  "Table",
+  "duotone"
+ ],
  "Skip": [
   "ArrowUUpLeft",
   "duotone"
+ ],
+ "SkipBack": [
+  "SkipBack",
+  "fill"
+ ],
+ "SkipForward": [
+  "SkipForward",
+  "fill"
  ],
  "Sliders": [
   "SlidersHorizontal",
@@ -414,6 +478,10 @@
   "SunHorizon",
   "duotone"
  ],
+ "Sword": [
+  "Sword",
+  "duotone"
+ ],
  "Tag": [
   "Tag",
   "duotone"
@@ -439,6 +507,10 @@
   "TrendUp",
   "duotone"
  ],
+ "Upload": [
+  "UploadSimple",
+  "bold"
+ ],
  "User": [
   "User",
   "duotone"
@@ -457,6 +529,10 @@
  ],
  "Users2": [
   "ChatsCircle",
+  "duotone"
+ ],
+ "VideoFile": [
+  "FilmStrip",
   "duotone"
  ],
  "Videos": [

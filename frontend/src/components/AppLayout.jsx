@@ -1,3 +1,5 @@
+import { MusicButton } from './MusicBox';
+import { loadFaces } from '../lib/faces';
 import { Suspense, useState, useRef, useEffect, useCallback } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { ArrowLeft, Bell, Eye, Heart, Menu, PaperPlane, Plus, Question, Search, Timer, Trash2, X } from '../lib/icons';
@@ -173,6 +175,7 @@ export const AppLayout = ({ children }) => {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
   useEffect(() => { document.title = `${title} · Filmelo`; }, [title]);
+  useEffect(() => { loadFaces(user); }, [user.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Every inside link travels with a transition from the studio guide
   useEffect(() => {
@@ -218,7 +221,7 @@ export const AppLayout = ({ children }) => {
             {viewingAsTeam() && <button className="focus-pill" onClick={() => viewAsTeam(false)}><Eye size={16}/><span>Viewing as others</span><X size={15}/></button>}
             {focus && <button className="focus-pill" onClick={() => setFocusOpen(true)} aria-label="Back to focus session"><Timer size={16}/>{clock(focusLeft)}</button>}
             {user.role === 'admin' && <button className="btn btn-primary create-btn" data-tour="new" onClick={() => setPanel('create')}><Plus size={18}/> New task</button>}
-            {user.role !== 'client' && <LookSwitch/>}<span className="only-wide"><ThemeSwitch/></span><ThemeButton/>
+            {user.role !== 'client' && <LookSwitch/>}<MusicButton/><span className="only-wide"><ThemeSwitch/></span><ThemeButton/>
             {<button className="topbar-icon-btn tour-btn" data-tour="tour" onClick={() => window.dispatchEvent(new Event('fm:tour'))} aria-label="Tutorial"><Question size={feed ? 27 : 23}/><span>Tutorial</span></button>}
             <div style={{ position: 'relative' }}>
               <button className="topbar-icon-btn" data-tour="bell" onMouseDown={e => e.stopPropagation()} onClick={() => setNotifOpen(o => !o)}

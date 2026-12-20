@@ -1,3 +1,4 @@
+import { MusicButton } from '../components/MusicBox';
 import { useState, useId } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -72,7 +73,7 @@ export const LoginPage = () => {
 
   return (
     <div className="auth-root">
-      <BrandPanel />
+      <BrandPanel /><MusicButton always/>
       <div className="auth-panel">
         <div className="auth-card">
           <div className="auth-logo-row">
@@ -125,7 +126,7 @@ export const RegisterPage = () => {
 
   return (
     <div className="auth-root">
-      <BrandPanel />
+      <BrandPanel /><MusicButton always/>
       <div className="auth-panel">
         <div className="auth-card">
           <div className="auth-logo-row">
@@ -173,7 +174,7 @@ export const ForgotPasswordPage = () => {
 
   return (
     <div className="auth-root">
-      <BrandPanel />
+      <BrandPanel /><MusicButton always/>
       <div className="auth-panel">
         <div className="auth-card">
           <div className="auth-logo-row">
@@ -238,7 +239,7 @@ export const ResetPasswordPage = () => {
 
   return (
     <div className="auth-root">
-      <BrandPanel />
+      <BrandPanel /><MusicButton always/>
       <div className="auth-panel">
         <div className="auth-card">
           <div className="auth-logo-row">

@@ -1,3 +1,5 @@
+import { PAINT, heroSvg } from '../lib/hero';
+import { useFaces } from '../lib/faces';
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { play } from '../lib/sound';
@@ -101,9 +103,11 @@ export const Roll = ({ value }) => {
 export const PrivateTag = ({ on }) => on ? <span className="private-tag"><EyeOff size={13}/> Private</span> : null;
 
 // ── AVATAR ──
-export const Avatar = ({ initials = '?', size = 'md', style = {} }) => (
-  <div className={`avatar avatar-${size}`} style={style}>{initials}</div>
-);
+// Their character when we know it, their initials when we don't
+export const Avatar = ({ initials = '?', size = 'md', style = {}, who }) => {
+  const a = useFaces()(who, initials);
+  return a ? <div className={`avatar avatar-${size} has-face`} style={{ '--face': PAINT[a.color], ...style }} role="img" aria-label={initials} dangerouslySetInnerHTML={{ __html: heroSvg(a, { crop: true }) }}/> : <div className={`avatar avatar-${size}`} style={style}>{initials}</div>;
+};
 
 // ── BADGE ──
 export const Badge = ({ status }) => {

@@ -1,6 +1,7 @@
 import { play } from './sound';
 import { fmtCurrency } from '../components/ui';
 import { practicing } from '../utils/api';
+import { maybeWon, wonWhileAway } from './battle';
 
 const INK = '#0B0D12';
 const coin = `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="#FFC400" stroke="${INK}" stroke-width="4"/><path d="M14 27l8-14h5l-8 14z" fill="#fff"/></svg>`;
@@ -32,6 +33,7 @@ export const payday = (amount, { who, note, total = !who } = {}) => {
 // Called when a task has just been saved as finished
 const KEY = (id) => `fm_paid_${id}`;
 export const finished = (t, me) => {
+  maybeWon(t, Number(t?.earned) > 0 ? 2900 : 1500); // the last one of a project is a bigger moment
   if (t?.status !== 'done' || !(Number(t.earned) > 0)) return;
   const own = t.assigned_to === me.id;
   if (own && !practicing()) { const seen = read(KEY(me.id)); if (seen) write(KEY(me.id), [...new Set([...seen, t.id])].slice(-600)); }
@@ -43,5 +45,6 @@ export const whileAway = (tasks, me) => {
   const paid = tasks.filter(t => t.status === 'done' && t.assigned_to === me.id && Number(t.earned) > 0), seen = read(KEY(me.id));
   write(KEY(me.id), paid.map(t => t.id).slice(-600));
   const fresh = seen ? paid.filter(t => !seen.includes(t.id)) : [];
+  wonWhileAway(tasks, me, fresh.length ? 3800 : 1600); // the pay first, then the win
   if (fresh.length) setTimeout(() => payday(fresh.reduce((n, t) => n + Number(t.earned), 0), { note: fresh.length === 1 ? `${fresh[0].title} was approved` : `${fresh.length} tasks were approved` }), 900);
 };

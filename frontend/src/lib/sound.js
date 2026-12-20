@@ -31,6 +31,11 @@ const SOUNDS = {
   drop: () => { tone(260, 0, .07, .12, 'square', 170); air(0, .06, .12, 1400, 700); },
   cash: () => { air(0, .05, .28, 5200, 3200); [988, 1319, 1568, 1976, 2637].forEach((f, i) => tone(f, .04 + i * .075, .34, .11, 'sine')); for (let i = 0; i < 7; i++) tone(2400 + (i * 613 % 1300), .42 + i * .06, .09, .05, 'triangle'); },
   notify: () => { tone(880, 0, .25, .14, 'sine'); tone(1319, .11, .4, .12, 'sine'); },
+  jump: () => { tone(330, 0, .16, .12, 'square', 880); tone(660, .12, .12, .1, 'triangle', 1320); },
+  swing: () => { air(0, .2, .34, 900, 6200); tone(900, .02, .12, .05, 'sawtooth', 260); },
+  hit: (n = 0) => { air(0, .09, .45, 700, 180); tone(150 - n * 8, 0, .16, .3, 'square', 46); tone(1800 + n * 130, 0, .05, .08, 'square', 900); },
+  slam: () => { air(0, .5, .5, 2600, 90); tone(96, 0, .5, .4, 'sawtooth', 32); tone(2200, 0, .6, .07, 'sine', 2180); },
+  win: () => { [[523, 0], [523, .11], [523, .22], [698, .33], [880, .52], [784, .7], [1047, .84]].forEach(([f, at], i) => { tone(f, at, i > 3 ? .42 : .12, .15, 'square'); tone(f * 1.5, at, i > 3 ? .42 : .12, .07, 'triangle'); tone(f / 2, at, .2, .12, 'sawtooth'); }); air(.84, .5, .16, 3000, 7000); },
   oops: () => { tone(196, 0, .14, .1, 'square', 160); tone(147, .1, .18, .1, 'square', 120); },
 };
 export const play = (name, n) => { if (!on) return; try { wake(); if (ctx) SOUNDS[name](n); } catch { /* sound is never worth an error */ } };

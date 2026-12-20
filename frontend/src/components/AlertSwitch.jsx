@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { BellRing, Volume, VolumeOff, X } from '../lib/icons';
 import { isApple, pushState, turnOff, turnOn } from '../lib/push';
 import { setSound, soundOn } from '../lib/sound';
+import { heroFor, heroSvg } from '../lib/hero';
 import { Buddy } from './Buddy';
 import { Spinner, toast } from './ui';
 
@@ -15,6 +16,9 @@ export const AlertSwitch = () => {
   return <div className="switch-row"><BellRing size={22}/><div><b>Phone notifications</b>{!able && <small>{WHY[s]} {s !== 'blocked' && <Link to="/get-app">How to</Link>}</small>}</div>{able && (busy ? <Spinner/> : <button className="flip" role="switch" aria-checked={on} aria-label="Phone notifications" onClick={flip}><i/></button>)}</div>;
 };
 export const SoundSwitch = () => { const [on, setOn] = useState(soundOn); return <div className="switch-row">{on ? <Volume size={22}/> : <VolumeOff size={22}/>}<div><b>Sounds</b></div><button className="flip" data-quiet role="switch" aria-checked={on} aria-label="Sounds" onClick={() => { setSound(!on); setOn(!on); }}><i/></button></div>; };
+
+// Until someone has made their character, Home offers it
+export const CharacterInvite = ({ user }) => { const [gone, setGone] = useState(() => { try { return localStorage.getItem('fm_char_later') === '1'; } catch { return true; } }); return user.avatar || gone ? null : <aside className="invite"><span className="hero-box" dangerouslySetInnerHTML={{ __html: heroSvg(heroFor(user.id), { pose: 'cheer' }) }}/><div><b>This is you. Change anything you like</b><small>Your character cheers when you finish a task, and fights when a project is won.</small></div><Link to={`/${user.role}/character`} className="btn btn-primary btn-sm">Make mine</Link><button className="invite-x" onClick={() => { try { localStorage.setItem('fm_char_later', '1'); } catch { /* private mode */ } setGone(true); }} aria-label="Not now"><X size={18}/></button></aside>; };
 
 // Asked once on Home, in plain words. Closing it is remembered.
 export const AlertInvite = () => {

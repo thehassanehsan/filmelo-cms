@@ -8,7 +8,7 @@ import { play } from '../../lib/sound';
 import { tasksChanged } from '../../lib/tasks';
 import { useGet } from '../../lib/useGet';
 import { useTasks } from '../../lib/useTasks';
-import { AlertInvite } from '../../components/AlertSwitch';
+import { AlertInvite, CharacterInvite } from '../../components/AlertSwitch';
 import { Buddy } from '../../components/Buddy';
 import { BrandProgress } from '../../components/HomeBits';
 import { NeedCard } from '../../components/feed/FeedCard';
@@ -41,7 +41,7 @@ export const FeedHome = () => {
   return <div className="ig-home"><div className="ig-col">
     <StoryRow brands={list} onNew={admin ? () => setPanel('create') : null} onOpen={(order, start) => setStory({ order, start })}/>
     <h2 className="ig-now">Needs you{must > 0 && <b>{must}</b>}</h2>
-    <AlertInvite/>
+    <CharacterInvite user={user}/><AlertInvite/>
     <div className="ig-feed"><AnimatePresence initial={false}>{feed.slice(0, n).map(f => <motion.div key={f.x.key} layout="position" exit={{ opacity: 0, scale: .9 }} transition={{ duration: .22 }}><NeedCard {...f} admin={admin} base={base} setStatus={setStatus} ready={ready}/></motion.div>)}</AnimatePresence>
       {feed.length > n ? <button className="ig-btn wide" onClick={() => setN(n + N)}>Show {Math.min(N, feed.length - n)} more</button> : <div className="ig-end"><Buddy mood="cheer" size={92}/><h2>You’re all caught up</h2><p>{feed.length ? 'That’s everything that needs you.' : 'Nothing needs you right now.'}</p></div>}</div></div>
     <aside className="ig-aside"><BrandProgress month={month} brands={brands} base={base}/></aside>
