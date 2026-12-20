@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Building2, Briefcase, CheckSquare, DollarSign, Users, TrendingUp } from '../../lib/icons';
 import { activityText } from './ActivityAndSettings';
 import { api } from '../../utils/api';
-import { Avatar, Badge, fmtCurrency, timeAgo, Hero, plural, Spinner, Roll } from '../../components/ui';
+import { Avatar, fmtCurrency, timeAgo, Hero, plural, Spinner, Roll } from '../../components/ui';
 import { Bloom } from '../../components/Viz';
 import { Art } from '../../components/Art';
 
@@ -29,11 +29,10 @@ export const AdminDashboard = () => {
     <>
       <Hero
         art={<Art id="knot" size={280}/>}
-        eyebrow="Overview"
+        eyebrow="Money and work"
         text={`Across ${plural(stats.active_projects, 'active project')} for ${plural(stats.active_clients, 'active client')}.`}
         actions={<>
-          <Link to="/admin/tasks" className="btn btn-primary">Open the board</Link>
-          <Link to="/admin/projects" className="btn btn-secondary">See projects</Link>
+          <Link to="/admin/tasks" className="btn btn-primary">See the tasks</Link>
         </>}>
         {Number(stats.open_tasks) === 0
           ? <>Every task is <span className="marker">done.</span></>
@@ -86,7 +85,7 @@ export const AdminDashboard = () => {
       </div>
 
       <div className="card bloom-card">
-        <div className="card-header"><div><div className="card-title">Everything in bloom</div><div className="card-subtitle">Each dot is one real task. Touch it.</div></div><Link to="/admin/tasks" className="btn btn-ghost btn-sm">Open the board</Link></div>
+        <div className="card-header"><div><div className="card-title">Everything in bloom</div><div className="card-subtitle">Each dot is one real task. Touch it.</div></div><Link to="/admin/tasks" className="btn btn-ghost btn-sm">See the tasks</Link></div>
         {bloom.tasks.length ? <Bloom groups={bloom.tasks} unit="tasks"/> : <p>No tasks yet.</p>}
       </div>
       <div className="overview-pair">
@@ -94,7 +93,6 @@ export const AdminDashboard = () => {
           <div className="card-header"><div className="card-title">Projects</div></div>
           {bloom.projects.length ? <Bloom groups={bloom.projects} unit="projects"/> : <p>No projects yet.</p>}
         </div>
-        <Link to="/admin/team-map" data-vt="mask" className="card map-teaser"><Art id="knot" size={170}/><div><h3>See how it all connects</h3><p>People, brands and work on one map.</p></div></Link>
       </div>
 
       <div className="card">

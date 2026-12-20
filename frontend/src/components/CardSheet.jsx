@@ -90,7 +90,7 @@ export const CardSheet = ({ id, known, onClose }) => {
         <div className="card-cols"><div><Videos c={c} team={team} admin={admin} me={user} setC={setC} load={load}/><Checks c={c} admin={admin} run={run} setC={setC}/></div>
           <div>{admin ? <section className="card-part"><EditField area label="About this card" rows={3} placeholder="Links, ideas, what the client asked for" value={c.notes} onSave={v => save({ notes: v })}/></section> : c.notes && <section className="card-part"><h4>About this card</h4><p className="selectable task-text">{c.notes}</p></section>}
             <Talk c={c} team={team} admin={admin} me={user} run={run}/></div></div>
-        <div className="card-end">{c.url && <a className="btn btn-secondary" href={c.url} target="_blank" rel="noopener noreferrer">Open in Trello <ExternalLink size={15}/></a>}{admin && <button type="button" className="btn btn-secondary" onClick={away}><Archive size={17}/> Put away</button>}</div>
+        <div className="card-end">{admin && c.project_id && <a className="btn btn-secondary" href="/admin/projects">Budget and status</a>}{c.url && <a className="btn btn-secondary" href={c.url} target="_blank" rel="noopener noreferrer">Open in Trello <ExternalLink size={15}/></a>}{admin && <button type="button" className="btn btn-secondary" onClick={away}><Archive size={17}/> Put away</button>}</div>
       </div>
     </Modal>
   );

@@ -10,7 +10,6 @@ import { WEEK, daysText, mondayOf, usePosting } from '../lib/posting';
 import { homePath } from '../lib/worlds';
 import { HideButton } from '../components/HideButton';
 import { Fold, Folds, Panel, Tiles, parts } from '../components/Fold';
-import { AddLine } from '../components/AddLine';
 import { ColorWheel } from '../components/ColorWheel';
 import { EditField, SaveBar } from '../components/EditField';
 import { CardVideos } from '../components/Videos';
@@ -19,8 +18,7 @@ import { big } from '../components/PostLine';
 import { Library } from '../components/Library';
 import { ClientTeam, FileLines } from '../components/WorkBits';
 import { PostCard } from '../components/PostCard';
-import { BoardCard, cardStyle } from '../components/CardFace';
-import { CardSheet } from '../components/CardSheet';
+import { cardStyle } from '../components/CardFace';
 import { useGet } from '../lib/useGet';
 import { useFeed } from '../lib/look';
 import { BrandProfile } from './feed/BrandProfile';
@@ -38,24 +36,22 @@ const useBrand = (id) => {
 };
 
 const useSections = ({ b, setB, plan, save, load }) => {
-  const { user } = useAuth(), admin = user.role === 'admin', home = homePath(user.role), got = useGet(['/board', '/users', '/brands/progress', '/deliverables']), [card, setCard] = useState(null);
+  const { user } = useAuth(), admin = user.role === 'admin', home = homePath(user.role), got = useGet(['/board', '/users', '/brands/progress', '/deliverables']), feed = useFeed();
   if (!b) return {};
-  const cards = got?.[0].lists.find(l => l.brand?.id === b.id)?.cards || [], people = new Map((got?.[1] || []).map(u => [u.id, u])), month = got?.[2].find(m => m.brand_id === b.id), team = (got?.[1] || []).filter(u => u.role !== 'client' && u.is_active !== false && !u.pending), files = (got?.[3] || []).filter(f => f.client_id && f.client_id === b.client_id);
+  const cards = got?.[0].lists.find(l => l.brand?.id === b.id)?.cards || [], month = got?.[2].find(m => m.brand_id === b.id), team = (got?.[1] || []).filter(u => u.role !== 'client' && u.is_active !== false && !u.pending), files = (got?.[3] || []).filter(f => f.client_id && f.client_id === b.client_id);
   const change = async (body) => { const r = await api.put(`/brands/${b.id}`, body); setB(o => ({ ...o, ...r, projects: o.projects })); tasksChanged(); toast.success('Saved'); };
   const p = b.project, gone = monthGone(), slots = (plan?.slots || []).filter(s => s.brand_id === b.id && (s.date >= addDays(today(), -4) || s.live.length));
   const days = async (d) => { const next = b.posting_days.includes(d) ? b.posting_days.filter(x => x !== d) : [...b.posting_days, d]; try { const r = await api.put(`/brands/${b.id}`, { posting_days: next }); setB(o => ({ ...o, ...r, projects: o.projects })); load(); } catch (e) { toast.error(e.message); } };
   const figures = [p?.total ? ['Pieces ready', <>{p.done}<small>/{p.total}</small></>] : null, b.posted ? ['Posted this month', b.posted.total] : null, b.posted?.views ? ['Views this month', big(b.posted.views)] : null, b.followers ? ['Followers', big(b.followers)] : null, b.ads?.spentMonth ? ['Ad spend this month', usd(b.ads.spentMonth)] : null].filter(Boolean);
   return { folds: <>
         <Fold id="month" label="Videos" count={month?.total ? `${month.edited}/${month.total}` : null} hint={month?.project ? `${month.project.title}. Tap a video to change anything about it.` : 'Every video and where it is'}><BrandVideos b={b} cards={cards} now={month?.project?.card_id} team={team} admin={admin}/></Fold>
-        {b.linked && <Fold id="posted" label="Posted" hint="Straight from Instagram, one month at a time"><Library brand={b.id}/></Fold>}
-        <Fold id="posting" label="Posting" hint={daysText(b.posting_days)}>{slots.length ? slots.map(s => <PostCard key={s.date} slot={s} brand={b} steps={plan.checklist} save={save} reload={load} showDay startOpen={s.date === today()}/>) : <Nothing>No posts planned for these two weeks.</Nothing>}{admin && <div className="card days-card"><b>Posting days</b><div className="days-pick">{[1, 2, 3, 4, 5, 6, 0].map(d => <button key={d} aria-pressed={b.posting_days.includes(d)} aria-label={WEEK[d]} onClick={() => days(d)}>{WEEK[d].slice(0, 2)}</button>)}</div></div>}</Fold>
-        <Fold id="trello" label="Cards" count={cards.length} hint="The same cards as on the Trello board" all={['Open the board', `${home}/trello`]}>{cards.length ? <div className="kc-grid">{cards.map(c => <BoardCard key={c.id} c={c} people={people} onOpen={setCard}/>)}</div> : <Nothing>No cards for this brand yet.</Nothing>}{admin && <AddLine label="Add card" placeholder="Add a card" onAdd={async title => { const c = await api.post('/board/cards', { title, list: b.id }); tasksChanged(); setCard(c.id); }}/>}</Fold>
+        <Fold id="posting" label="Posts" hint={`Coming, then posted. ${daysText(b.posting_days)}`}><h3 className="posts-h">Coming</h3>{slots.length ? slots.map(s => <PostCard key={s.date} slot={s} brand={b} steps={plan.checklist} save={save} reload={load} showDay startOpen={s.date === today()}/>) : <Nothing>No posts planned for these two weeks.</Nothing>}{admin && <div className="card days-card"><b>Posting days</b><div className="days-pick">{[1, 2, 3, 4, 5, 6, 0].map(d => <button key={d} aria-pressed={b.posting_days.includes(d)} aria-label={WEEK[d]} onClick={() => days(d)}>{WEEK[d].slice(0, 2)}</button>)}</div></div>}{b.linked && !feed && <><h3 className="posts-h">Posted</h3><Library brand={b.id}/></>}</Fold>
         {figures.length > 0 && <Fold id="numbers" label="Numbers" hint="Read from Instagram and Meta, so they always match the real account"><div className="figures">{figures.map(([l, v]) => <div key={l}><b>{typeof v === 'string' || typeof v === 'number' ? <Roll value={v}/> : v}</b><span>{l}</span></div>)}</div></Fold>}
         {b.ads && <Fold id="ads" label="Ads" hint="Spend and what is live"><div className="brand-cols"><section className="card ads-card"><Ring value={b.ads.spentMonth} total={b.ads.budget || b.ads.spentMonth || 1} size={150}><span>{usd(b.ads.spentMonth)}</span></Ring><div><h2>{b.ads.budget ? `of ${usd(b.ads.budget)} this month` : 'No set budget'}</h2><p>{usd(b.ads.spentYesterday)} spent yesterday.{b.ads.budget ? ` ${Math.round(gone * 100)}% of the month has gone.` : ''}</p>{b.ads.budget > 0 && <Pace value={b.ads.spentMonth / b.ads.budget} pace={gone} over={b.ads.spentMonth > b.ads.budget} label="Budget used against the month"/>}</div></section>
         <section className="card"><h2 className="card-title">{b.ads.active.length ? 'Live now' : 'Nothing live right now'}</h2>{b.ads.active.map(a => <div key={a} className="live-ad"><span className="pulse"/>{a}</div>)}</section></div>{admin && <div className="card"><EditField label="Ad budget for a month" type="number" min="0" inputMode="decimal" value={b.ads.budget || ''} placeholder="No set budget" onSave={v => change({ budget: v })}/></div>}</Fold>}
         {files.length > 0 && <Fold id="files" label="Files" count={files.length} hint="Finished videos and designs" all={['All files', `${home}/deliverables`]}><FileLines list={files} base={home}/></Fold>}
         {admin && <Fold id="details" label="Details" hint="Change anything, then Save"><Details b={b} change={change} days={days}/></Fold>}
-      </>, sheet: card && <CardSheet key={card} id={card} known={cards.flatMap(c => c.labels)} onClose={() => setCard(null)}/> };
+      </> };
 };
 
 // This month's videos first; other cards with videos are one tap away

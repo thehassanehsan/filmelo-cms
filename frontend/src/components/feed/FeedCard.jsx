@@ -4,7 +4,6 @@ import { Bubble, Check, Heart, HeartFull, MoreDots, PaperPlane, Redo } from '../
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { prettyDay } from '../../lib/tasks';
 import { BrandFace } from '../BrandFace';
-import { PostSheet, big } from '../PostLine';
 import { dueWords, isLate } from '../TaskLine';
 import { PrivateTag } from '../ui';
 import { Poster } from './Poster';
@@ -27,13 +26,4 @@ export const NeedCard = ({ x, kind, admin, base, setStatus, ready }) => {
     <div className="ig-acts"><button className="ig-icon" data-quiet onClick={go} aria-label={`${act[0]}: ${t?.title || b.name}`}><Heart size={29}/></button>{t && <button className="ig-icon" onClick={() => setTaskId(t.id)} aria-label={`Comment on ${t.title}`}><Bubble size={29}/></button>}{t && admin && <button className="ig-icon" onClick={() => setGive({ list: [t] })} aria-label={`Give ${t.title} to someone`}><PaperPlane size={28}/></button>}
       <span>{kind === 'review' && <button className="ig-btn" data-quiet onClick={e => setStatus(t, 'in_progress', at(e))}><Redo size={17}/> Send back</button>}<button className="ig-btn main" data-quiet onClick={go}>{kind !== 'nobody' && <Check size={17} strokeWidth={3.4}/>} {act[0]}</button></span></div>
     <p>{line}</p></article>;
-};
-
-// Something that went out
-export const PostedCard = ({ p, brand, base }) => {
-  const [open, setOpen] = useState(false), text = String(p.caption || '').split('\n').map(s => s.trim()).find(Boolean) || p.type, s = p.stats || {};
-  return <article className="ig-post out" aria-label={text}><header><Link to={`${base}/brands/${brand.id}?tab=posted`}><BrandFace brand={brand} size={38}/></Link><div><Link to={`${base}/brands/${brand.id}?tab=posted`}><b>{brand.name}</b></Link><small>{p.type}, {prettyDay(p.day, { weekday: 'short', day: 'numeric', month: 'short' })}</small></div><button className="ig-icon" onClick={() => setOpen(true)} aria-label="Open this post"><MoreDots size={24}/></button></header>
-    <button className="ig-media" onClick={() => setOpen(true)} aria-label={`Open ${text}`}><Poster brand={brand} title={text} seed={p.id} src={p.picture}/></button>
-    <div className="ig-nums">{s.views > 0 && <span><b>{big(s.views)}</b> views</span>}{s.likes > 0 && <span><b>{big(s.likes)}</b> likes</span>}{s.comments > 0 && <span><b>{big(s.comments)}</b> comments</span>}</div>
-    <p className="ig-cap"><b>{brand.name}</b> {text}</p>{open && <PostSheet p={p} brand={brand} onClose={() => setOpen(false)}/>}</article>;
 };

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { Briefcase, Building2, CheckSquare, Image, Moon, Plus, Search, Timer, Videos } from '../lib/icons';
+import { Building2, CheckSquare, Image, Moon, Plus, Search, Timer } from '../lib/icons';
 import { api } from '../utils/api';
 import { useAuth } from '../context/AuthContext';
 import { useWorkspace } from '../context/WorkspaceContext';
@@ -14,15 +14,15 @@ export const CommandBar = () => {
   const { closePanel, setPanel, setTaskId, startFocus } = useWorkspace();
   const nav = useNavigate();
   const [q, setQ] = useState('');
-  const [data, setData] = useState({ tasks: [], projects: [], clients: [] });
+  const [data, setData] = useState({ tasks: [], clients: [] });
   const [at, setAt] = useState(0);
   const list = useRef();
   const role = user.role, base = homePath(role);
 
   useEffect(() => {
     const get = (p) => api.get(p).catch(() => []);
-    Promise.all([role === 'client' ? [] : get('/tasks'), get('/projects'), role === 'client' ? [] : get('/brands')])
-      .then(([tasks, projects, clients]) => setData({ tasks, projects, clients }));
+    Promise.all([role === 'client' ? [] : get('/tasks'), role === 'client' ? [] : get('/brands')])
+      .then(([tasks, clients]) => setData({ tasks, clients }));
   }, [role]);
 
   const items = useMemo(() => {
@@ -33,18 +33,17 @@ export const CommandBar = () => {
       { label: 'Change the landscape', icon: Image, run: () => setPanel('scenes') },
       { label: 'Switch light or dark', icon: Moon, run: () => { toggleTheme(); closePanel(); } },
     ].filter(Boolean).map(a => ({ ...a, group: 'Do' }));
-    const pages = allPages(role, user.is_super).map(i => ({ label: i.label, icon: i.icon, group: 'Go to', run: go(i.to) }));
+    const pages = allPages(user).map(i => ({ label: i.label, icon: i.icon, group: 'Go to', run: go(i.to) }));
     const found = q.trim() ? [
-      ...data.clients.flatMap(b => [{ label: b.name, hint: 'Open the brand', icon: Building2, group: 'Brands', run: go(`${base}/brands/${b.id}`) }, { label: b.name, hint: 'Posted videos', icon: Videos, group: 'Brands', run: go(`${base}/posted?brand=${b.id}`) }]),
+      ...data.clients.flatMap(b => [{ label: b.name, hint: 'Open the brand', icon: Building2, group: 'Brands', run: go(`${base}/brands/${b.id}`) }]),
       ...data.tasks.map(t => ({ label: t.title, hint: t.client_name || t.project_title, icon: CheckSquare, group: 'Tasks', run: () => { closePanel(); setTaskId(t.id); } })),
-      ...data.projects.map(p => ({ label: p.title, hint: p.client_name, icon: Briefcase, group: 'Projects', run: go(`${base}/projects`) })),
     ] : [];
     const words = q.toLowerCase().split(/\s+/).filter(Boolean);
     const hit = (i) => words.every(w => `${i.label} ${i.hint || ''}`.toLowerCase().includes(w));
     const counts = {};
     return [...found, ...(q ? [...pages, ...actions] : [...actions, ...pages])].filter(hit)
       .filter(i => (counts[i.group] = (counts[i.group] || 0) + 1) <= (q ? 6 : 12));
-  }, [q, data, setTaskId, role, user.is_super, base, nav, closePanel, setPanel, startFocus, toggleTheme]);
+  }, [q, data, setTaskId, user, role, base, nav, closePanel, setPanel, startFocus, toggleTheme]);
 
   useEffect(() => { setAt(0); }, [q]);
   useEffect(() => { list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' }); }, [at]);
@@ -61,7 +60,7 @@ export const CommandBar = () => {
       <div className="cmd" role="dialog" aria-modal="true" aria-label="Search or jump to">
         <div className="cmd-input">
           <Search size={20}/>
-          <input autoFocus value={q} onChange={e => setQ(e.target.value)} onKeyDown={onKey} placeholder="Search tasks, projects, pages…"
+          <input autoFocus value={q} onChange={e => setQ(e.target.value)} onKeyDown={onKey} placeholder="Search tasks, brands and places…"
             role="combobox" aria-expanded="true" aria-controls="cmd-list" aria-activedescendant={`cmd-${at}`} aria-label="Search" />
           <button className="cmd-esc" onClick={closePanel}>Close</button>
         </div>

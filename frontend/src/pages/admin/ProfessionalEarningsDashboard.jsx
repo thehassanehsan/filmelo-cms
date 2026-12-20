@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { DollarSign, CheckSquare, Clock, ChevronDown, ChevronRight } from '../../lib/icons';
+import { ChevronDown, ChevronRight } from '../../lib/icons';
 import { api } from '../../utils/api';
 import { Avatar, Spinner, fmtDate, fmtCurrency, Badge } from '../../components/ui';
 

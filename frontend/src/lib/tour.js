@@ -5,38 +5,28 @@ import { SAMPLE } from './practice.js';
 
 const s = (who, path, at, title, text, more) => ({ who, path, at: [].concat(at || []), title, text, ...more });
 const T = (n) => `[data-tour="${n}"]`, tap = { act: 'tap' }, one = { act: 'tap', inner: true };
-const menu = { panel: 'menu' }, OPEN = ['.ig-row-main', '.task-line-main', '.who-board .line-main', '.tcard-slot'];
+const OPEN = ['.ig-row-main', '.task-line-main', '.who-board .line-main', '.tcard-slot'], phone = () => innerWidth < 769;
+// The places that aren't in a phone's bar: behind your picture there, in the side menu on a computer
+const others = (path, words) => phone() ? [
+  s('clap', path, T('menu'), 'Everything else', 'Press it to see the other places.', tap),
+  s('clap', path, '.menu-places', 'One place for each thing', words, { panel: 'menu' }),
+] : [s('clap', path, ['.ig-side', '.rail-items'], 'One place for each thing', words, { whole: true })];
+const last = (b) => [s('clap', b, T('look'), 'Two looks', 'Change between Feed and Classic whenever you like. Everything stays in the same place.')];
 
 // ── Admin ──
-const adminAround = (b, f) => f ? [
-  s('clap', b, '.stories', 'This is Home', 'Each circle is a brand. A coloured ring means there’s something new. Tap one to watch its month like a story.'),
-  s('tick', b, ['.ig-post.need', '.ig-end'], 'What needs you', 'Videos to approve, late work and coming posts show here, one card at a time.'),
-  s('tick', b, '.ig-tabs', 'Three views of Home', 'For you is your list. Being made shows who is on what. Posted shows what went out.'),
-  s('lens', b, T('nav-brands'), 'Now go to Brands', 'These buttons take you around, on every page. Press this one.', tap),
-  s('lens', `${b}/work`, ['.ig-brands a', '.ig-explore'], 'Every brand', 'Tap a brand to open its page. The bar shows how much of this month is edited.'),
-  s('lens', `${b}/work`, '.ig-chips', 'Every work page', 'These buttons open Today, Tasks, Planner, Posting, Trello and the rest. Swipe for more.'),
-  s('lens', `${b}/work`, T('nav-posted'), 'Now go to Posted', 'Press it.', tap),
-  s('lens', `${b}/posted`, '.ig-posted', 'What went out', 'Every post from Instagram, month by month. Tap a brand on top to see only that one.'),
-  s('ping', `${b}/posted`, T('bell'), 'Notifications', 'I ring when a video is ready, someone comments or a post is due. A red dot means it’s new.'),
-  s('ping', `${b}/posted`, [T('chat'), T('nav-messages')], 'Messages', 'Press it to see your chats.', tap),
-  s('ping', `${b}/messages`, ['.dm aside', '.dm'], 'All your chats', 'Team chat goes to everyone. Below it are one-to-one chats, with clients too. Double tap a message to heart it.'),
-  s('clap', `${b}/messages`, T('menu'), 'Now open the menu', 'Press it. Every page lives in here.', tap),
-  s('clap', `${b}/messages`, '.menu-feed', 'Work, Team and Admin', 'Three groups. Work is the videos. Team is your people and their pay. Admin is money, reports and settings.', menu),
-  s('clap', b, T('look'), 'Two looks', 'Change between Feed and Classic whenever you like. Your work stays the same.'),
-] : [
-  s('tick', b, '.needs', 'This is Home', 'One list of what needs you: what to review, what’s due, what to get ready and what needs a person.'),
-  s('clap', b, '.doors', 'Four shortcuts', 'Posted videos, tasks, brands, or a new task. Most days these are enough.'),
-  s('lens', b, T('nav-work'), 'Now go to Work', 'These tabs take you around, on every page. Press Work.', tap),
-  s('lens', `${b}/work`, ['.brands-kb .kl', '.kb-page'], 'Every brand is a column', 'Tap a tile to see its videos, cards or posts. Swipe sideways for the next brand.'),
-  s('lens', `${b}/work`, '.work-links', 'Every work page', 'These open Tasks, Trello, Posting, Posted and the rest. Press More to see all of them.'),
-  s('tick', `${b}/work`, T('nav-team'), 'Now go to Team', 'Press it.', tap),
-  s('tick', `${b}/crew`, ['.kinds', '.world'], 'Your people', 'Who is on what, who needs work, a map of everyone, and under More the chat, reports and pay.'),
-  s('clap', `${b}/crew`, T('nav-admin'), 'Now go to Admin', 'Press it.', tap),
-  s('clap', `${b}/control`, ['.kinds', '.world'], 'Running things', 'Due dates, what to review, clients and money. Invoices, reports and settings are under More.'),
-  s('ping', `${b}/control`, T('bell'), 'Notifications', 'I ring when a video is ready, someone comments or a post is due. A dot means it’s new.'),
-  s('clap', `${b}/control`, T('menu'), 'The whole menu', 'Press it to see every page at once.', tap),
-  s('clap', `${b}/control`, '.sheet .menu-world', 'Open a group', 'Work, Team and Admin open to show their pages.', menu),
-  s('clap', b, T('look'), 'Two looks', 'Change between Classic and Feed whenever you like. Your work stays the same.'),
+const adminAround = (b, f) => [
+  s('tick', b, f ? ['.ig-post.need', '.ig-end'] : '.needs', 'This is Home', 'Only what needs you now: videos to approve, late work, coming posts, and work without a person.'),
+  s('lens', b, f ? '.stories' : '.month-box', 'How each brand is doing', f ? 'Each circle is a brand. A coloured ring means there’s something new. Tap one to watch its month.' : 'How many of this month’s videos are edited and posted.'),
+  s('lens', b, T('nav-brands'), 'Now go to Brands', 'These buttons take you around, from every page. Press this one.', tap),
+  s('lens', `${b}/work`, f ? ['.ig-brands a', '.ig-explore'] : ['.brands-kb .kl', '.kb-page'], 'All your brands', 'Open a brand to see everything about it: its videos, posts, numbers and details.'),
+  s('clap', `${b}/work`, T('views'), 'Tabs', 'The same thing, seen another way. Here: all brands, the Trello board, a map, and client contacts.'),
+  s('tick', `${b}/work`, T('nav-tasks'), 'Now go to Tasks', 'Press it.', tap),
+  s('tick', `${b}/tasks`, f ? '.ig-tasks' : ['.who-board', '.board-page'], 'All the work', 'Every task lives here, and who has it. If you’re looking for a task, come here.'),
+  s('ping', `${b}/tasks`, T('nav-posts'), 'Now go to Posts', 'Press it.', tap),
+  s('ping', `${b}/posting`, T('views'), 'Coming and Posted', 'Coming is what still has to go out. Posted is what’s on Instagram already.'),
+  ...others(`${b}/posting`, 'Files has finished videos. Then your Team, Messages, Money, Reports and Settings.'),
+  s('ping', b, T('bell'), 'Notifications', 'I ring when a video is ready, someone comments or a post is due. A red dot means it’s new.'),
+  ...last(b),
 ];
 
 const adminMake = (b, f) => [
@@ -47,7 +37,7 @@ const adminMake = (b, f) => [
   s('lens', b, '.task-new .picks[aria-label="For"]', 'Which brand?', 'Tap the brand. The video joins that brand’s project for this month.', { ...one, panel: 'create' }),
   s('clap', b, '.task-new .task-more', 'Anything else', 'More has details, links, pay and Urgent. You can skip it.', { panel: 'create' }),
   s('clap', b, '.task-save', 'Save it', 'Press it and the task goes to that person.', { ...tap, panel: 'create' }),
-  s('tick', `${b}/tasks`, f ? ['.ig-tasks'] : ['.who-board', '.board-page'], 'Here it is', f ? 'Tasks shows all work. Tap a person’s circle to see only theirs. The tabs are the four stages.' : 'Tasks shows who is on what. By stage, on top, shows the same work in four stages.', { world: { task: 'todo', id: 'p-new', maya: true } }),
+  s('tick', `${b}/tasks`, f ? ['.ig-tasks'] : ['.who-board', '.board-page'], 'Here it is', f ? 'Tasks shows all work. Tap a person’s circle to see only theirs. The tabs are the four stages.' : 'Tasks shows who is on what. The By stage tab shows the same work in four stages.', { world: { task: 'todo', id: 'p-new', maya: true } }),
   s('tick', `${b}/tasks`, OPEN, 'Open it', 'Press the task.', tap),
   s('tick', `${b}/tasks`, '.stagebar', 'The four stages', 'To do, Underway, Review, Completed. Press any of them to move the video there.', { task: 'p-new' }),
   s('tick', `${b}/tasks`, '.task-rows', 'Change anything', 'Press a row to change the person, the day, the brand or the pay. It saves by itself.', { task: 'p-new' }),
@@ -57,80 +47,67 @@ const adminMake = (b, f) => [
 
 const adminFinish = (b, f) => [
   s('ping', b, f ? ['.ig-post.k-review', '.ig-home'] : ['.needs'], 'A video is ready', 'When an editor presses Send for review, I ring and it lands here. This one is practice.', { world: { task: 'review', maya: true, file: true } }),
-  s('lens', `${b}/deliverables`, '.deliverable-card', 'Watch it in Files', 'Finished videos are kept in Files, in the menu under Work. They play right here, from Google Drive.', { world: { task: 'review', maya: true, file: true } }),
+  s('lens', `${b}/deliverables`, '.deliverable-card', 'Watch it in Files', 'Finished videos are kept in Files. They play right here, from Google Drive.', { world: { task: 'review', maya: true, file: true } }),
   s('lens', `${b}/deliverables`, '.deliverable-card .btn-secondary', 'Open it', 'Press it.', tap),
   s('lens', `${b}/deliverables`, ['.modal .remark', '.modal textarea'], 'Want a change?', 'Write it here. The client can read and write remarks too, so you see what they think.'),
   s('tick', `${b}/tasks`, OPEN, 'Back to the task', 'Now decide. Press the task to open it.', { ...tap, world: { task: 'review', maya: true, file: true } }),
   s('tick', `${b}/tasks`, '.task-next .btn-secondary', 'Not good yet?', 'Needs changes sends it back to the editor. It returns to you when it’s fixed.', { task: 'p-task' }),
   s('tick', `${b}/tasks`, '.task-next .btn-primary', 'Happy with it?', 'Press Approve.', { ...tap, task: 'p-task', world: { task: 'review', maya: true } }),
   s('clap', `${b}/tasks`, '.stagebar', 'That video is finished', 'It moves to Completed, the brand’s bar grows, and the editor’s pay goes up.', { task: 'p-task', world: { task: 'done', maya: true } }),
-  s('ping', `${b}/posting`, ['.post-week .post', '.posting'], 'Get it posted', 'Posting shows what goes out each day. I remind you from three days before.'),
+  s('ping', `${b}/posting`, ['.post-week .post', '.posting'], 'Get it posted', 'Posts shows what goes out each day. I remind you from three days before.'),
   s('ping', `${b}/posting`, ['.post-week .post .post-top'], 'Open the checklist', 'Press the post.', tap),
   s('ping', `${b}/posting`, ['.post-week .checks'], 'Tick as you go', 'Post is live, thumbnail, story, collaboration. Everyone sees who ticked what.'),
-  s('lens', `${b}/posted`, f ? '.ig-posted' : '.whose', 'See how it did', 'Once it’s on Instagram it shows in Posted by itself, with its views and likes.'),
+  s('lens', `${b}/posted`, f ? '.ig-posted' : '.whose', 'See how it did', 'Once it’s on Instagram it shows under Posted by itself, with its views and likes.'),
 ];
 
+// The tabs, one after another: the same for admins and editors, with a few extras for admins
+const tabsOf = (b, f, admin) => [
+  s('lens', `${b}/work`, T('view-trello'), 'Brands, as a board', 'Press Trello.', tap),
+  s('lens', `${b}/trello`, ['.kb .kl', '.kb-page'], 'The Trello board', admin ? 'One list for each client. Drag a card to move it. Press it for its videos, checklist, colour and notes.' : 'The cards of your brands. Press one for its videos, checklist and notes.'),
+  ...(admin ? [s('lens', `${b}/trello`, ['.kb .add-card-btn', '.kb .add-card', '.kb-page'], 'Add a card', 'Write its name and it joins that client. Its videos show up in Tasks too, because they’re the same thing.')] : []),
+  s('tick', `${b}/tasks`, f ? (admin ? ['.ig-tasks .stories', '.ig-tasks'] : '.ig-tasks') : admin ? ['.who-board', '.board-page'] : '.board-page', admin ? 'Tasks, by person' : 'Tasks, by stage', admin ? f ? 'One circle for each person. The number is how many tasks they have. The tabs below are the stages.' : 'Who is on what. Press + Task to give someone more.' : 'Everything of yours, from To do to Completed.'),
+  ...(admin && !f ? [s('tick', `${b}/tasks`, T('view-by-stage'), 'Tasks, by stage', 'Press By stage.', tap), s('tick', null, '.board-page', 'Four stages', 'Drag a task to the next stage, or press it to open it.')] : []),
+  s('tick', `${b}/tasks`, T('view-week'), 'Tasks, by day', 'Press Week.', tap),
+  s('tick', `${b}/planner`, ['.day-strip', '.planner-page'], 'Your week', 'Drag a task onto the day you want it done.'),
+  s('ping', `${b}/posting`, ['.posting-head', '.posting'], 'Posts that are coming', 'What goes out this week, and what’s still missing. Press a post for its checklist.'),
+  s('ping', `${b}/posting`, T('view-posted'), 'Posts that went out', 'Press Posted.', tap),
+  s('lens', `${b}/posted`, f ? '.ig-posted' : '.whose', 'On Instagram', 'Every post by brand and month, with its views.'),
+];
 const adminViews = (b, f) => [
+  s('lens', `${b}/work`, f ? ['.ig-brands a', '.ig-explore'] : ['.brands-kb .kl header a'], 'One brand', f ? 'Press a brand to open its page.' : 'Press a brand’s name to open its page.', tap),
   ...(f ? [
-    s('lens', `${b}/work`, ['.ig-brands a', '.ig-explore'], '1. By brand', 'Press a brand to open its page.', tap),
-    s('lens', null, '.ig-who', 'A brand’s page', 'How many videos are edited, posted, and how many followers it has.'),
-    s('lens', null, '.ig-own', 'Do things here', 'New video adds one to this brand. Edit brand changes its name, contact and posting days.'),
-    s('lens', null, '.highlights', 'More about the brand', 'Its Trello cards, numbers, ads, files and details.'),
-    s('lens', null, '.ig-tabs.icons', 'Views of one brand', 'Videos being made, what it posted, and its posting days.'),
-  ] : [
-    s('lens', `${b}/work`, ['.brands-kb .kl header a'], '1. By brand', 'Press a brand’s name to open its page.', tap),
-    s('lens', null, ['.kinds', '.brand-page'], 'A brand’s page', 'Press a tile to see its videos, posting days, posts, cards, numbers, ads, files or details.'),
-  ]),
-  s('tick', `${b}/tasks`, f ? ['.ig-tasks .stories', '.ig-tasks'] : ['.task-top'], '2. By person', f ? 'Tasks, with one circle for each person. The number is how many they have open.' : 'Tasks opens by person. Press By stage to see To do, Underway, Review and Completed.'),
-  s('tick', `${b}/planner`, ['.day-strip', '.planner-page'], '3. By day', 'The Planner is a week. Drag a task onto a day to plan it. Mine or Team picks whose.'),
-  s('ping', `${b}/posting`, ['.posting-head', '.posting'], '4. By posting day', 'What goes out this week, and what is still missing. Checklist lets you change the steps.'),
-  s('lens', `${b}/trello`, ['.kb-top'], '5. Trello', 'Your Trello board, inside Filmelo. Active shows current clients, All shows everyone.'),
-  s('lens', `${b}/trello`, ['.kb .kl', '.kb-page'], 'A list for each client', 'Drag a card to move it. Press a card for its videos, checklist, colour, flag and notes.'),
-  s('lens', `${b}/trello`, ['.kb .add-card-btn', '.kb .add-card', '.kb-page'], 'Add a card', 'Write its name and it joins that client. Its videos become tasks, so both always match.'),
-  s('lens', `${b}/posted`, f ? '.ig-posted' : '.whose', '6. What went out', 'Posted has every Instagram post, by brand and month.'),
-  s('clap', `${b}/today`, '.today', '7. Just today', 'Your own day: what to do now, and a focus timer.'),
+    s('lens', null, '.ig-who', 'A brand’s page', 'How many videos are edited and posted, and how many followers it has.'),
+    s('lens', null, '.ig-own', 'Change things here', 'New video adds one to this brand. Edit brand changes its name, contact and posting days.'),
+    s('lens', null, '.ig-tabs.icons', 'Videos and Posts', 'Videos being made, and posts that are coming or already out. The circles above have the rest.'),
+  ] : [s('lens', null, ['.kinds', '.brand-page'], 'A brand’s page', 'Videos, posts, numbers, ads, files and details. Press one to open it.')]),
+  ...tabsOf(b, f, true),
 ];
 
 const adminRun = (b) => [
-  s('tick', `${b}/crew`, ['.kinds'], 'Your team', 'People shows who is on what. Needs a person shows work nobody has yet.'),
-  s('tick', `${b}/crew`, ['.panel .line', '.world'], 'One person', 'Open someone to see their tasks, choose which brands they can open, and set a flat rate for each task.'),
-  s('clap', `${b}/team`, ['.page-header .btn-primary', '.page-header'], 'Add people', 'Logins is where you add an editor or a client. They get their own portal, with only their own work.'),
-  s('clap', `${b}/clients`, ['.page-header .btn-primary', '.page-header'], 'Add a client', 'Their contact, brand colour and login. A new client gets a brand page by itself.'),
-  s('clap', `${b}/earnings`, ['.page .card', '.page-header'], 'Team pay', 'What everyone has earned from approved tasks, and what you still owe.'),
-  s('clap', `${b}/invoices`, ['.page-header .btn-primary', '.page-header'], 'Invoices', 'Make one and mark it paid. Clients see the status, never the amount.'),
-  s('tick', `${b}/reports`, ['.page-header .btn-primary', '.page-header'], 'Reports', 'Write a report for a client. They see it once you publish it.'),
+  s('tick', `${b}/crew`, ['.world .line', '.world'], 'Your team', 'Press someone to see their work, choose which brands they can open, and set a flat rate for each task.'),
+  s('clap', `${b}/crew`, T('view-logins'), 'Add people', 'Press Logins.', tap),
+  s('clap', `${b}/team`, ['.page-header .btn-primary', '.page-header'], 'A login for everyone', 'Add an editor or a client here. They get their own portal, with only their own work.'),
+  s('clap', `${b}/clients`, ['.page-header .btn-primary', '.page-header'], 'Add a brand', 'Brands, then Contacts. Add the client, their colour and login. Their brand page appears by itself.'),
+  s('clap', `${b}/invoices`, ['.page-header .btn-primary', '.page-header'], 'Money', 'Invoices, team pay and accounting are tabs here. Clients see an invoice’s status, never the amount.'),
+  s('clap', `${b}/earnings`, ['.page .card', '.page-header'], 'Team pay', 'What everyone earned from approved tasks, and what you still owe.'),
+  s('tick', `${b}/reports`, ['.page-header .btn-primary', '.page-header'], 'Reports', 'Write one for a client, and they see it once you publish it. What your team did each day is in the other tab.'),
   s('ping', `${b}/settings`, ['.switch-row', '.page .card'], 'Settings', 'Turn on phone notifications here, so I can reach you. Your name and password are below.'),
 ];
 
 // ── Editors and the rest of the team ──
-const teamAround = (b, f) => f ? [
-  s('clap', b, '.stories', 'This is Home', 'Each circle is a brand you work on. A coloured ring means there’s something new. Tap it like a story.'),
-  s('tick', b, '.ig-tabs', 'Three views of Home', 'For you is your work. Being made is what you’ve started. Posted is what went out.'),
-  s('tick', b, T('nav-tasks'), 'Now go to Tasks', 'These buttons take you around, on every page. Press this one.', tap),
-  s('tick', `${b}/tasks`, '.ig-tabs', 'Everything you have', 'To do, Underway, Review and Completed. Tap one to see what’s in it.'),
-  s('lens', `${b}/tasks`, T('nav-brands'), 'Now go to Brands', 'Press it.', tap),
-  s('lens', `${b}/work`, '.ig-chips', 'Every work page', 'Today, Planner, Posting, Projects, Files, Trello and Drive. Swipe for more.'),
-  s('lens', `${b}/work`, T('nav-posted'), 'Now go to Posted', 'Press it.', tap),
-  s('lens', `${b}/posted`, '.ig-posted', 'What went out', 'Posts from your brands, month by month, with their views.'),
-  s('ping', `${b}/posted`, T('bell'), 'Notifications', 'I ring when you get new work, an answer, or changes. A red dot means it’s new.'),
-  s('ping', `${b}/posted`, [T('chat'), T('nav-messages')], 'Messages', 'Press it to see your chats.', tap),
-  s('ping', `${b}/messages`, ['.dm aside', '.dm'], 'All your chats', 'Team chat goes to everyone. Below it are one-to-one chats.'),
-  s('clap', `${b}/messages`, T('menu'), 'Now open the menu', 'Press it. Every page lives in here.', tap),
-  s('clap', `${b}/messages`, '.menu-feed', 'Work and Team', 'Work is the videos. Team has your day report, your pay and your settings.', menu),
-  s('clap', b, T('look'), 'Two looks', 'Change between Feed and Classic whenever you like. Your work stays the same.'),
-] : [
-  s('tick', b, ['.needs', '.hub'], 'This is Home', 'What to do today, what’s next, and which posts are coming.'),
-  s('clap', b, '.doors', 'Four shortcuts', 'Your tasks, posted videos, your brands and your team page.'),
-  s('lens', b, T('nav-work'), 'Now go to Work', 'These tabs take you around, on every page. Press Work.', tap),
-  s('lens', `${b}/work`, '.work-links', 'Every work page', 'Tasks, Trello, Posting and Posted are here. Press More for Planner, Files, Projects and Drive.'),
-  s('tick', `${b}/work`, T('nav-team'), 'Now go to Team', 'Press it.', tap),
-  s('tick', `${b}/crew`, ['.kinds', '.world'], 'Your own page', 'Your tasks, your brands and what you finished. More has the chat, your day report and your pay.'),
-  s('ping', `${b}/crew`, T('nav-chat'), 'Now go to Chat', 'Press it.', tap),
-  s('ping', `${b}/teamchat`, ['.chat-shell'], 'Team chat', 'Everyone in the team reads this. One-to-one chats are under Messages, in the menu.'),
-  s('ping', `${b}/teamchat`, T('bell'), 'Notifications', 'I ring when you get new work, an answer, or changes. A dot means it’s new.'),
-  s('clap', `${b}/teamchat`, T('menu'), 'The whole menu', 'Press it to see every page at once.', tap),
-  s('clap', `${b}/teamchat`, '.sheet .menu-world', 'Open a group', 'Work and Team open to show their pages.', menu),
-  s('clap', b, T('look'), 'Two looks', 'Change between Classic and Feed whenever you like. Your work stays the same.'),
+const teamAround = (b, f) => [
+  s('tick', b, f ? ['.ig-post.need', '.ig-end'] : ['.needs', '.hub'], 'This is Home', 'Only what you should do now: your tasks, soonest first, and posts that are coming.'),
+  s('lens', b, f ? '.stories' : '.month-box', 'Your brands', f ? 'Each circle is a brand you work on. A coloured ring means there’s something new.' : 'How many of this month’s videos are edited and posted.'),
+  s('lens', b, T('nav-brands'), 'Now go to Brands', 'These buttons take you around, from every page. Press this one.', tap),
+  s('lens', `${b}/work`, f ? ['.ig-brands a', '.ig-explore'] : ['.brands-kb .kl', '.kb-page'], 'The brands you work on', 'Open one to see its videos, posts and files.'),
+  s('clap', `${b}/work`, T('views'), 'Tabs', 'The same thing, seen another way. Here: all your brands, or the Trello board.'),
+  s('tick', `${b}/work`, T('nav-tasks'), 'Now go to Tasks', 'Press it.', tap),
+  s('tick', `${b}/tasks`, f ? '.ig-tasks' : '.board-page', 'All your work', 'Every task you have lives here, from To do to Completed.'),
+  s('ping', `${b}/tasks`, T('nav-posts'), 'Now go to Posts', 'Press it.', tap),
+  s('ping', `${b}/posting`, T('views'), 'Coming and Posted', 'Coming is what still has to go out. Posted is what’s on Instagram already.'),
+  ...others(`${b}/posting`, 'Files is where you hand in finished videos. Then Messages, My pay, Reports and Settings.'),
+  s('ping', b, T('bell'), 'Notifications', 'I ring when you get new work, an answer, or changes. A red dot means it’s new.'),
+  ...last(b),
 ];
 
 const teamTask = (b, f) => [
@@ -167,14 +144,9 @@ const teamHand = (b) => [
 ];
 
 const teamViews = (b, f) => [
-  s('lens', `${b}/work`, f ? '.ig-brands a' : '.brands-kb .kl header a', '1. By brand', 'Press the brand to open its page. This one is practice.', { ...tap, world: { task: 'in_progress', file: true } }),
-  s('lens', `${b}/brands/p-brand`, f ? '.ig-tabs.icons' : ['.kinds', '.brand-page'], 'A brand’s page', f ? 'Videos being made, what it posted, and its posting days. The circles above have more.' : 'Press a tile to see its videos, posting days, posts, cards and details.'),
-  s('tick', `${b}/tasks`, f ? '.ig-tasks' : '.board-page', '2. By stage', 'Tasks: everything of yours, from To do to Completed.'),
-  s('tick', `${b}/planner`, ['.day-strip', '.planner-page'], '3. By day', 'The Planner is your week. Drag a task onto the day you want to do it.'),
-  s('clap', `${b}/today`, '.today', '4. Just today', 'What to do now, in order, with a focus timer.'),
-  s('ping', `${b}/posting`, ['.post-week .post', '.posting'], '5. By posting day', 'What goes out this week. Press a post for its checklist.'),
-  s('lens', `${b}/trello`, ['.kb .kl', '.kb-page'], '6. Trello', 'The cards of your brands. Press one for its videos, checklist and notes.'),
-  s('lens', `${b}/posted`, f ? '.ig-posted' : '.whose', '7. What went out', 'Every post of your brands, with its views.'),
+  s('lens', `${b}/work`, f ? '.ig-brands a' : '.brands-kb .kl header a', 'One brand', 'Press the brand to open its page. This one is practice.', { ...tap, world: { task: 'in_progress', file: true } }),
+  s('lens', `${b}/brands/p-brand`, f ? '.ig-tabs.icons' : ['.kinds', '.brand-page'], 'A brand’s page', f ? 'Videos being made, and posts that are coming or already out.' : 'Press a tile to see its videos, posts and files.'),
+  ...tabsOf(b, f, false),
 ];
 
 const teamDay = (b) => [
@@ -195,10 +167,10 @@ const clientAround = (b) => [
   s('tick', `${b}/deliverables`, T('nav-reports'), 'Now go to Reports', 'Press it.', tap),
   s('tick', `${b}/reports`, ['.page-header'], 'How it’s going', 'Your reports, with what we did and how it performed.'),
   s('ping', `${b}/reports`, T('nav-messages'), 'Now go to Messages', 'Press it.', tap),
-  s('ping', `${b}/messages`, ['.msg-layout > .card', '.chat-shell'], 'Talk to us', 'Choose a person and write. They get a notification straight away.'),
+  s('ping', `${b}/messages`, ['.dm aside', '.dm'], 'Talk to us', 'Choose a person and write. They get a notification straight away.'),
   s('ping', `${b}/messages`, T('bell'), 'Notifications', 'I ring when a new video is ready or someone answers you. A dot means it’s new.'),
   s('clap', `${b}/messages`, T('menu'), 'Everything else', 'Invoices and settings are in the menu. Press it.', tap),
-  s('clap', `${b}/messages`, '.sheet .menu-links', 'Every page', 'You can change your password in Settings, and put Filmelo on your phone with Get the app.', menu),
+  s('clap', `${b}/messages`, '.menu-places', 'Every page', 'You can change your password in Settings, and put Filmelo on your phone with Get the app.', { panel: 'menu' }),
 ];
 const clientWatch = (b) => [
   s('lens', `${b}/deliverables`, '.deliverable-card', 'A video for you', 'New videos land here and I tell you. This one is practice, so nothing you press is sent.', { world: { file: true } }),
@@ -212,17 +184,17 @@ const clientWatch = (b) => [
 
 const LEVELS = {
   admin: [
-    { id: 'around', title: 'Find your way around', note: 'Every tab, and what’s in it', min: 2, steps: adminAround },
+    { id: 'around', title: 'Find your way around', note: 'Where everything lives', min: 2, steps: adminAround },
     { id: 'make', title: 'Make a task', note: 'Try it: name it, give it, save it', min: 2, steps: adminMake, practice: true },
     { id: 'finish', title: 'Review and finish a video', note: 'Try it: watch, approve, post', min: 2, steps: adminFinish, practice: true },
-    { id: 'views', title: 'Every way to see the work', note: 'Brand, person, day, posting, Trello', min: 2, steps: adminViews },
+    { id: 'views', title: 'Every way to see the work', note: 'Brand, Trello, person, stage, week', min: 2, steps: adminViews },
     { id: 'run', title: 'Team, clients and money', note: 'People, logins, pay, invoices', min: 1, steps: adminRun },
   ],
   professional: [
-    { id: 'around', title: 'Find your way around', note: 'Every tab, and what’s in it', min: 2, steps: teamAround },
+    { id: 'around', title: 'Find your way around', note: 'Where everything lives', min: 2, steps: teamAround },
     { id: 'task', title: 'Do your first task', note: 'Try it: open, start, ask', min: 1, steps: teamTask, practice: true },
     { id: 'hand', title: 'Hand in a finished video', note: 'Try it: add the Drive link, send it', min: 2, steps: teamHand, practice: true },
-    { id: 'views', title: 'Every way to see your work', note: 'Brand, stage, day, posting, Trello', min: 1, steps: teamViews, practice: true },
+    { id: 'views', title: 'Every way to see your work', note: 'Brand, Trello, stage, week, posts', min: 1, steps: teamViews, practice: true },
     { id: 'day', title: 'Your day and your pay', note: 'Reports, pay, settings', min: 1, steps: teamDay },
   ],
   client: [

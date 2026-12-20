@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react';
 import { Plus, Search, Edit2, Trash2, Building2 } from '../../lib/icons';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { HideButton } from '../../components/HideButton';
 import { Art } from '../../components/Art';
 import { artFor } from '../../lib/art';
 import { formFrom } from '../../lib/form';
+import { onColor } from '../../lib/color';
 import { api } from '../../utils/api';
-import { Modal, Confirm, Badge, EmptyState, Spinner, toast, Avatar, PrivateTag } from '../../components/ui';
+import { Modal, Confirm, Badge, EmptyState, Spinner, toast, PrivateTag } from '../../components/ui';
 
 const PRESET_COLORS = [
   '#0D4F55','#E8008A','#D4E800','#3b82f6','#f97316','#7c4df2',
@@ -125,7 +126,8 @@ export const ClientsPage = () => {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
-  const [modal, setModal] = useState(null);
+  const [params, setParams] = useSearchParams(), [modal, setModal] = useState(params.get('new') ? 'add' : null);
+  useEffect(() => { if (params.get('new')) setParams({}, { replace: true }); }, [params, setParams]);
   const [del, setDel] = useState(null);
 
   const load = async () => {
@@ -198,7 +200,7 @@ export const ClientsPage = () => {
                       onError={e=>{e.target.style.display='none';e.target.nextSibling.style.display='grid';}}
                       className="client-avatar-logo" />
                   ) : null}
-                  <div className="client-avatar-initials" style={{ background:c.color||'var(--teal)', display: c.logo_url ? 'none' : 'grid' }}>
+                  <div className="client-avatar-initials" style={{ background:c.color||'var(--teal)', color: c.color ? onColor(c.color) : '#fff', display: c.logo_url ? 'none' : 'grid' }}>
                     {initials(c.company_name)}
                   </div>
                   <div style={{ flex:1, minWidth:0 }}>

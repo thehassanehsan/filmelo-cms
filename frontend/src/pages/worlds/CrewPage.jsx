@@ -1,43 +1,21 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Fold, Folds, Few, Line, Meter, Stage, Tools } from '../../components/Fold';
-import { TaskLine, byDue, dueWords, isLate, isOpen } from '../../components/TaskLine';
+import { Fold, Folds, Few, Line, Meter } from '../../components/Fold';
+import { TaskLine, byDue, isLate, isOpen } from '../../components/TaskLine';
 import { BrandFace } from '../../components/BrandFace';
-import { MindMap } from '../../components/MindMap';
-import { personTree, teamTree } from '../../lib/mind';
 import { HideButton } from '../../components/HideButton';
-import { EditField, SaveBar } from '../../components/EditField';
+import { EditField } from '../../components/EditField';
 import { Avatar, PrivateTag, fmtCurrency, toast } from '../../components/ui';
 import { dueDay, prettyDay, tasksChanged } from '../../lib/tasks';
 import { brandOf, useWorld } from '../../lib/worldData';
-import { worlds } from '../../lib/worlds';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { api } from '../../utils/api';
 import { Wait } from '../../components/WorkBits';
 
-const Give = ({ t, people, onGive }) => {
-  const [to, setTo] = useState(''), name = people.find(p => p.id === to)?.name.split(' ')[0];
-  return <div className={`line give ${to ? 'is-dirty' : ''}`}><span className="line-text"><b>{t.title}</b><small className={isLate(t) ? 'late' : ''}>{[t.client_name, dueWords(t)].filter(Boolean).join(' · ')}</small></span>
-    <select className="form-select" value={to} aria-label={`Who takes ${t.title}`} onChange={e => setTo(e.target.value)}><option value="" disabled>Give to</option>{people.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
-    {to && <SaveBar label={`Give to ${name}`} onSave={() => onGive(t, to)} onCancel={() => setTo('')}/>}</div>;
-};
-
+// Everyone in the team. Open someone for their work, the brands they can open and their flat rate.
 export const CrewPage = () => {
-  const w = useWorld(), [gone, setGone] = useState([]);
-  if (!w) return <Wait/>;
-  if (!w.admin) return <Person w={w} id={w.user.id}/>;
-  const { people, base } = w, nobody = w.tasks.filter(t => isOpen(t) && !t.assigned_to && !gone.includes(t.id)).sort(byDue);
-  const give = async (t, id) => { setGone(g => [...g, t.id]); try { await api.put(`/tasks/${t.id}`, { assigned_to: id }); tasksChanged(); toast.success(`${people.find(p => p.id === id).name.split(' ')[0]} has it now`); } catch (e) { setGone(g => g.filter(x => x !== t.id)); toast.error(e.message); } };
-  return (
-    <div className="world"><h1>Team</h1>
-      <Folds start="people">
-        <Fold id="people" label="People" count={people.length} hint="Tap someone to see their work">
-          <Few n={10} empty="Nobody has joined yet.">{people.map(p => { const now = p.open.find(t => t.status === 'in_progress'), late = p.open.filter(isLate).length; return <Line key={p.id} to={`${base}/crew/${p.id}`} face={<Avatar initials={p.initials} size="lg"/>} name={<>{p.name} <PrivateTag on={p.is_hidden}/></>} late={late > 0} note={late ? `${late} late` : now ? `On ${now.title}` : p.open.length ? `${p.open.length} waiting` : 'Free right now'} end={<Meter done={p.done.length} total={p.list.length}/>}/>; })}</Few></Fold>
-        <Fold id="nobody" label="Needs a person" count={nobody.length} hot={nobody.length > 0} hint="Work nobody has been given"><Few n={6} empty="Every task has someone.">{nobody.map(t => <Give key={t.id} t={t} people={people} onGive={give}/>)}</Few></Fold>
-        <Fold id="map" label="Map" hint="People, their brands and videos" all={['Open the map', `${base}/team-map`]}><MindMap inline root={teamTree(w)} label="Mind map of the team"/></Fold>
-        <Fold id="more" label="More" hint="Chat, daily reports, pay, logins"><Tools pages={worlds('admin')[1].pages.filter(p => !p.to.endsWith('team-map'))}/></Fold>
-      </Folds></div>
-  );
+  const w = useWorld(); if (!w) return <Wait/>; const { people, base } = w;
+  return <div className="world"><Few n={30} empty="Nobody has joined yet.">{people.map(p => { const now = p.open.find(t => t.status === 'in_progress'), late = p.open.filter(isLate).length; return <Line key={p.id} to={`${base}/crew/${p.id}`} face={<Avatar initials={p.initials} size="lg"/>} name={<>{p.name} <PrivateTag on={p.is_hidden}/></>} late={late > 0} note={late ? `${late} late` : now ? `On ${now.title}` : p.open.length ? `${p.open.length} waiting` : 'Free right now'} right={p.list.length > 0 && <Meter done={p.done.length} total={p.list.length}/>}/>; })}</Few></div>;
 };
 
 export const PersonPage = () => { const w = useWorld(), { id } = useParams(); return w ? <Person w={w} id={id}/> : <Wait/>; };
@@ -72,8 +50,6 @@ const Person = ({ w, id }) => {
         <Fold id="brands" label="Brands" count={names.length} hint={me ? 'Who you make videos for' : `Who ${p.name.split(' ')[0]} makes videos for`}><Few empty="No brands yet.">{names.map(({ n, list }) => { const b = brandOf(w, n), o = list.filter(isOpen).length; return <Line key={n} to={b.id ? `${base}/brands/${b.id}` : undefined} face={<BrandFace brand={b} size={48}/>} name={n} note={o ? `${o} open` : 'All finished'} end={<Meter done={list.length - o} total={list.length}/>}/>; })}</Few>{w.admin && p.role === 'professional' && <Access w={w} p={p}/>}</Fold>
         <Fold id="done" label="Finished" count={p.done.length} hint="Finished videos and tasks"><Few n={8} empty="Nothing finished yet.">{[...p.done].sort((a, b) => String(b.completed_at || '').localeCompare(String(a.completed_at || ''))).map(t => <Line key={t.id} onClick={() => setTaskId(t.id)} name={t.title} note={[t.client_name, t.completed_at && `finished ${prettyDay(String(t.completed_at).slice(0, 10), { day: 'numeric', month: 'short' })}`].filter(Boolean).join(' · ')}/>)}</Few></Fold>
         {w.admin && 'flat_rate' in p && <Fold id="rate" label="Flat rate" count={Number(p.flat_rate) ? fmtCurrency(p.flat_rate) : null} hint="What one task pays"><Rate p={p}/></Fold>}
-        <Fold id="map" label="Map" hint={`${me ? 'Your' : 'Their'} brands and videos, branch by branch`} all={w.admin ? ['Open the map', `${base}/team-map?who=${p.id}`] : null}>{names.length ? <MindMap inline root={personTree(w, p)} start={{ [`${p.id}/b:${names[0].n}`]: true }} label={`Mind map of ${p.name}’s work`}/> : <p className="quiet">No brand work yet.</p>}</Fold>
-        {!w.admin && <Fold id="more" label="More" hint="Chat, my day, pay, settings"><Tools pages={worlds('professional')[1].pages}/></Fold>}
       </Folds></div>
   );
 };

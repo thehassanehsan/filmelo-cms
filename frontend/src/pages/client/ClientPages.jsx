@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Briefcase, FileText, Film, MessageSquare } from '../../lib/icons';
+import { Briefcase, FileText } from '../../lib/icons';
 import { api } from '../../utils/api';
 import { Art } from '../../components/Art';
 import { artFor } from '../../lib/art';

@@ -1,21 +1,22 @@
 import { Link, useLocation } from 'react-router-dom';
-import { CheckSquare, Home, Menu, MessageSquare, Plus, Search, Trello, Videos } from '../../lib/icons';
+import { Menu, Plus, Search } from '../../lib/icons';
 import { useAuth } from '../../context/AuthContext';
 import { useWorkspace } from '../../context/WorkspaceContext';
-import { homePath, isHere } from '../../lib/worlds';
+import { homePath, inBar } from '../../lib/worlds';
+import { activeItem, mainItems } from '../Sidebar';
 import { Avatar } from '../ui';
 
-const here = (path, to, base) => (to === `${base}/messages` && path === `${base}/teamchat`) || to === base ? path === base : isHere(path, to) || (to === `${base}/work` && path.startsWith(`${base}/brands/`));
 // Bottom bar on phones: pictures only, like the apps everyone already knows
 export const FeedDock = () => {
-  const { user } = useAuth(), { setPanel } = useWorkspace(), path = useLocation().pathname, base = homePath(user.role), admin = user.role === 'admin';
-  const item = (l, to, I) => { const on = here(path, to, base); return <Link key={l} to={to} data-tour={`nav-${l.toLowerCase()}`} className={on ? 'active' : ''} aria-current={on ? 'page' : undefined} aria-label={l}><I size={29} fill={on ? 'on' : 'none'}/></Link>; };
-  return <nav className="ig-dock" aria-label="Main">{item('Home', base, Home)}{item('Brands', `${base}/work`, Search)}{admin ? <button data-tour="new" onClick={() => setPanel('create')} aria-label="New task"><span><Plus size={25} strokeWidth={2.6}/></span></button> : item('Tasks', `${base}/tasks`, CheckSquare)}{item('Posted', `${base}/posted`, Videos)}<button data-tour="menu" onClick={() => setPanel('menu')} aria-label="You and everything else"><Avatar initials={user.avatar_initials || '?'} size="sm"/></button></nav>;
+  const { user } = useAuth(), { setPanel } = useWorkspace(), on = activeItem(user, useLocation().pathname);
+  const links = mainItems(user).filter(inBar).map(p => { const here = on === p.label; return <Link key={p.key} to={p.to} data-tour={`nav-${p.key}`} className={here ? 'active' : ''} aria-current={here ? 'page' : undefined} aria-label={p.label}><p.icon size={28} fill={here ? 'on' : 'none'}/></Link>; });
+  if (user.role === 'admin') links.splice(3, 0, <button key="+" data-tour="new" onClick={() => setPanel('create')} aria-label="New task"><span><Plus size={25} strokeWidth={2.6}/></span></button>);
+  return <nav className="ig-dock" aria-label="Main">{links}<button data-tour="menu" onClick={() => setPanel('menu')} aria-label="You and the other places"><Avatar initials={user.avatar_initials || '?'} size="sm"/></button></nav>;
 };
 // The same on a computer, with words
 export const FeedSide = ({ mail }) => {
-  const { user } = useAuth(), { setPanel } = useWorkspace(), path = useLocation().pathname, base = homePath(user.role), admin = user.role === 'admin';
-  const item = (l, to, I) => { const on = here(path, to, base); return <Link key={l} to={to} data-tour={`nav-${l.toLowerCase()}`} className={on ? 'active' : ''} aria-current={on ? 'page' : undefined}><I size={27} fill={on ? 'on' : 'none'}/><span>{l}</span>{l === 'Messages' && mail > 0 && <em className="side-count">{mail}</em>}</Link>; };
-  return <nav className="ig-side" aria-label="Main"><Link to={base} className="ig-word">Filmelo</Link>{item('Home', base, Home)}<button onClick={() => setPanel('command')}><Search size={27}/><span>Search</span></button>{item('Brands', `${base}/work`, Trello)}{item('Posted', `${base}/posted`, Videos)}{item('Tasks', `${base}/tasks`, CheckSquare)}{item('Messages', `${base}/messages`, MessageSquare)}{admin && <button data-tour="new" onClick={() => setPanel('create')}><Plus size={27} strokeWidth={2.4}/><span>New task</span></button>}
-    <Link to={admin ? `${base}/control` : `${base}/crew`} className="ig-me"><Avatar initials={user.avatar_initials || '?'} size="sm"/><span>{admin ? 'Admin' : 'My page'}</span></Link><button data-tour="menu" onClick={() => setPanel('menu')}><Menu size={27}/><span>More</span></button></nav>;
+  const { user } = useAuth(), { setPanel } = useWorkspace(), on = activeItem(user, useLocation().pathname);
+  return <nav className="ig-side" aria-label="Main"><Link to={homePath(user.role)} className="ig-word">Filmelo</Link>{user.role === 'admin' && <button className="side-new" data-tour="new" onClick={() => setPanel('create')}><Plus size={22} strokeWidth={2.8}/><span>New task</span></button>}
+    {mainItems(user).map(p => { const here = on === p.label; return <Link key={p.key} to={p.to} data-tour={`nav-${p.key}`} className={here ? 'active' : ''} aria-current={here ? 'page' : undefined}><p.icon size={26} fill={here ? 'on' : 'none'}/><span>{p.label}</span>{p.key === 'messages' && mail > 0 && <em className="side-count">{mail}</em>}</Link>; })}
+    <button onClick={() => setPanel('command')}><Search size={26}/><span>Search</span></button><button className="ig-me" data-tour="menu" onClick={() => setPanel('menu')}><Avatar initials={user.avatar_initials || '?'} size="sm"/><span>{user.name.split(' ')[0]}</span><Menu size={20}/></button></nav>;
 };

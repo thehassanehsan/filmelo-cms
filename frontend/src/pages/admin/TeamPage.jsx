@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Plus, Search, Edit2, UserX, UserCheck, Users } from '../../lib/icons';
+import { Plus, Search, Edit2, UserX, Users } from '../../lib/icons';
 import { formFrom } from '../../lib/form';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../utils/api';

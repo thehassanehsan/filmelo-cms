@@ -35,7 +35,6 @@ export const Line = ({ to, onClick, face, name, note, end, late, children, done 
   return <div className={`line-fold ${on ? 'on' : ''}`}><button className="line" aria-expanded={on} onClick={() => setOn(!on)}>{inside}<ChevronDown size={18} className="line-go"/></button>{on && <div className="line-in">{children}</div>}</div>;
 };
 
-export const Tools = ({ pages }) => <div className="tools">{pages.map(p => <Link key={p.to} to={p.to}><p.icon size={24}/><span>{p.label}</span></Link>)}</div>;
 
 // Where a video is on its way to finished
 const STAGES = ['todo', 'in_progress', 'review', 'done'], NAMES = ['To do', 'Underway', 'Review', 'Completed'];

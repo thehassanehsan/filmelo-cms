@@ -82,7 +82,7 @@ export const TrelloPage = () => {
   const go = (key) => { const el = document.getElementById(`list-${key}`), b = board.current; b.scrollTo({ left: el.offsetLeft - b.offsetLeft - (b.clientWidth - el.offsetWidth) / (innerWidth < 769 ? 2 : 1e9), behavior: 'smooth' }); };
   return (
     <div className="kb-page">
-      <div className="kb-top"><h1>Trello</h1><ActiveSwitch on={active} set={setActive} active={brands.filter(l => l.brand.active).length} all={lists.length}/>
+      <div className="kb-top"><ActiveSwitch on={active} set={setActive} active={brands.filter(l => l.brand.active).length} all={lists.length}/>
         <div className="kb-more"><button className="task-find" onClick={() => setQ(q === null ? '' : null)} aria-label={q === null ? 'Find a card' : 'Stop searching'}>{q === null ? <Search size={20}/> : <X size={20}/>}</button>{admin && <><button className="task-find" onClick={() => setSheet('active')} aria-label="Choose active clients" title="Choose active clients"><Sliders size={20}/></button><button className="task-find" onClick={() => setSheet('away')} aria-label="Cards put away" title="Cards put away"><Archive size={20}/></button></>}</div>
         {q !== null && <div className="search-bar"><Search size={16}/><input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder="Find a card" aria-label="Find a card"/></div>}</div>
       {shown.length > 2 && <nav className="kb-jump" aria-label="Go to a client">{shown.map(l => <button key={l.key} onClick={() => go(l.key)} aria-label={l.name} title={l.name}>{l.brand ? <BrandFace brand={l.brand} size={46}/> : <span>{l.name[0]}</span>}</button>)}</nav>}

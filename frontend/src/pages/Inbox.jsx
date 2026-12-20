@@ -1,11 +1,11 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { ChevronLeft, Compose, Copy, CornerUpRight, Heart, HeartFull, PaperPlane, Pencil, Search, Trash2, Users2, X } from '../../lib/icons';
-import { useAuth } from '../../context/AuthContext';
-import { api } from '../../utils/api';
-import { play } from '../../lib/sound';
-import { homePath } from '../../lib/worlds';
-import { Avatar, Modal, Spinner, toast } from '../../components/ui';
+import { ChevronLeft, Compose, Copy, CornerUpRight, Heart, HeartFull, PaperPlane, Pencil, Search, Trash2, Users2, X } from '../lib/icons';
+import { useAuth } from '../context/AuthContext';
+import { api } from '../utils/api';
+import { play } from '../lib/sound';
+import { homePath } from '../lib/worlds';
+import { Avatar, Modal, Spinner, toast } from '../components/ui';
 
 const short = (d) => { const s = (Date.now() - new Date(d)) / 1000; return s < 60 ? 'now' : s < 3600 ? `${Math.floor(s / 60)}m` : s < 86400 ? `${Math.floor(s / 3600)}h` : s < 604800 ? `${Math.floor(s / 86400)}d` : `${Math.floor(s / 604800)}w`; };
 const stamp = (d) => { const x = new Date(d), n = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(x).setHours(0, 0, 0, 0)) / 864e5), t = x.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); return n === 0 ? `Today ${t}` : n === 1 ? `Yesterday ${t}` : `${x.toLocaleDateString('en-GB', n < 7 ? { weekday: 'long' } : { day: 'numeric', month: 'short' })} ${t}`; };
@@ -52,9 +52,9 @@ const PassTo = ({ p, m }) => { const [done, setDone] = useState(false); return <
 
 // Every chat in one place: the team's group on top, then people. On a phone a chat fills the screen.
 export const Inbox = () => {
-  const { user } = useAuth(), [params] = useSearchParams(), loc = useLocation(), nav = useNavigate(), base = homePath(user.role), to = /teamchat$/.test(loc.pathname) ? 'team' : params.get('to');
+  const { user } = useAuth(), staff = user.role !== 'client', [params] = useSearchParams(), loc = useLocation(), nav = useNavigate(), base = homePath(user.role), to = /teamchat$/.test(loc.pathname) ? 'team' : params.get('to');
   const [people, setPeople] = useState(null), [chats, setChats] = useState([]), [team, setTeam] = useState(null), [q, setQ] = useState(''), [pick, setPick] = useState(false), find = useRef();
-  const load = useCallback(() => Promise.all([api.get('/messages/allowed-contacts'), api.get('/messages/conversations'), api.get('/teamchat').catch(() => [])]).then(([a, b, c]) => { setPeople(a); setChats(b); setTeam(c.at(-1) || null); window.dispatchEvent(new Event('fm:read')); }).catch(() => setPeople(p => p || [])), []);
+  const load = useCallback(() => Promise.all([api.get('/messages/allowed-contacts'), api.get('/messages/conversations'), staff ? api.get('/teamchat').catch(() => []) : []]).then(([a, b, c]) => { setPeople(a); setChats(b); setTeam(c.at(-1) || null); window.dispatchEvent(new Event('fm:read')); }).catch(() => setPeople(p => p || [])), [staff]);
   useEffect(() => { load(); const id = setInterval(() => { if (!document.hidden) load(); }, 15000); return () => clearInterval(id); }, [load]);
   if (!people) return <div className="center-pad"><Spinner size="spinner-lg"/></div>;
   const open = (id) => nav(id === 'team' ? `${base}/teamchat` : `${base}/messages?to=${id}`, { replace: !!to }), of = (id) => id === 'team' ? { id: 'team', name: 'Team chat' } : (() => { const p = people.find(x => x.id === id), c = chats.find(x => x.other_user === id); return p || c ? { id, name: p?.name || c.other_name, initials: p?.avatar_initials || c?.other_initials, role: p?.role || c?.other_role } : null; })();
@@ -64,10 +64,10 @@ export const Inbox = () => {
       <div className="search-bar"><Search size={18}/><input ref={find} value={q} onChange={e => setQ(e.target.value)} placeholder="Search" aria-label="Search people"/></div>
       {!q && people.length > 1 && <div className="stories">{people.filter(p => p.id !== user.id).map(p => <button key={p.id} onClick={() => open(p.id)}><span className={`story-ring ${chats.find(c => c.other_user === p.id)?.unread ? '' : 'seen'}`}><Avatar initials={p.avatar_initials || p.name[0]} size="lg"/></span><small>{p.name.split(' ')[0]}</small></button>)}</div>}
       <h2>Messages</h2>
-      {fits('Team chat') && <button className={`dm-chat ${to === 'team' ? 'on' : ''}`} onClick={() => open('team')}><Face id="team"/><span><b>Team chat</b><small>{team ? `${team.sender_id === user.id ? 'You' : team.sender_name?.split(' ')[0]}: ${team.content}` : 'Write to everyone at once'}</small></span>{team && <time>{short(team.created_at)}</time>}</button>}
+      {staff && fits('Team chat') && <button className={`dm-chat ${to === 'team' ? 'on' : ''}`} onClick={() => open('team')}><Face id="team"/><span><b>Team chat</b><small>{team ? `${team.sender_id === user.id ? 'You' : team.sender_name?.split(' ')[0]}: ${team.content}` : 'Write to everyone at once'}</small></span>{team && <time>{short(team.created_at)}</time>}</button>}
       {old.map(c => <button key={c.other_user} className={`dm-chat ${to === c.other_user ? 'on' : ''} ${c.unread ? 'new' : ''}`} onClick={() => open(c.other_user)}><Face id={c.other_user} initials={c.other_initials}/><span><b>{c.other_name}</b><small>{c.unread > 1 ? `${c.unread} new messages` : `${c.sender_id === user.id ? 'You: ' : ''}${String(c.last_message).replace('[Message deleted]', 'message deleted')}`}</small></span><time>{short(c.last_at)}</time>{c.unread > 0 && <i aria-label="New"/>}</button>)}
       {fresh.map(p => <button key={p.id} className={`dm-chat ${to === p.id ? 'on' : ''}`} onClick={() => open(p.id)}><Face id={p.id} initials={p.avatar_initials}/><span><b>{p.name}</b><small>Tap to chat</small></span></button>)}
       {!old.length && !fresh.length && q && !fits('Team chat') && <p className="ig-none">Nobody with that name.</p>}</aside>
-    {who ? <Thread key={who.id} who={who} people={people} onBack={() => nav(`${base}/messages`, { replace: true })} changed={load}/> : <div className="dm-empty"><span><PaperPlane size={54}/></span><h2>Your messages</h2><p>Write to one person, or to the whole team.</p><button className="ig-btn main" onClick={() => setPick(true)}>Send a message</button></div>}
-    {pick && <Modal open onClose={() => setPick(false)} title="New message"><div className="dm-pass">{[{ id: 'team', name: 'Team chat' }, ...people.filter(p => p.id !== user.id)].map(p => <button key={p.id} onClick={() => { setPick(false); open(p.id); }}><Face id={p.id} initials={p.avatar_initials} size="md"/><b>{p.name}</b><small>{ROLE[p.role] || 'Everyone'}</small></button>)}</div></Modal>}</div>;
+    {who ? <Thread key={who.id} who={who} people={people} onBack={() => nav(`${base}/messages`, { replace: true })} changed={load}/> : <div className="dm-empty"><span><PaperPlane size={54}/></span><h2>Your messages</h2><p>{staff ? 'Write to one person, or to the whole team.' : 'Write to the people who make your videos.'}</p><button className="ig-btn main" onClick={() => setPick(true)}>Send a message</button></div>}
+    {pick && <Modal open onClose={() => setPick(false)} title="New message"><div className="dm-pass">{[...(staff ? [{ id: 'team', name: 'Team chat' }] : []), ...people.filter(p => p.id !== user.id)].map(p => <button key={p.id} onClick={() => { setPick(false); open(p.id); }}><Face id={p.id} initials={p.avatar_initials} size="md"/><b>{p.name}</b><small>{ROLE[p.role] || 'Everyone'}</small></button>)}</div></Modal>}</div>;
 };

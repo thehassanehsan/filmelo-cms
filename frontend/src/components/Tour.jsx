@@ -50,7 +50,7 @@ const Walk = ({ steps, practice, onEnd, onQuit }) => {
       const follow = () => {
         if (!on) return; const e = el.current?.isConnected && visible(el.current) ? el.current : (el.current = findIt(step.at));
         if (e) {
-          const q = e.getBoundingClientRect(), m = over && e.closest('.modal, .sheet')?.getBoundingClientRect(), V = high(), p = 7, t = Math.max(m ? Math.max(6, m.top) : inPage ? Math.max(6, document.querySelector('.topbar')?.getBoundingClientRect().bottom || 0) : 6, q.top - p), l = Math.max(6, q.left - p), w = Math.min(innerWidth - 6, q.right + p) - l, all = Math.min(q.bottom + p, V - 6) - t, h = all > V * .25 ? Math.min(all, Math.max(110, V - t - 345)) : all;
+          const q = e.getBoundingClientRect(), m = over && e.closest('.modal, .sheet')?.getBoundingClientRect(), V = high(), p = 7, t = Math.max(m ? Math.max(6, m.top) : inPage ? Math.max(6, document.querySelector('.topbar')?.getBoundingClientRect().bottom || 0) : 6, q.top - p), l = Math.max(6, q.left - p), w = Math.min(innerWidth - 6, q.right + p) - l, all = Math.min(q.bottom + p, V - 6) - t, h = all > V * .25 && !step.whole ? Math.min(all, Math.max(110, V - t - 345)) : all;
           setSpot(o => o && o.v === V && Math.abs(o.t - t) + Math.abs(o.l - l) + Math.abs(o.w - w) + Math.abs(o.h - h) < 1 ? o : { t, l, w, h, v: V, round: getComputedStyle(e).borderRadius }); if (step.act === 'type') setTyped(e.value?.trim().length > 1);
         } id = setTimeout(follow, 90);
       };

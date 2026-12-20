@@ -37,7 +37,8 @@
  ],
  "Briefcase": [
   "Briefcase",
-  "duotone"
+  "duotone",
+  true
  ],
  "Broadcast": [
   "Broadcast",
@@ -122,11 +123,13 @@
  ],
  "Crew": [
   "UsersThree",
-  "duotone"
+  "duotone",
+  true
  ],
  "DollarSign": [
   "CurrencyDollar",
-  "duotone"
+  "duotone",
+  true
  ],
  "Dots": [
   "DotsThreeOutline",
@@ -158,7 +161,8 @@
  ],
  "FileText": [
   "FileText",
-  "duotone"
+  "duotone",
+  true
  ],
  "Files": [
   "Files",
@@ -166,7 +170,8 @@
  ],
  "Film": [
   "FilmSlate",
-  "duotone"
+  "duotone",
+  true
  ],
  "Fire": [
   "Fire",
@@ -374,7 +379,8 @@
  ],
  "Settings": [
   "GearSix",
-  "duotone"
+  "duotone",
+  true
  ],
  "Skip": [
   "ArrowUUpLeft",

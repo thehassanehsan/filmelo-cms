@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Download, FileText, Loader, Calendar } from '../../lib/icons';
+import { Download, FileText } from '../../lib/icons';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../utils/api';
-import { Spinner, toast, fmtDate, fmtCurrency } from '../../components/ui';
+import { Spinner, toast } from '../../components/ui';
 
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 

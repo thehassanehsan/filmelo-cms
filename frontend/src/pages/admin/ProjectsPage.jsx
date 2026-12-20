@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Plus, Search, Edit2, Trash2, Briefcase, ChevronRight, X, Calendar, Tag, Users } from '../../lib/icons';
+import { Plus, Search, Edit2, Trash2, Briefcase, ChevronRight, Calendar, Tag } from '../../lib/icons';
 import { HideButton } from '../../components/HideButton';
 import { Art } from '../../components/Art';
 import { artFor } from '../../lib/art';
@@ -8,7 +8,7 @@ import { api } from '../../utils/api';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { Few } from '../../components/Fold';
 import { TaskLine, isOpen } from '../../components/TaskLine';
-import { Modal, Confirm, Badge, PriorityBadge, EmptyState, Spinner, ProgressBar, fmtDate, fmtCurrency, toast, Avatar, PrivateTag } from '../../components/ui';
+import { Modal, Confirm, Badge, PriorityBadge, EmptyState, Spinner, ProgressBar, fmtDate, fmtCurrency, toast, PrivateTag } from '../../components/ui';
 
 const ProjectForm = ({ initial, clients, users, onSave, onClose }) => {
   const [form, setForm] = useState(() => formFrom({ title:'', description:'', notes:'', client_id:'', status:'active', priority:'medium', start_date:'', due_date:'', budget:'', tags:'', member_ids:[] }, initial));
