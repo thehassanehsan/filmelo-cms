@@ -39,13 +39,20 @@ export const Trail = ({ who }) => {
   </div>;
 };
 
+// Next time they open Filmelo, play these again. Each switches itself off once it has played.
+const Next = ({ p }) => {
+  const [n, setN] = useState({ film: p.film_next, tour: p.tour_next });
+  const flip = (k) => api.put(`/users/${p.id}/next`, { [k]: !n[k] }).then(r => { setN({ film: r.film_next, tour: r.tour_next }); toast.success(r[`${k}_next`] ? 'It plays next time they open Filmelo' : 'Switched off'); }).catch(e => toast.error(e.message));
+  return <section className="card next-time"><h2>Next time {p.name.split(' ')[0]} opens Filmelo</h2>{[['film', 'Play the opening film'], ['tour', 'Start the tutorial']].map(([k, l]) => <div key={k} className="next-row"><span>{l}</span><button className="flip" role="switch" aria-checked={!!n[k]} aria-label={l} onClick={() => flip(k)}><i/></button></div>)}<p className="quiet">Each one switches itself off after it plays. Which film people see is under Settings → Opening film.</p></section>;
+};
+
 export const TrailPage = () => {
   const { id } = useParams(), [p, setP] = useState(null);
   useEffect(() => { api.get(`/trail?user=${id}`).then(r => setP(r.person)).catch(() => setP(false)); }, [id]);
   if (p === false) return <div className="card"><p>This person isn’t here.</p></div>;
   return <div className="trail-page"><Link to="/admin/activity?tab=people" className="wd-back"><ArrowLeft size={18}/> Everyone</Link>
     {p && <header className="who-head"><Avatar who={p.id} initials={p.avatar_initials || p.name[0]} size="xl"/><div><h1>{p.name}</h1><p className="quiet">{p.role === 'professional' ? 'Team member' : p.role === 'client' ? 'Client' : 'Admin'} · joined {new Date(p.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p></div></header>}
-    <Trail who={id}/></div>;
+    {p && <Next p={p}/>}<Trail who={id}/></div>;
 };
 
 // Everyone at once: who has been in lately, then the whole diary

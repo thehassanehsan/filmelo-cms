@@ -12,7 +12,7 @@ const { SUPER_EMAIL, NO_PASSWORD, isSetupToken, retireLeaked, isLeaked, sessionK
 const sign = (u) => jwt.sign({ id: u.id, v: sessionKey(u) }, process.env.JWT_SECRET, { expiresIn: '7d' });
 const initials = (name) => name.trim().split(/\s+/).map(n => n[0]).join('').toUpperCase().slice(0, 2);
 const mail = (e) => String(e || '').trim().toLowerCase();
-const profile = (u) => ({ id: u.id, name: u.name, email: u.email, role: u.role, backup_email: u.backup_email, avatar_initials: u.avatar_initials, avatar: u.avatar, created_at: u.created_at, ...(u.is_super ? { is_super: true } : {}) });
+const profile = (u) => ({ id: u.id, name: u.name, email: u.email, role: u.role, backup_email: u.backup_email, avatar_initials: u.avatar_initials, avatar: u.avatar, film_next: u.film_next, tour_next: u.tour_next, created_at: u.created_at, ...(u.is_super ? { is_super: true } : {}) });
 const strong = (p) => { if (typeof p !== 'string' || p.length < 8) fail(400, 'Password must be at least 8 characters'); if (p.length > 72) fail(400, 'Password must be 72 characters or fewer'); if (isLeaked(p)) fail(400, 'That password is publicly known. Please choose another.'); };
 
 // Slow down guessing: 10 wrong tries in 15 minutes
@@ -92,6 +92,12 @@ router.post('/reset-password', route(async (req, res) => {
 router.get('/me', auth, route(async (req, res) => {
   const r = await pool.query('SELECT * FROM users WHERE id=$1', [req.user.id]);
   res.json(profile(r.rows[0]));
+}));
+
+// The opening film or the tutorial has been seen
+router.post('/seen', auth, route(async (req, res) => {
+  const col = { film: 'film_next', tour: 'tour_next' }[req.body.what] || fail(400, 'Seen what?');
+  await pool.query(`UPDATE users SET ${col}=false WHERE id=$1`, [req.user.id]); res.status(204).end();
 }));
 
 // Their character: only known parts, so nothing odd can be saved

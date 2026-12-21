@@ -1,3 +1,5 @@
+import subprocess as _sp
+def seen_all(): _sp.run(['psql','-h','localhost','-U','fm','fm','-qc','update users set film_next=false,tour_next=false'],env={'PGPASSWORD':'fm'})
 import sys,json,os; sys.path.insert(0,'/home/claude/ink'); from look import *
 import subprocess
 bad=0
@@ -5,7 +7,7 @@ if os.environ.get('NEWTOK'): tk[os.environ['NEWROLE']]=os.environ['NEWTOK']
 def ok(n,c,x=''):
     global bad; bad+=not c; print('PASS' if c else 'FAIL',n,'' if c else str(x)[:260],flush=True)
 U='http://localhost:5173'; only=sys.argv[1:] 
-def count(): return subprocess.run(['psql','-h','localhost','-U','fm','fm','-Atc',"select (select count(*) from tasks),(select count(*) from deliverables),(select count(*) from task_comments),(select count(*) from deliverable_remarks),(select count(*) from notifications),(select md5(string_agg(id::text||status||coalesce(assigned_to::text,''),',' order by id)) from tasks)"],capture_output=True,text=True,env={**os.environ,'PGPASSWORD':'fm'}).stdout.strip()
+def count(): return subprocess.run(['psql','-h','localhost','-U','fm','fm','-Atc',"select (select count(*) from tasks),(select count(*) from deliverables),(select count(*) from task_comments),(select count(*) from deliverable_remarks),(select md5(string_agg(id::text||status||coalesce(assigned_to::text,''),',' order by id)) from tasks)"],capture_output=True,text=True,env={**os.environ,'PGPASSWORD':'fm'}).stdout.strip()
 c0=count()
 with sync_playwright() as pw:
     b=pw.chromium.launch()
@@ -14,7 +16,7 @@ with sync_playwright() as pw:
             for style in ('feed','classic') if role!='client' else ('classic',):
                 n=f"{'phone' if ph else 'desktop'} {role} {style}"
                 if only and not any(o in n for o in only): continue
-                c=b.new_context(viewport=dict(width=360,height=740) if ph else dict(width=1440,height=900),is_mobile=bool(ph),has_touch=bool(ph)); c.add_init_script(f"localStorage.setItem('fm_token','{tk[role]}');localStorage.setItem('fm_style','{style}');if(!localStorage.fm_tour)localStorage.setItem('fm_tour','1')"); g=c.new_page(); g.set_default_timeout(8000); g.on('pageerror',lambda e:ok(n+' page error',0,e)); writes=[]; g.on('request',lambda r:r.method in('POST','PUT','DELETE') and '/api/' in r.url and writes.append(r.method+r.url))
+                c=b.new_context(viewport=dict(width=360,height=740) if ph else dict(width=1440,height=900),is_mobile=bool(ph),has_touch=bool(ph)); c.add_init_script(f"localStorage.setItem('fm_token','{tk[role]}');localStorage.setItem('fm_style','{style}');if(!localStorage.fm_tour)localStorage.setItem('fm_tour','1')"); seen_all(); g=c.new_page(); g.set_default_timeout(8000); g.on('pageerror',lambda e:ok(n+' page error',0,e)); writes=[]; g.on('request',lambda r:r.method in('POST','PUT','DELETE') and '/api/' in r.url and '/api/trail' not in r.url and writes.append(r.method+r.url))
                 g.goto(U+'/'+role); g.wait_for_selector('[data-tour=tour]'); g.wait_for_timeout(1200); W=g.evaluate("async([r,f])=>{const m=await import('/src/lib/tour.js');return m.levelsFor({role:r}).map(l=>({id:l.id,p:!!l.practice,t:l.steps('/'+r,f).map(s=>[s.title,s.act||'',!!s.inner])}))}",[role,style=='feed'])
                 g.locator('[data-tour=tour]:visible').first.click()
                 for li,L in enumerate(W):

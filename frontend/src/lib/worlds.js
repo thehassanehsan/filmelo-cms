@@ -16,7 +16,7 @@ const ADMIN = (b, isSuper) => [...BOTH(b, true),
   CHAT(b),
   place('money', 'Money', DollarSign, 'admin', [tab('Overview', `${b}/overview`, LayoutDashboard), tab('Invoices', `${b}/invoices`, Receipt), tab('Team pay', `${b}/earnings`, DollarSign), tab('Accounting', `${b}/accounting`, Waves), tab('Sales', `${b}/sales`, TrendingUp)]),
   place('reports', 'Reports', FileText, 'admin', [tab('For clients', `${b}/reports`, FileText), tab('Team’s days', `${b}/dailyreports`, ClipboardList)]),
-  place('settings', 'Settings', Settings, 'admin', [tab('You', `${b}/settings`, User), tab('Character', `${b}/character`, Sword), tab('Music', `${b}/music`, MusicNotes), tab('Archive', `${b}/archive`, Archive), tab('Export', `${b}/export`, Download), ...(isSuper ? [tab('Private', `${b}/private`, EyeOff), tab('ORION', `${b}/orion`, Plugs)] : []), tab('Get the app', '/get-app', Smartphone)]),
+  place('settings', 'Settings', Settings, 'admin', [tab('You', `${b}/settings`, User), tab('Character', `${b}/character`, Sword), tab('Music', `${b}/music`, MusicNotes), tab('Opening film', `${b}/films`, Film), tab('Archive', `${b}/archive`, Archive), tab('Export', `${b}/export`, Download), ...(isSuper ? [tab('Private', `${b}/private`, EyeOff), tab('ORION', `${b}/orion`, Plugs)] : []), tab('Get the app', '/get-app', Smartphone)]),
 ];
 const TEAM = (b) => [...BOTH(b), CHAT(b),
   place('pay', 'My pay', DollarSign, 'team', [tab('My pay', `${b}/earnings`, DollarSign)]),

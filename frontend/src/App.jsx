@@ -66,6 +66,7 @@ const loadCharacter = () => import('./pages/CharacterPage');
 const CharacterPage = page(loadCharacter, 'CharacterPage');
 const loadMusic = () => import('./pages/admin/MusicPage');
 const MusicPage = page(loadMusic, 'MusicPage');
+const FilmsPage = page(() => import('./pages/admin/FilmsPage'), 'FilmsPage');
 const TrailPage = page(() => import('./pages/admin/TrailPage'), 'TrailPage');
 const loadWorkDone = () => import('./pages/WorkDone');
 const ClientWorkDone = page(loadWorkDone, 'ClientWorkDone');
@@ -200,6 +201,7 @@ export default function App() {
           <Route path="/client"                element={<PR roles={['client','admin']}><ClientDashboard/></PR>}/>
           <Route path="/admin/character"      element={<PR roles={['admin']}><CharacterPage/></PR>}/>
           <Route path="/professional/character" element={<PR roles={['professional']}><CharacterPage/></PR>}/>
+          <Route path="/admin/films"          element={<PR roles={['admin']}><FilmsPage/></PR>}/>
           <Route path="/admin/people/:id"     element={<PR roles={['admin']}><TrailPage/></PR>}/>
           <Route path="/admin/music"          element={<PR roles={['admin']}><MusicPage/></PR>}/>
           <Route path="/client/work-done"      element={<PR roles={['client']}><ClientWorkDone/></PR>}/>

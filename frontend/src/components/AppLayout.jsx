@@ -1,4 +1,5 @@
 import { MusicButton } from './MusicBox';
+import { OpeningFilm } from './OpeningFilm';
 import { loadFaces } from '../lib/faces';
 import { sawPage, startTrail } from '../lib/track';
 import { Suspense, useState, useRef, useEffect, useCallback } from 'react';
@@ -254,6 +255,7 @@ export const AppLayout = ({ children }) => {
       {give && user.role === 'admin' && <GiveSheet give={give} onClose={closeGive}/>}
       <FocusMode/>
       <Tour/>
+      <OpeningFilm user={user}/>
       <Intro/>
     </div>
   );

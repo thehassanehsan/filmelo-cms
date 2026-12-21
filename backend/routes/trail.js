@@ -28,7 +28,7 @@ router.use(requireRole('admin'));
 router.get('/', route(async (req, res) => {
   const who = req.query.user, before = Date.parse(req.query.before) || Date.now() + 6e4;
   if (who && !uuid.test(who)) fail(404, 'Not found');
-  const person = who ? (await pool.query(`SELECT u.id,u.name,u.role,u.avatar_initials,u.created_at FROM users u WHERE u.id=$1 AND ${seen(req.user)}`, [who])).rows[0] || fail(404, 'Not found') : null;
+  const person = who ? (await pool.query(`SELECT u.id,u.name,u.role,u.avatar_initials,u.created_at,u.film_next,u.tour_next FROM users u WHERE u.id=$1 AND ${seen(req.user)}`, [who])).rows[0] || fail(404, 'Not found') : null;
   const r = await pool.query(`SELECT t.id::text,t.kind,t.path,t.label,t.at,t.visit,t.secs,u.id AS user_id,u.name AS user_name,u.role AS user_role,u.avatar_initials FROM user_trail t JOIN users u ON u.id=t.user_id
     WHERE ${seen(req.user)} AND t.at<$1 ${who ? 'AND t.user_id=$2' : ''} ORDER BY t.at DESC LIMIT 300`, who ? [new Date(before), who] : [new Date(before)]);
   let sum = null;

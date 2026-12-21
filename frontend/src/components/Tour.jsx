@@ -113,10 +113,11 @@ const Pick = ({ user, levels, done, over, onGo, onClose }) => {
 export const Tour = () => {
   const { user } = useAuth(), feed = useFeed(), { setPanel, setTaskId } = useWorkspace(), go = useNavigate(), nav = useRef(), base = homePath(user.role), levels = levelsFor(user), [mode, setMode] = useState(null), [done, setDone] = useState(read), level = mode?.level, steps = useMemo(() => level ? level.steps(base, feed) : [], [level, feed, base]);
   useEffect(() => {
-    const open = () => { setPanel(null); setTaskId(null); setDone(read()); setMode({ pick: true }); }; window.addEventListener('fm:tour', open);
-    const id = read() ? 0 : setTimeout(() => { if (!document.querySelector('.modal-overlay, .story, .sheet-back, .intro')) open(); }, 2600); // the very first visit on this device
-    return () => { window.removeEventListener('fm:tour', open); clearTimeout(id); };
+    // Opened from the menu, or started by the opening film when the tutorial is switched on for this person
+    const open = (e) => { setPanel(null); setTaskId(null); setDone(read()); if (e?.detail?.first) first.current(); else setMode({ pick: true }); }; window.addEventListener('fm:tour', open);
+    return () => window.removeEventListener('fm:tour', open);
   }, [setPanel, setTaskId]);
+  const first = useRef(); first.current = () => start(levels[0]);
   nav.current = go; useEffect(() => endPractice, []);
   const leave = useCallback(() => { setPanel(null); setTaskId(null); endPractice(); nav.current(base); }, [setPanel, setTaskId, base]);
   const close = useCallback(() => { save({ seen: 1 }); if (level) leave(); setMode(null); }, [level, leave]), end = useCallback(() => { save({ [level?.id]: 1 }); setDone(read()); play('done', 2); leave(); setMode({ pick: true, over: true }); }, [level, leave]);

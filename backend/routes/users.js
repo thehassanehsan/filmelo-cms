@@ -49,6 +49,13 @@ const target = async (req) => {
   return u;
 };
 
+// Next time this person opens Filmelo: the opening film, the tutorial
+router.put('/:id/next', route(async (req, res) => {
+  const sets = []; if (typeof req.body.film === 'boolean') sets.push(`film_next=${req.body.film}`); if (typeof req.body.tour === 'boolean') sets.push(`tour_next=${req.body.tour}`);
+  if (!sets.length || !/^[0-9a-f-]{36}$/i.test(req.params.id)) fail(400, 'Nothing to change');
+  const r = await pool.query(`UPDATE users u SET ${sets} WHERE u.id=$1 AND ${shown(req.user)} RETURNING film_next,tour_next`, [req.params.id]); if (!r.rowCount) fail(404, 'Not found');
+  res.json(r.rows[0]);
+}));
 router.put('/:id', route(async (req, res) => {
   const old = await target(req), b = req.body, self = old.id === req.user.id;
   if ('name' in b && blank(b.name)) fail(400, 'Name can\'t be empty');

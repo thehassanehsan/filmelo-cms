@@ -27,7 +27,7 @@ Hassan runs the work. He is not a programmer by temperament: he thinks visually.
 ## Where things live (one place per thing)
 
 `frontend/src/lib/worlds.js` lists every place and its tabs. Admin: Home, Brands, Tasks, Posts, Files, Team
-(People, Map, Logins, Activity), Messages, Money, Reports, Settings (You, Character, Music, Archive, Export…).
+(People, Map, Logins, Activity), Messages, Money, Reports, Settings (You, Character, Music, Opening film, Archive, Export…).
 Client: Home, Work done, Files, Reports, Messages, Projects, Invoices, Settings.
 
 Two looks: "Feed" (Instagram style) and "Classic", switched on the top bar (`lib/look.js`). Clients always get Classic.
@@ -43,6 +43,11 @@ Recent pieces:
   it cheering (`lib/celebrate.js`); the last task of a project plays a battle it wins (`lib/battle.js`).
 - Activity (`routes/trail.js`, `lib/track.js`, `pages/admin/TrailPage.jsx`): when each person came in, the
   pages they opened and the buttons they pressed. Never what they type. Kept 180 days. Admins only.
+- Opening film (`components/OpeningFilm.jsx`, `routes/films.js`, `pages/admin/FilmsPage.jsx`, films in
+  `frontend/public/intro/`): each person sees their role's film the first time they open Filmelo, then the
+  tutorial starts by itself. Two switches per person (`users.film_next`, `users.tour_next`) turn themselves off
+  once played; admins switch them back on for one person (their Activity page) or a whole role (Settings →
+  Opening film). Clients get "Filmelo promo", admins and the team get "Come on in"; admins can upload others.
 - Tutorial (`lib/tour.js`, `components/Tour.jsx`): one per role, with practice data so nothing real changes.
   When you add a new place, add a step for it.
 

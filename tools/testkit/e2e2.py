@@ -1,3 +1,5 @@
+import subprocess as _sp
+def seen_all(): _sp.run(['psql','-h','localhost','-U','fm','fm','-qc','update users set film_next=false,tour_next=false'],env={'PGPASSWORD':'fm'})
 import json,urllib.request as u,datetime
 from playwright.sync_api import sync_playwright
 A='http://localhost:5000/api'; W='http://localhost:5173'; SH='/home/claude/shots/'
@@ -12,7 +14,7 @@ tok='local-test-setup'
 with sync_playwright() as pw:
     b=pw.chromium.launch()
     def page(t=None,mobile=False):
-        x=b.new_context(viewport={'width':390,'height':844} if mobile else {'width':1440,'height':900}); x.add_init_script("try{localStorage.setItem('fm_tour','1');localStorage.fm_style||localStorage.setItem('fm_style','classic')}catch(e){}"); g=x.new_page(); g.set_default_timeout(6000); g.route('**/*youtube*/**',lambda r:r.abort()); g.on('pageerror',lambda e:ok('page error '+g.url,False,e)); g.on('console',lambda m: ok('console '+g.url,False,m.text[:200]) if m.type=='error' and 'status of 4' not in m.text and 'ERR_' not in m.text else None)
+        x=b.new_context(viewport={'width':390,'height':844} if mobile else {'width':1440,'height':900}); x.add_init_script("try{localStorage.setItem('fm_tour','1');localStorage.fm_style||localStorage.setItem('fm_style','classic')}catch(e){}"); seen_all(); g=x.new_page(); g.set_default_timeout(6000); g.route('**/*youtube*/**',lambda r:r.abort()); g.on('pageerror',lambda e:ok('page error '+g.url,False,e)); g.on('console',lambda m: ok('console '+g.url,False,m.text[:200]) if m.type=='error' and 'status of 4' not in m.text and 'ERR_' not in m.text else None)
         if t: g.goto(W+'/login'); g.evaluate("t=>localStorage.setItem('fm_token',t)",t)
         return g
     g=page(); g.goto(W+'/setup#'+tok); g.wait_for_selector('text=Welcome, Hassan'); g.screenshot(path=SH+'setup.png')

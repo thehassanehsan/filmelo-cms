@@ -31,6 +31,9 @@ export const PostingPage = () => {
   const days = Array.from({ length: 7 }, (_, i) => addDays(from, i));
   const strip = useRef();
   useEffect(() => { if (!days.includes(picked)) setPicked(days.find(d => [2, 5].includes(toDate(d).getDay()))); }, [from]); // eslint-disable-line react-hooks/exhaustive-deps
+  // On a phone only one day shows: open on the first day from today that still has something to do
+  const aimed = useRef('');
+  useEffect(() => { if (!data || aimed.current === from) return; aimed.current = from; const todo = (d) => data.slots.some(x => x.date === d && x.status !== 'skipped' && doneCount(x, data.checklist) < data.checklist.length); const d = days.find(x => x >= now && todo(x)); if (d && !todo(picked)) setPicked(d); }, [data, from]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!data || !brands) return <div className="center-pad"><Spinner size="spinner-lg"/></div>;
 
   const steps = data.checklist, by = Object.fromEntries(brands.map(b => [b.id, b]));
