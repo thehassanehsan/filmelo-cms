@@ -1,0 +1,1 @@
+cd /home/claude/filmelo-cms/backend; NO_PROXY=localhost DATABASE_URL=postgresql://fm:fm@localhost:5432/fm JWT_SECRET=test SUPER_ADMIN_SETUP_HASH=240bc6e67c956b9dcbe452bd8f2d347b4175232a9d9bc98ea806612ae49be129 PORT=5000 exec node index.js
