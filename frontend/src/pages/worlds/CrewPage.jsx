@@ -1,3 +1,4 @@
+import { Trail } from '../admin/TrailPage';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Fold, Folds, Few, Line, Meter } from '../../components/Fold';
@@ -49,6 +50,7 @@ const Person = ({ w, id }) => {
         <Fold id="tasks" label={me ? 'My tasks' : 'Tasks'} count={p.open.length} hint="Soonest first, with how far each one is"><Few n={8} empty="Nothing open.">{[...p.open].sort(byDue).map(t => <TaskLine key={t.id} t={t} base={base} who={false}/>)}</Few></Fold>
         <Fold id="brands" label="Brands" count={names.length} hint={me ? 'Who you make videos for' : `Who ${p.name.split(' ')[0]} makes videos for`}><Few empty="No brands yet.">{names.map(({ n, list }) => { const b = brandOf(w, n), o = list.filter(isOpen).length; return <Line key={n} to={b.id ? `${base}/brands/${b.id}` : undefined} face={<BrandFace brand={b} size={48}/>} name={n} note={o ? `${o} open` : 'All finished'} end={<Meter done={list.length - o} total={list.length}/>}/>; })}</Few>{w.admin && p.role === 'professional' && <Access w={w} p={p}/>}</Fold>
         <Fold id="done" label="Finished" count={p.done.length} hint="Finished videos and tasks"><Few n={8} empty="Nothing finished yet.">{[...p.done].sort((a, b) => String(b.completed_at || '').localeCompare(String(a.completed_at || ''))).map(t => <Line key={t.id} onClick={() => setTaskId(t.id)} name={t.title} note={[t.client_name, t.completed_at && `finished ${prettyDay(String(t.completed_at).slice(0, 10), { day: 'numeric', month: 'short' })}`].filter(Boolean).join(' · ')}/>)}</Few></Fold>
+        {w.admin && !me && <Fold id="trail" label="Activity" hint="When they came in, what they looked at and pressed"><Trail who={p.id}/></Fold>}
         {w.admin && 'flat_rate' in p && <Fold id="rate" label="Flat rate" count={Number(p.flat_rate) ? fmtCurrency(p.flat_rate) : null} hint="What one task pays"><Rate p={p}/></Fold>}
       </Folds></div>
   );

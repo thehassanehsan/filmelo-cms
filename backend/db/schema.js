@@ -440,6 +440,11 @@ const initDB = async () => {
       `CREATE TABLE IF NOT EXISTS work_files (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), topic_id UUID NOT NULL REFERENCES work_topics(id) ON DELETE CASCADE, drive_id VARCHAR(80) NOT NULL, title VARCHAR(300) NOT NULL, kind VARCHAR(12) NOT NULL DEFAULT 'other', size BIGINT, shown BOOLEAN NOT NULL DEFAULT false, is_open BOOLEAN, edited BOOLEAN NOT NULL DEFAULT false, pos INTEGER NOT NULL DEFAULT 0, UNIQUE (topic_id,drive_id))`,
       `CREATE TABLE IF NOT EXISTS tracks (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), title VARCHAR(120) NOT NULL, type VARCHAR(20) NOT NULL, size INTEGER NOT NULL, data BYTEA NOT NULL, is_on BOOLEAN NOT NULL DEFAULT true, pos INTEGER NOT NULL DEFAULT 0, created_by UUID REFERENCES users(id) ON DELETE SET NULL, created_at TIMESTAMPTZ DEFAULT NOW())`,
       `ALTER TABLE tracks ALTER COLUMN data SET STORAGE EXTERNAL`, // songs don't shrink, and this reads parts of them fast
+      // where people went in Filmelo, kept for six months
+      `CREATE TABLE IF NOT EXISTS user_trail (id BIGSERIAL PRIMARY KEY, user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE, kind VARCHAR(8) NOT NULL, path VARCHAR(200), label VARCHAR(120), at TIMESTAMPTZ NOT NULL DEFAULT NOW(), visit VARCHAR(40), secs INTEGER)`,
+      `CREATE INDEX IF NOT EXISTS user_trail_who ON user_trail (user_id, at DESC)`,
+      `CREATE INDEX IF NOT EXISTS user_trail_at ON user_trail (at DESC)`,
+      `DELETE FROM user_trail WHERE at < NOW() - INTERVAL '180 days'`,
       // the character someone made for themselves
       `ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar JSONB`,
     ];

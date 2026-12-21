@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { Plus, Search, Edit2, UserX, Users } from '../../lib/icons';
 import { formFrom } from '../../lib/form';
 import { useAuth } from '../../context/AuthContext';
@@ -167,7 +168,7 @@ export const TeamPage = () => {
                     <td>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
                         <Avatar initials={u.avatar_initials || u.name?.[0] || '?'} size="sm" />
-                        <span style={{ fontWeight: 500, color: 'var(--text)' }}>{u.name} <PrivateTag on={u.is_hidden}/></span>
+                        <Link to={`/admin/people/${u.id}`} style={{ fontWeight: 600, color: 'var(--text)' }}>{u.name}</Link> <PrivateTag on={u.is_hidden}/>
                       </div>
                     </td>
                     <td style={{ fontSize: '0.82rem' }}>{u.email}</td>

@@ -1,5 +1,6 @@
+import { Link, useSearchParams } from 'react-router-dom';
 import { MusicRow } from '../../components/MusicBox';
-import { useState, useEffect } from 'react';
+import { Suspense, lazy, useState, useEffect } from 'react';
 import { Activity, Save } from '../../lib/icons';
 import { AlertSwitch, SoundSwitch } from '../../components/AlertSwitch';
 import { StyleSwitch } from '../../components/StyleSwitch';
@@ -10,7 +11,15 @@ import { useAuth } from '../../context/AuthContext';
 const WORDS = { login: 'signed in', create_user: 'added', update_user: 'updated', approve_user: 'approved', deactivate_user: 'switched off', create_client: 'added the client', delete_client: 'deleted the client', create_project: 'started the project', delete_project: 'deleted the project', create_task: 'added the task', finish_task: 'finished', delete_task: 'deleted the task', create_deliverable: 'uploaded', delete_deliverable: 'deleted', create_report: 'wrote the report', delete_report: 'deleted the report', create_invoice: 'created invoice', invoice_paid: 'marked as paid', delete_invoice: 'deleted invoice', posting_done: 'finished posting for', made_private: 'made private', made_visible: 'made visible' };
 export const activityText = (a) => ({ verb: WORDS[a.action] || a.action?.replace(/_/g, ' '), what: a.details?.title || a.details?.name || a.details?.company_name || '' });
 
+const Everyone = lazy(() => import('./TrailPage').then(m => ({ default: m.Everyone })));
+// Two halves: where people went, and what was changed
 export const ActivityPage = () => {
+  const [q, setQ] = useSearchParams(), tab = q.get('tab') === 'changes' ? 'changes' : 'people';
+  return <><div className="page-header"><div className="page-header-left"><h1>Activity</h1><p className="text-sm text-muted">Who came in, where they went, and what they changed</p></div></div>
+    <div className="trail-kinds big" role="group" aria-label="Activity"><button aria-pressed={tab === 'people'} onClick={() => setQ({ tab: 'people' }, { replace: true })}>Where people went</button><button aria-pressed={tab === 'changes'} onClick={() => setQ({ tab: 'changes' }, { replace: true })}>What changed</button></div>
+    {tab === 'people' ? <Suspense fallback={<div className="center-pad"><Spinner/></div>}><Everyone/></Suspense> : <Changes/>}</>;
+};
+const Changes = () => {
   const { user } = useAuth();
   const [log, setLog] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -28,16 +37,13 @@ export const ActivityPage = () => {
 
   return (
     <>
-      <div className="page-header">
-        <div className="page-header-left"><h1>Activity</h1><p className="text-sm text-muted">The last 200 events</p></div>
-      </div>
       <div className="card">
         {loading ? <div className="center-pad"><Spinner/></div>
         : log.length === 0 ? <EmptyState icon={<div className="empty-state-icon"><Activity size={24}/></div>} title="Quiet so far" description="Events appear here as the team works."/>
         : log.map(a => { const { verb, what } = activityText(a); return (
           <div key={a.id} className={`log-row ${a.visibility === 'hidden' ? 'is-hidden' : ''}`}>
-            <Avatar initials={a.avatar_initials || a.user_name?.[0] || '?'} size="sm"/>
-            <div className="log-text"><strong>{a.user_name || 'System'}</strong> {verb} {what && <b>{what}</b>}<small>{timeAgo(a.created_at)}</small></div>
+            <Avatar who={a.user_id} initials={a.avatar_initials || a.user_name?.[0] || '?'} size="sm"/>
+            <div className="log-text">{a.user_id ? <Link to={`/admin/people/${a.user_id}`}><strong>{a.user_name}</strong></Link> : <strong>{a.user_name || 'System'}</strong>} {verb} {what && <b>{what}</b>}<small>{timeAgo(a.created_at)}</small></div>
             {'visibility' in a && user?.is_super && (['made_private', 'made_visible'].includes(a.action) ? <PrivateTag on/> : (
               <select className="form-select log-select" aria-label={`Who can see: ${a.user_name || 'System'} ${verb} ${what}`} value={a.visibility} onChange={e => setVisibility(a, e.target.value)}>
                 <option value="all">Everyone sees it</option><option value="nameless">Hide the name</option><option value="hidden">Only me</option>
@@ -83,7 +89,7 @@ export const SettingsPage = () => {
       <div className="page-header">
         <div className="page-header-left">
           <h1>Settings</h1>
-          <p className="text-sm text-muted">Manage your account</p>
+          <p className="text-sm text-muted">Manage your account. Filmelo notes when you visit and which pages you open, and your admins can see it. Nothing you type is kept.</p>
         </div>
       </div>
       <div style={{ maxWidth: 560 }}>

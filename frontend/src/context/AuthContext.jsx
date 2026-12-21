@@ -1,3 +1,4 @@
+import { stopTrail } from '../lib/track';
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { leaveDevice } from '../lib/push';
 import { api, forget } from '../utils/api';
@@ -59,6 +60,7 @@ export const AuthProvider = ({ children }) => {
   const login = async (email, password) => enter(await api.post('/auth/login', { email, password }));
 
   const logout = () => {
+    stopTrail();
     leaveDevice();
     localStorage.removeItem('fm_token');
     try { sessionStorage.removeItem('fm_view_as'); } catch { /* private mode */ }

@@ -53,7 +53,7 @@ router.delete('/invoices/:id', admin, route(async (req, res) => {
 }));
 
 // ── Activity ── entries about private items disappear along with them
-const activity = async (user, limit) => {
+const activity = async (user, limit, who) => {
   const open = user.sees_private ? 'TRUE' : `a.visibility<>'hidden'
     AND NOT EXISTS (SELECT 1 FROM users h WHERE h.is_hidden AND h.id<>'${user.id}' AND (h.id=a.user_id OR (a.entity_type='user' AND h.id=a.entity_id)))
     AND NOT EXISTS (SELECT 1 FROM clients c WHERE a.entity_type='client' AND c.id=a.entity_id AND c.is_hidden)
@@ -62,10 +62,10 @@ const activity = async (user, limit) => {
     AND NOT EXISTS (SELECT 1 FROM projects p LEFT JOIN clients c ON c.id=p.client_id WHERE (p.is_hidden OR COALESCE(c.is_hidden,false)) AND p.id=CASE a.entity_type WHEN 'project' THEN a.entity_id
       WHEN 'task' THEN (SELECT project_id FROM tasks WHERE id=a.entity_id) WHEN 'deliverable' THEN (SELECT project_id FROM deliverables WHERE id=a.entity_id) WHEN 'report' THEN (SELECT project_id FROM reports WHERE id=a.entity_id) WHEN 'invoice' THEN (SELECT project_id FROM invoices WHERE id=a.entity_id) END)
     AND NOT EXISTS (SELECT 1 FROM clients c WHERE c.is_hidden AND c.id=CASE a.entity_type WHEN 'deliverable' THEN (SELECT client_id FROM deliverables WHERE id=a.entity_id) WHEN 'report' THEN (SELECT client_id FROM reports WHERE id=a.entity_id) WHEN 'invoice' THEN (SELECT client_id FROM invoices WHERE id=a.entity_id) END)`;
-  const r = await pool.query(`SELECT a.*, u.name AS user_name, u.role AS user_role, u.avatar_initials FROM activity_log a LEFT JOIN users u ON u.id=a.user_id WHERE ${open} ORDER BY a.created_at DESC LIMIT ${limit}`);
+  const r = await pool.query(`SELECT a.*, u.name AS user_name, u.role AS user_role, u.avatar_initials FROM activity_log a LEFT JOIN users u ON u.id=a.user_id WHERE ${open}${who ? ` AND a.user_id='${who}'` : ''} ORDER BY a.created_at DESC LIMIT ${limit}`);
   return user.sees_private ? r.rows : r.rows.map(({ visibility, ...a }) => visibility === 'nameless' ? { ...a, user_id: null, user_name: 'Someone', avatar_initials: '·', user_role: null, details: null, entity_id: null } : a);
 };
-router.get('/activity', admin, route(async (req, res) => res.json(await activity(req.user, 200))));
+router.get('/activity', admin, route(async (req, res) => res.json(await activity(req.user, 200, /^[0-9a-f-]{36}$/i.test(req.query.user || '') ? req.query.user : null))));
 
 // ── Super admin: private items ── nothing is ever erased, only shown to fewer people
 const KIND = { client: ['clients', 'company_name'], project: ['projects', 'title'], deal: ['sales_pipeline', 'company_name'], brand: ['brands', 'name'], user: ['users', 'name'] };

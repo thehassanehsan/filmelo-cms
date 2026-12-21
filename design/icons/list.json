@@ -151,6 +151,14 @@
   "duotone",
   true
  ],
+ "DoorIn": [
+  "SignIn",
+  "duotone"
+ ],
+ "DoorOut": [
+  "SignOut",
+  "duotone"
+ ],
  "Dots": [
   "DotsThreeOutline",
   "duotone"
@@ -391,6 +399,10 @@
  "Plus": [
   "Plus",
   "bold"
+ ],
+ "Pointer": [
+  "CursorClick",
+  "duotone"
  ],
  "Question": [
   "Question",

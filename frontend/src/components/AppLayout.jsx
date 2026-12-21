@@ -1,5 +1,6 @@
 import { MusicButton } from './MusicBox';
 import { loadFaces } from '../lib/faces';
+import { sawPage, startTrail } from '../lib/track';
 import { Suspense, useState, useRef, useEffect, useCallback } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { ArrowLeft, Bell, Eye, Heart, Menu, PaperPlane, Plus, Question, Search, Timer, Trash2, X } from '../lib/icons';
@@ -175,7 +176,9 @@ export const AppLayout = ({ children }) => {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
   useEffect(() => { document.title = `${title} · Filmelo`; }, [title]);
-  useEffect(() => { loadFaces(user); }, [user.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { loadFaces(user); startTrail(); }, [user.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const where = [world?.label, page?.label !== world?.label && page?.label].filter(Boolean).join(': ') || title;
+  useEffect(() => { sawPage(loc.pathname + (new URLSearchParams(loc.search).get('task') ? '?task' : ''), where); }, [loc.pathname, loc.search]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Every inside link travels with a transition from the studio guide
   useEffect(() => {
