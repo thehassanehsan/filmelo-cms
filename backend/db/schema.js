@@ -386,6 +386,8 @@ const initDB = async () => {
       `ALTER TABLE daily_reports ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW()`,
       `ALTER TABLE daily_reports ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW()`,
       `DO $$ DECLARE c record; BEGIN FOR c IN SELECT column_name FROM information_schema.columns WHERE table_schema=current_schema() AND table_name='daily_reports' AND is_nullable='NO' AND column_default IS NULL AND column_name<>'id' LOOP EXECUTE format('ALTER TABLE daily_reports ALTER COLUMN %I DROP NOT NULL',c.column_name); END LOOP; END $$`,
+      // days written before the date was kept get the day they were written, not the day of the upgrade
+      `UPDATE daily_reports SET report_date=created_at::date WHERE user_id IS NULL AND report_date>created_at::date`,
       // reports - the first version of this table had fewer columns
       `ALTER TABLE reports ADD COLUMN IF NOT EXISTS title VARCHAR(255)`,
       `ALTER TABLE reports ADD COLUMN IF NOT EXISTS type VARCHAR(50) DEFAULT 'monthly'`,

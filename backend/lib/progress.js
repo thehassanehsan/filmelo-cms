@@ -13,7 +13,7 @@ const progress = async (user, brands) => {
   const [projects, posts, slots] = await Promise.all([
     pool.query(`SELECT p.id,p.client_id,p.title,p.status,p.due_date,p.created_at,p.orion_planned,(SELECT k.id FROM cards k WHERE k.project_id=p.id) AS card_id FROM projects p JOIN clients c ON c.id=p.client_id WHERE p.client_id=ANY($1) AND ${visible(user, 'p', 'c')} AND ${current(user, 'p')}`, [list.map(b => b.client_id)]).then(r => r.rows),
     pool.query(`SELECT brand_id,COUNT(*) FILTER (WHERE posted_on>=$1)::int AS n,COUNT(*) FILTER (WHERE posted_on>=$1 AND (type ILIKE 'reel%' OR type ILIKE 'video%'))::int AS videos,MAX(posted_on)::text AS last FROM posts WHERE brand_id=ANY($2) GROUP BY brand_id`, [first, list.map(b => b.id)]).then(r => r.rows),
-    pool.query(`SELECT brand_id,COUNT(*)::int AS n FROM posting WHERE post_date>=$1 AND checks->'live'->>'done'='true' AND brand_id=ANY($2) GROUP BY brand_id`, [first, list.map(b => b.id)]).then(r => r.rows),
+    pool.query(`SELECT s.brand_id,COUNT(*)::int AS n,COUNT(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM posts p WHERE p.brand_id=s.brand_id AND p.posted_on=s.post_date))::int AS extra FROM posting s WHERE s.post_date>=$1 AND s.checks->'live'->>'done'='true' AND s.brand_id=ANY($2) GROUP BY s.brand_id`, [first, list.map(b => b.id)]).then(r => r.rows),
   ]);
   const chosen = new Map(list.map(b => {
     const own = projects.filter(p => p.client_id === b.client_id), named = own.filter(p => monthOf(p.title) === month && !(p.due_date && String(p.due_date) < far)), plain = own.filter(p => monthOf(p.title) < 0 && p.status === 'active');
@@ -23,8 +23,8 @@ const progress = async (user, brands) => {
   const tasks = ids.length ? (await pool.query('SELECT id,project_id,title,status,assigned_to IS NULL AS nobody,orion_last FROM tasks WHERE project_id=ANY($1) ORDER BY orion_pos NULLS LAST,created_at', [ids])).rows : [];
   return list.map(b => {
     const { p, named } = chosen.get(b.id), own = p ? tasks.filter(t => t.project_id === p.id) : [], n = (s) => own.filter(t => t.status === s).length, done = n('done');
-    // this month's project is measured against what Instagram shows went out this month
-    const out = posts.find(x => x.brand_id === b.id), videos = b.orion_key ? out?.videos || 0 : slots.find(x => x.brand_id === b.id)?.n || 0;
+    // this month's project is measured against what Instagram shows went out this month, plus days someone ticked as live that Instagram hasn't told us about
+    const out = posts.find(x => x.brand_id === b.id), tick = slots.find(x => x.brand_id === b.id), videos = b.orion_key ? (out?.videos || 0) + (tick?.extra || 0) : tick?.n || 0;
     const posted = Math.min(done, Math.max(own.filter(t => t.status === 'done' && t.orion_last === 'POSTED').length, named ? videos : 0)); // never more than the list itself says is finished
     return { brand_id: b.id, active: b.is_active && b.client_status !== 'inactive', project: p ? { id: p.id, title: p.title, card_id: p.card_id } : null, month: NAMES[month],
       total: own.length, planned: Math.max(own.length, p?.orion_planned || 0), edited: done, posted, todo: n('todo'), review: n('review'), doing: n('in_progress'), nobody: own.filter(t => t.status !== 'done' && t.nobody).length,
