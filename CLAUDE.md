@@ -48,7 +48,13 @@ Recent pieces:
   Editors: Board and My tasks (By brand, List, By stage, Week) are separate places. Other brand pages stay limited to their own.
 - Projects hold videos and static posts (`tasks.kind`). The New button makes a task, a project or a brand (`components/NewTask.jsx`).
   A project made here joins Trello's card of the same name instead of doubling (`lib/orionsync.js`).
-- Posts can have the team's own name (`posts.alias`), shown everywhere instead of the caption.
+- Posts can have the team's own name (`posts.alias`), shown everywhere instead of the caption. A linked video's name wins.
+- Finished video (`tasks.drive_link`, `components/DriveVideo.jsx`): pasted on the task, plays on the task and its card. Once completed
+  it is a file by itself (`deliverables.task_id`, `lib/portal.js`): the file reads name and link from the task, never a second copy.
+- What a client sees (`routes/portal.js`, `components/Portal.jsx`, tables `project_viewers`, `task_viewers`): an admin picks the login,
+  the project and each video. Nothing shows by itself. The link reaches a client only when the video is completed.
+- Video and post are linked once (`PUT /tasks/:id/post`, `tasks.post_id` + `tasks.posted_on`, `components/PostLink.jsx`), from the task,
+  the calendar or Posted, and all three show it. Only a day known: ORION's post joins later when that day has exactly one.
 - Posts: ticking live means posted; the rest of the checklist is extras. Each day shows posted/total.
 - Owed (`routes/pay.js`, table `payouts`): approved work less what was marked as paid. It only keeps the record.
 - Work done (`pages/WorkDone.jsx`, `routes/work.js`, `lib/drivefiles.js`): everything made for a client,

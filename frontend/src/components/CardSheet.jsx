@@ -6,13 +6,14 @@ import { celebrate } from '../lib/celebrate';
 import { play } from '../lib/sound';
 import { cardColor, monthIn, onColor } from '../lib/color';
 import { CARD_COLS, COLS, prettyDay, tasksChanged } from '../lib/tasks';
-import { Archive, CalendarDays, Check, ExternalLink, Flag, ListChecks, MessageSquare, Palette, Plus, Tag, Users, X } from '../lib/icons';
+import { Archive, CalendarDays, Check, ExternalLink, Eye, Flag, ListChecks, MessageSquare, Palette, Plus, Tag, Users, X } from '../lib/icons';
 import { FLAGS, cardStyle } from './CardFace';
 import { ColorWheel } from './ColorWheel';
 import { EditField, SaveBar } from './EditField';
 import { AddLine } from './AddLine';
 import { StageBar } from './TaskSheet';
 import { Videos } from './Videos';
+import { ProjectPortal } from './Portal';
 import { When, Who } from './TaskPicks';
 import { Avatar, Modal, PrivateTag, Spinner, timeAgo, toast } from './ui';
 
@@ -89,6 +90,7 @@ export const CardSheet = ({ id, known, onClose }) => {
         {c.people.length > 0 && open !== 'people' && <div className="card-people">{c.people.map(x => team.find(p => p.id === x)).filter(Boolean).map(p => <span key={p.id}><Avatar initials={p.avatar_initials || p.name[0]} size="sm"/> {p.name}</span>)}</div>}
         <div className="card-cols"><div><Videos c={c} team={team} admin={admin} me={user} setC={setC} load={load}/>{(admin || c.video_list.some(v => v.kind === 'static')) && <Videos kind="static" c={c} team={team} admin={admin} me={user} setC={setC} load={load}/>}<Checks c={c} admin={admin} run={run} setC={setC}/></div>
           <div>{admin ? <section className="card-part"><EditField area label="About this card" rows={3} placeholder="Links, ideas, what the client asked for" value={c.notes} onSave={v => save({ notes: v })}/></section> : c.notes && <section className="card-part"><h4>About this card</h4><p className="selectable task-text">{c.notes}</p></section>}
+            {admin && c.project_id && <section className="card-part"><h4><Eye size={20}/> What the client sees</h4><ProjectPortal key={c.project_id} id={c.project_id}/></section>}
             <Talk c={c} team={team} admin={admin} me={user} run={run}/></div></div>
         <div className="card-end">{admin && c.project_id && <a className="btn btn-secondary" href="/admin/projects">Budget and status</a>}{c.url && <a className="btn btn-secondary" href={c.url} target="_blank" rel="noopener noreferrer">Open in Trello <ExternalLink size={15}/></a>}{admin && <button type="button" className="btn btn-secondary" onClick={away}><Archive size={17}/> Put away</button>}</div>
       </div>

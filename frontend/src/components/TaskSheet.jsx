@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { homePath } from '../lib/worlds';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowRight, Check, ChevronDown, Flame, Hourglass, Timer, Trash2, Trello } from '../lib/icons';
+import { ArrowRight, Check, ChevronDown, ExternalLink, Flame, Hourglass, Timer, Trash2, Trello } from '../lib/icons';
 import { api } from '../utils/api';
 import { useAuth } from '../context/AuthContext';
 import { useWorkspace } from '../context/WorkspaceContext';
@@ -12,6 +12,9 @@ import { COLS, atStage, dueDay, dueLabel, prettyDay, stageOf, tasksChanged } fro
 import { finished } from '../lib/payday';
 import { EditField } from './EditField';
 import { ForWhom, When, Who } from './TaskPicks';
+import { TaskVideo } from './DriveVideo';
+import { PickPost, linkPost } from './PostLink';
+import { TaskPortal } from './Portal';
 import { dropTask } from '../lib/take';
 import { isLate } from './TaskLine';
 import { Avatar, Confirm, Modal, PrivateTag, Spinner, fmtCurrency, timeAgo, toast } from './ui';
@@ -26,7 +29,7 @@ export const StageBar = ({ status, onPick, cols = COLS }) => {
 };
 
 // One row that opens its choices in place
-export const Row = ({ label, value, open, onOpen, late, children }) => <div className={`task-row ${open ? 'on' : ''}`}>
+export const Row = ({ label, value, open, onOpen, late, children }) => <div className={`task-row ${open ? 'on' : ''}`} data-row={label}>
   {onOpen ? <button type="button" aria-expanded={open} onClick={onOpen}><span>{label}</span><b className={late ? 'late' : ''}>{value}</b><ChevronDown size={18}/></button> : <div><span>{label}</span><b className={late ? 'late' : ''}>{value}</b></div>}
   {open && children}</div>;
 
@@ -44,10 +47,11 @@ export const TaskSheet = ({ id, onClose }) => {
   const stage = (status, e) => {
     const before = t, r = e?.currentTarget?.getBoundingClientRect();
     if (['done', 'posted'].includes(status)) celebrate(r && r.left + r.width / 2, r && r.top); else play('stage', COLS.findIndex(c => c.key === status));
-    save({ status }, r => { if (before.status !== 'done') finished(r, user); });
+    save({ status }, r => { if (before.status !== 'done') finished(r, user); if (status === 'posted' && admin && r.client_id && !r.posted_on) setOpen('post'); });
   };
   if (!t) return <Modal open onClose={onClose} title="Task"><div className="center-pad"><Spinner/></div></Modal>;
 
+  const brandId = admin && t.client_id && (lists?.[2] || []).find(b => b.client_id === t.client_id)?.id, linked = (r) => { setT(o => ({ ...o, ...r })); setOpen(null); };
   const [projects, users, brands] = admin ? lists || [] : [], people = (users || []).filter(u => u.role !== 'client' && u.is_active !== false && !u.pending), rate = Number(people.find(u => u.id === t.assigned_to)?.flat_rate) || 0, next = nextStep(t, admin), due = dueDay(t), flip = (k) => () => setOpen(open === k ? null : k);
   const say = async (e) => { e.preventDefault(); if (!text.trim()) return; setBusy(true); try { const c = await api.post(`/tasks/${id}/comments`, { content: text.trim() }); setNotes(l => [...(l || []), c]); setText(''); } catch (err) { toast.error(err.message); } finally { setBusy(false); } };
   const remove = async () => { try { await api.delete(`/tasks/${id}`); onClose(); setTimeout(tasksChanged); toast.success('Task deleted'); } catch (e) { toast.error(e.message); } };
@@ -64,7 +68,12 @@ export const TaskSheet = ({ id, onClose }) => {
           <Row label="For" value={<>{[t.client_name, t.project_title].filter(Boolean).join(', ') || 'Nothing special'} <PrivateTag on={t.is_private}/></>} open={open === 'for'} onOpen={admin && projects ? flip('for') : null}>{projects && <ForWhom projects={projects} brands={brands} value={t.project_id} onChange={v => save({ project_id: v })}/>}</Row>
           {admin ? <Row label="Pay" value={Number(t.monetary_value) ? fmtCurrency(t.monetary_value) : 'Not set'} open={open === 'pay'} onOpen={flip('pay')}><EditField label="Pay for this task" type="number" min="0" inputMode="decimal" placeholder="0" value={Number(t.monetary_value) || ''} onSave={v => save({ monetary_value: v || 0 })}/>{rate > 0 && Number(t.monetary_value) !== rate && <button type="button" className="pick" onClick={() => save({ monetary_value: rate })}>Use {t.assignee_name?.split(' ')[0]}’s flat rate, {fmtCurrency(rate)}</button>}</Row>
             : Number(t.monetary_value) > 0 && <Row label="Pay" value={fmtCurrency(t.monetary_value)}/>}
+          {admin && t.project_id && <Row label="Client" value={t.viewers?.length ? `${t.viewers.map(v => v.name).join(', ')} can see it` : 'Not shown to a client'} open={open === 'client'} onOpen={flip('client')}><TaskPortal t={t}/></Row>}
+          {t.status === 'done' && (brandId ? <Row label="Posted" value={t.posted_on ? prettyDay(t.posted_on, { weekday: 'short', day: 'numeric', month: 'short' }) : t.posted ? 'Which post was it?' : 'Link it to its post'} open={open === 'post'} onOpen={flip('post')}>
+            {t.posted_on ? <div className="went-out">{t.post && <p>{String(t.post.caption || '').split('\n').find(x => x.trim()) || t.post.type}</p>}<div className="picks wrap">{t.post?.url && <a className="pick" href={t.post.url} target="_blank" rel="noopener noreferrer">See the post <ExternalLink size={16}/></a>}<Link className="pick" to={`/admin/posting?day=${t.posted_on}`} onClick={onClose}>See it on the calendar</Link><button type="button" className="pick" onClick={async () => { try { linked(await linkPost(t.id, {})); } catch (e) { toast.error(e.message); } }}>Not this one</button></div></div> : <PickPost t={t} brand={brandId} onDone={linked}/>}</Row>
+            : t.posted_on && <Row label="Posted" value={prettyDay(t.posted_on, { weekday: 'short', day: 'numeric', month: 'short' })}/>)}
         </div>
+        <TaskVideo t={t} setT={setT} save={save} kind={t.kind}/>
         {t.description && open !== 'more' && <p className="task-text selectable">{t.description}</p>}
         {t.notes && open !== 'more' && <p className="task-text selectable">{t.notes}</p>}
         <section className="task-talk"><form onSubmit={say} className={text.trim() ? 'is-dirty' : ''}><input className="form-input" value={text} onChange={e => setText(e.target.value)} placeholder="Write a comment" aria-label="Write a comment" enterKeyHint="send"/>{text.trim() && <button className="btn btn-primary edit-save" disabled={busy}>Send</button>}</form>

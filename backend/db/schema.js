@@ -488,6 +488,22 @@ const initDB = async () => {
       `ALTER TABLE posts ADD COLUMN IF NOT EXISTS alias VARCHAR(120)`,
       // the character someone made for themselves
       `ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar JSONB`,
+      // the finished video on Google Drive, and the Instagram post (or just the day) it went out as
+      `ALTER TABLE tasks ADD COLUMN IF NOT EXISTS drive_link VARCHAR(500)`,
+      `ALTER TABLE tasks ADD COLUMN IF NOT EXISTS drive_open BOOLEAN`,
+      `ALTER TABLE tasks ADD COLUMN IF NOT EXISTS post_id UUID REFERENCES posts(id) ON DELETE SET NULL`,
+      `ALTER TABLE tasks ADD COLUMN IF NOT EXISTS posted_on DATE`,
+      `CREATE UNIQUE INDEX IF NOT EXISTS tasks_post_once ON tasks(post_id) WHERE post_id IS NOT NULL`,
+      `CREATE INDEX IF NOT EXISTS tasks_posted_on ON tasks(posted_on) WHERE posted_on IS NOT NULL`,
+      `ALTER TABLE deliverables ADD COLUMN IF NOT EXISTS task_id UUID UNIQUE REFERENCES tasks(id) ON DELETE CASCADE`,
+      // what each client login was given to see
+      `CREATE TABLE IF NOT EXISTS project_viewers (project_id UUID NOT NULL REFERENCES projects(id) ON DELETE CASCADE, user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE, created_at TIMESTAMPTZ DEFAULT NOW(), PRIMARY KEY (project_id,user_id))`,
+      `CREATE TABLE IF NOT EXISTS task_viewers (task_id UUID NOT NULL REFERENCES tasks(id) ON DELETE CASCADE, user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE, told BOOLEAN NOT NULL DEFAULT false, created_at TIMESTAMPTZ DEFAULT NOW(), PRIMARY KEY (task_id,user_id))`,
+      // once: whatever a client could already see stays visible to them
+      `INSERT INTO project_viewers (project_id,user_id) SELECT p.id,c.user_id FROM projects p JOIN clients c ON c.id=p.client_id WHERE c.user_id IS NOT NULL AND p.orion_card IS NULL AND NOT EXISTS (SELECT 1 FROM app_settings WHERE key='portal_choice') ON CONFLICT DO NOTHING`,
+      `INSERT INTO app_settings (key,value) VALUES ('portal_choice','true'::jsonb) ON CONFLICT DO NOTHING`,
+      // a post belongs to the team's own day, the same day the calendar shows it on
+      `UPDATE posts SET posted_on=(posted_at AT TIME ZONE 'Asia/Karachi')::date WHERE posted_on<>(posted_at AT TIME ZONE 'Asia/Karachi')::date`,
     ];
     for (const sql of alters) {
       try { await client.query(sql); }

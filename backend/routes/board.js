@@ -93,7 +93,7 @@ router.post('/cards', admin, route(async (req, res) => {
 const full = async (user, id) => {
   const c = await one(user, id);
   const [videos, checks, notes] = await Promise.all([
-    c.project_id ? pool.query(`SELECT t.id,t.title,t.status,t.due_date,t.priority,t.assigned_to,${user.role === 'admin' ? 't.monetary_value,' : ''}t.kind,(t.status='done' AND t.posted_at IS NOT NULL) AS posted,${named(user)} AS assignee_name,${initialled(user)} AS assignee_initials FROM tasks t LEFT JOIN users u ON u.id=t.assigned_to WHERE t.project_id=$1 ORDER BY t.orion_pos NULLS LAST,t.created_at`, [c.project_id]).then(r => r.rows) : [],
+    c.project_id ? pool.query(`SELECT t.id,t.title,t.status,t.due_date,t.priority,t.assigned_to,${user.role === 'admin' ? 't.monetary_value,' : ''}t.kind,(t.status='done' AND t.posted_at IS NOT NULL) AS posted,t.drive_link,t.posted_on,${named(user)} AS assignee_name,${initialled(user)} AS assignee_initials FROM tasks t LEFT JOIN users u ON u.id=t.assigned_to WHERE t.project_id=$1 ORDER BY t.orion_pos NULLS LAST,t.created_at`, [c.project_id]).then(r => r.rows) : [],
     pool.query(`SELECT x.id,x.list,x.text,x.done,${named(user)} AS by FROM card_checks x LEFT JOIN users u ON u.id=x.done_by WHERE x.card_id=$1 ORDER BY x.created_at`, [c.id]).then(r => r.rows),
     pool.query(`SELECT n.id,n.content,n.created_at,n.user_id,COALESCE(${named(user)},'Former member') AS name,${initialled(user)} AS initials FROM card_notes n LEFT JOIN users u ON u.id=n.user_id WHERE n.card_id=$1 ORDER BY n.created_at DESC`, [c.id]).then(r => r.rows)]);
   return { ...c, video_list: videos, check_list: checks, notes_list: notes };

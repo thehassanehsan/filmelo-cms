@@ -1,30 +1,13 @@
-import { hush } from '../lib/music';
 import { useState, useEffect } from 'react';
+import { useWorkspace } from '../context/WorkspaceContext';
+import { driveId, toEmbedUrl } from '../lib/video';
+import { Player, Still } from '../components/DriveVideo';
 import { Plus, Edit2, Trash2, Search, Play, MessageSquare, ExternalLink, Film } from '../lib/icons';
 import { formFrom } from '../lib/form';
 import { api } from '../utils/api';
 import { Modal, Confirm, EmptyState, Spinner, Avatar, timeAgo, toast } from '../components/ui';
 import { PracticeVideo, isPractice } from '../components/PracticeVideo';
 import { useAuth } from '../context/AuthContext';
-
-// Convert any video/drive link to embeddable URL
-const toEmbedUrl = (link) => {
-  if (!link) return null;
-  // YouTube
-  const ytMatch = link.match(/(?:youtube\.com\/watch\?(?:.*&)?v=|youtu\.be\/|youtube\.com\/shorts\/)([a-zA-Z0-9_-]{11})/);
-  if (ytMatch) return `https://www.youtube.com/embed/${ytMatch[1]}`;
-  // Vimeo
-  const vmMatch = link.match(/vimeo\.com\/(\d+)/);
-  if (vmMatch) return `https://player.vimeo.com/video/${vmMatch[1]}`;
-  // Google Drive
-  const gdMatch = link.match(/\/file\/d\/([^/]+)/);
-  if (gdMatch) return `https://drive.google.com/file/d/${gdMatch[1]}/preview`;
-  // Already embed URL
-  if (link.includes('/embed/') || link.includes('/preview')) return link;
-  const id = link.match(/drive\.google\.com\/(?:open|uc)\?(?:.*&)?id=([\w-]+)/);
-  if (id) return `https://drive.google.com/file/d/${id[1]}/preview`;
-  return null; // other sites refuse to be embedded, so show an Open button instead
-};
 
 const StatusBadge = ({ status }) => {
   const cls = { draft: 'badge-draft', revision: 'badge-revision', final: 'badge-final' };
@@ -106,12 +89,10 @@ const DeliverableForm = ({ initial, clients, projects, onSave, onClose }) => {
   );
 };
 
-const DeliverableDetail = ({ deliverable, onClose, currentUser, onUpdate }) => {
+export const DeliverableDetail = ({ deliverable, onClose, currentUser, onUpdate }) => {
   const [remarks, setRemarks] = useState(deliverable.remarks || []);
   const [text, setText] = useState('');
   const [posting, setPosting] = useState(false);
-  const embedUrl = toEmbedUrl(deliverable.video_link);
-  useEffect(() => { if (!embedUrl) return undefined; hush(true); return () => hush(false); }, [embedUrl]);
 
   const postRemark = async () => {
     if (!text.trim()) return;
@@ -128,8 +109,8 @@ const DeliverableDetail = ({ deliverable, onClose, currentUser, onUpdate }) => {
     <div>
       {/* Status row */}
       <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center', marginBottom: '1rem' }}>
-        <StatusBadge status={deliverable.status} />
-        <span className="revision-badge">Rev {deliverable.revision_number}</span>
+        {deliverable.task_id ? <span className="badge badge-final" style={{ borderRadius: 99 }}>{deliverable.posted ? 'posted' : 'completed'}</span> : <><StatusBadge status={deliverable.status} />
+        <span className="revision-badge">Rev {deliverable.revision_number}</span></>}
         {deliverable.client_name && <span style={{ fontSize: '0.8125rem', color: 'var(--text3)' }}>Client: <strong style={{ color: 'var(--text2)' }}>{deliverable.client_name}</strong></span>}
         {deliverable.project_title && <span style={{ fontSize: '0.8125rem', color: 'var(--text3)' }}>Project: <strong style={{ color: 'var(--text2)' }}>{deliverable.project_title}</strong></span>}
       </div>
@@ -140,16 +121,7 @@ const DeliverableDetail = ({ deliverable, onClose, currentUser, onUpdate }) => {
       )}
 
       {/* Video embed */}
-      {isPractice(deliverable.video_link) ? <div className="practice-frame"><PracticeVideo/></div> : embedUrl ? (
-        <div style={{ marginBottom: '1.25rem', borderRadius: 'var(--radius-lg)', overflow: 'hidden', border: '1.5px solid var(--border)', background: '#000', aspectRatio: '16/9' }}>
-          <iframe src={embedUrl} style={{ width: '100%', height: '100%', border: 'none', display: 'block' }}
-            allow="autoplay; fullscreen; picture-in-picture" allowFullScreen title="Deliverable preview" />
-        </div>
-      ) : deliverable.video_link ? (
-        <a href={deliverable.video_link} target="_blank" rel="noopener noreferrer" className="btn btn-secondary" style={{ marginBottom: '1rem', display: 'inline-flex' }}>
-          <ExternalLink size={13}/> Open File
-        </a>
-      ) : (
+      {deliverable.video_link ? <div style={{ marginBottom: '1.25rem' }}><Player link={deliverable.video_link} title={deliverable.title}/></div> : (
         <div style={{ background: 'var(--surface2)', border: '1.5px dashed var(--border)', borderRadius: 'var(--radius-lg)', padding: '2rem', textAlign: 'center', color: 'var(--text3)', marginBottom: '1rem', fontSize: '0.84rem' }}>
           No video link attached yet
         </div>
@@ -180,7 +152,7 @@ const DeliverableDetail = ({ deliverable, onClose, currentUser, onUpdate }) => {
             className="form-textarea"
             value={text}
             onChange={e => setText(e.target.value)}
-            placeholder="Leave a remark or feedback…"
+            placeholder="Leave a remark or feedback…" aria-label="Leave a remark"
             rows={2}
             style={{ flex: 1, minHeight: 60, resize: 'none' }}
             onKeyDown={e => { if (e.key === 'Enter' && e.ctrlKey) postRemark(); }}
@@ -196,7 +168,7 @@ const DeliverableDetail = ({ deliverable, onClose, currentUser, onUpdate }) => {
 };
 
 export const DeliverablesPage = ({ readOnly = false }) => {
-  const { user } = useAuth();
+  const { user } = useAuth(), { setTaskId } = useWorkspace();
   const [items, setItems] = useState([]);
   const [clients, setClients] = useState([]);
   const [projects, setProjects] = useState([]);
@@ -207,6 +179,7 @@ export const DeliverablesPage = ({ readOnly = false }) => {
   const [detail, setDetail] = useState(null);
   const [del, setDel] = useState(null);
 
+  const quiet = () => api.get('/deliverables').then(setItems).catch(() => {});
   const load = async () => {
     setLoading(true);
     try {
@@ -219,7 +192,7 @@ export const DeliverablesPage = ({ readOnly = false }) => {
     } catch (err) { toast.error(err.message); }
     finally { setLoading(false); }
   };
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); window.addEventListener('fm:tasks', quiet); return () => window.removeEventListener('fm:tasks', quiet); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const filtered = items.filter(d => {
     const q = search.toLowerCase();
@@ -305,7 +278,7 @@ export const DeliverablesPage = ({ readOnly = false }) => {
                 <div className="deliverable-thumb" onClick={() => openDetail(d)}>
                   {isPractice(d.video_link) ? <PracticeVideo/> : embed ? (
                     <>
-                      <iframe src={embed} title="preview" tabIndex={-1} />
+                      {driveId(d.video_link) ? <Still link={d.video_link} kind={d.kind}/> : <iframe src={embed} title="preview" tabIndex={-1} loading="lazy" />}
                       <div className="deliverable-thumb-overlay">
                         <div className="deliverable-play-btn"><Play size={18} fill="currentColor"/></div>
                       </div>
@@ -324,14 +297,15 @@ export const DeliverablesPage = ({ readOnly = false }) => {
                     {d.client_name} {d.project_title ? `· ${d.project_title}` : ''}
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.75rem' }}>
-                    <StatusBadge status={d.status} />
-                    <span className="revision-badge">Rev {d.revision_number}</span>
+                    {d.task_id ? <span className="badge badge-final" style={{ borderRadius: 99 }}>{d.posted ? 'posted' : 'completed'}</span> : <><StatusBadge status={d.status} />
+                    <span className="revision-badge">Rev {d.revision_number}</span></>}
                   </div>
                   <div style={{ display: 'flex', gap: '0.4rem', justifyContent: 'space-between', alignItems: 'center' }}>
                     <button className="btn btn-secondary btn-sm" onClick={() => openDetail(d)}>
                       <MessageSquare size={12}/> View & Remarks
                     </button>
-                    {!readOnly && (
+                    {!readOnly && d.task_id && user?.role === 'admin' && <button className="btn btn-ghost btn-sm" onClick={() => setTaskId(d.task_id)}>Open its task</button>}
+                    {!readOnly && !d.task_id && (
                       <div style={{ display: 'flex', gap: '0.3rem' }}>
                         <button className="btn btn-ghost btn-icon" onClick={() => setModal({ item: d })} title="Edit"><Edit2 size={13}/></button>
                         {user?.role === 'admin' && <button className="btn btn-danger btn-icon" onClick={() => setDel(d)} title="Delete"><Trash2 size={13}/></button>}

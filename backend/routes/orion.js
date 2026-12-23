@@ -89,11 +89,15 @@ router.post('/posts', route(async (req, res) => {
       const stats = Object.fromEntries(STATS.map(k => [k, num(p.stats?.[k])]).filter(([, v]) => v != null));
       await pool.query(`INSERT INTO posts (brand_id,orion_id,posted_on,posted_at,platform,type,caption,url,picture,stats) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
         ON CONFLICT (brand_id,orion_id) DO UPDATE SET posted_on=$3,posted_at=$4,type=$6,caption=CASE WHEN length($7::text)>=length(posts.caption) OR left(posts.caption,40)<>left($7::text,40) THEN $7::text ELSE posts.caption END,url=COALESCE($8,posts.url),picture=COALESCE($9,posts.picture),stats=posts.stats||$10::jsonb,updated_at=NOW()`,
-      [brand, id, at.slice(0, 10), at, text(p.platform, 20) || 'instagram', text(p.type, 20) || 'Post', text(p.caption, 2200), web(p.url) || null, web(p.picture) || null, JSON.stringify(stats)]);
+      [brand, id, new Date(Date.parse(at) + 5 * 36e5).toISOString().slice(0, 10), at, text(p.platform, 20) || 'instagram', text(p.type, 20) || 'Post', text(p.caption, 2200), web(p.url) || null, web(p.picture) || null, JSON.stringify(stats)]);
       kept++;
     }
     if (seen && (!upTo || seen > upTo)) upTo = seen;
   }
+  // a video linked to a day before its post was read: when that day has exactly one of each, they are the same
+  if (kept) await pool.query(`WITH v AS (SELECT t.id,b.id AS brand,t.posted_on AS d,COUNT(*) OVER (PARTITION BY b.id,t.posted_on) AS n FROM tasks t JOIN projects p ON p.id=t.project_id JOIN brands b ON b.client_id=p.client_id WHERE t.post_id IS NULL AND t.posted_on IS NOT NULL AND t.status='done' AND t.posted_at IS NOT NULL),
+    q AS (SELECT p.id,p.brand_id AS brand,p.posted_on AS d,COUNT(*) OVER (PARTITION BY p.brand_id,p.posted_on) AS n FROM posts p WHERE NOT EXISTS (SELECT 1 FROM tasks t WHERE t.post_id=p.id))
+    UPDATE tasks SET post_id=q.id FROM v JOIN q ON q.brand=v.brand AND q.d=v.d WHERE tasks.id=v.id AND v.n=1 AND q.n=1`);
   if (upTo) await setSetting('orion_posts_at', upTo);
   res.json({ ok: true, posts: kept });
 }));

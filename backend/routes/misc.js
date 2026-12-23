@@ -132,7 +132,7 @@ router.get('/dashboard/client', requireRole('client'), route(async (req, res) =>
   const c = (await pool.query('SELECT id,company_name,industry,color,logo_url FROM clients WHERE user_id=$1 ORDER BY created_at LIMIT 1', [req.user.id])).rows[0];
   if (!c) return res.json({ client: null, projects: [], reports: [], invoices: [] });
   const [projects, reports] = await Promise.all([
-    pool.query(`SELECT p.id,p.title,p.description,p.status,p.priority,p.start_date,p.due_date,p.created_at FROM projects p WHERE p.client_id=$1 AND p.orion_card IS NULL AND ${visible(req.user, 'p')} ORDER BY p.created_at DESC`, [c.id]),
+    pool.query(`SELECT p.id,p.title,p.description,p.status,p.priority,p.start_date,p.due_date,p.created_at FROM projects p WHERE EXISTS (SELECT 1 FROM project_viewers pv WHERE pv.project_id=p.id AND pv.user_id=$1) AND ${visible(req.user, 'p')} ORDER BY p.created_at DESC`, [req.user.id]),
     pool.query(`SELECT r.id,r.title,r.type,r.status,r.created_at FROM reports r LEFT JOIN projects p ON p.id=r.project_id WHERE r.client_id=$1 AND r.status='published' AND ${visible(req.user, 'p')} ORDER BY r.created_at DESC LIMIT 5`, [c.id]),
   ]);
   res.json({ client: c, projects: projects.rows, reports: reports.rows, invoices: await invoices(req.user) });

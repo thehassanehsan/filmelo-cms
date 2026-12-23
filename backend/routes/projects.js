@@ -1,4 +1,5 @@
 const router = require('express').Router();
+const portal = require('../lib/portal');
 const { pool } = require('../db/schema');
 const { auth, requireRole } = require('../middleware/auth');
 const { fail, route, blank, changes } = require('../lib/http');
@@ -6,14 +7,19 @@ const { current, mine, visible, privateFlag, person, canSeeClient, log } = requi
 
 const FIELDS = { title: { required: true, label: 'Title' }, description: {}, notes: {}, client_id: {}, status: { empty: 'active' }, priority: { empty: 'medium' }, start_date: {}, due_date: {}, budget: {}, spent: { empty: 0 }, drive_link: { link: true }, tags: { empty: [] } };
 const fetch = async (user, where = 'TRUE', params = []) => {
-  const scope = user.role === 'client' ? `c.user_id='${user.id}' AND p.orion_card IS NULL AND ${visible(user, 'p')}`
+  const scope = user.role === 'client' ? `EXISTS (SELECT 1 FROM project_viewers pv WHERE pv.project_id=p.id AND pv.user_id='${user.id}') AND ${visible(user, 'p')}`
     : user.role === 'professional' ? `${visible(user, 'p', 'c')} AND (${mine(user, 'p.client_id')} OR (p.client_id IS NULL AND (p.created_by='${user.id}' OR EXISTS (SELECT 1 FROM project_members m WHERE m.project_id=p.id AND m.user_id='${user.id}') OR EXISTS (SELECT 1 FROM tasks t WHERE t.project_id=p.id AND t.assigned_to='${user.id}'))))`
     : visible(user, 'p', 'c');
-  const r = await pool.query(`SELECT p.*, c.company_name AS client_name, c.contact_name AS client_contact${privateFlag(user, 'p', 'c')} FROM projects p LEFT JOIN clients c ON c.id=p.client_id WHERE ${scope} AND ${where} ORDER BY p.created_at DESC`, params);
+  const r = await pool.query(`SELECT p.*, c.company_name AS client_name, c.contact_name AS client_contact, c.color AS client_color${privateFlag(user, 'p', 'c')} FROM projects p LEFT JOIN clients c ON c.id=p.client_id WHERE ${scope} AND ${where} ORDER BY p.created_at DESC`, params);
   for (const p of r.rows) {
     if (!user.sees_private) delete p.is_hidden;
     if (user.role !== 'admin') { delete p.budget; delete p.spent; }
-    if (user.role === 'client') { delete p.notes; delete p.created_by; }
+    if (user.role === 'client') { for (const k of Object.keys(p)) if (/^orion_/.test(k) || ['notes', 'created_by', 'drive_link', 'client_contact', 'archived_at'].includes(k)) delete p[k]; }
+  }
+  if (user.role === 'client' && r.rows.length) { // the videos they were given; one that isn't completed yet has no link
+    await portal.addFiles();
+    const v = (await pool.query(`SELECT t.id,t.project_id,t.title,t.kind,CASE WHEN t.status<>'done' THEN 'making' WHEN t.posted_at IS NOT NULL THEN 'posted' ELSE 'ready' END AS stage,t.posted_on,CASE WHEN ${portal.finished()} THEN t.drive_link END AS video_link,CASE WHEN ${portal.finished()} THEN d.id END AS file_id,CASE WHEN t.status='done' AND t.posted_at IS NOT NULL THEN po.url END AS post_url FROM tasks t LEFT JOIN deliverables d ON d.task_id=t.id LEFT JOIN posts po ON po.id=t.post_id WHERE t.project_id=ANY($1) AND ${portal.given(user)} ORDER BY t.kind DESC,t.orion_pos NULLS LAST,t.created_at`, [r.rows.map(p => p.id)])).rows;
+    for (const p of r.rows) p.videos = v.filter(x => x.project_id === p.id).map(({ project_id, ...x }) => x);
   }
   return r.rows;
 };

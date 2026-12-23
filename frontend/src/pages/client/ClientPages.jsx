@@ -1,15 +1,19 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Briefcase, FileText } from '../../lib/icons';
+import { ArrowRight, Briefcase, FileText, Film, Image, Play } from '../../lib/icons';
 import { tally } from '../../lib/workdone';
 import { api } from '../../utils/api';
 import { Art } from '../../components/Art';
 import { artFor } from '../../lib/art';
-import { Badge, PriorityBadge, Spinner, fmtDate, toast, EmptyState, Roll, Hero, greeting, plural } from '../../components/ui';
+import { Badge, Modal, Spinner, fmtDate, toast, EmptyState, Roll, Hero, greeting, plural } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { SettingsPage } from '../admin/ActivityAndSettings';
 import { ReportsPage } from '../admin/ReportsPage';
-import { DeliverablesPage } from '../DeliverablesPage';
+import { useGet } from '../../lib/useGet';
+import { onColor } from '../../lib/color';
+import { prettyDay } from '../../lib/tasks';
+import { Still } from '../../components/DriveVideo';
+import { DeliverableDetail, DeliverablesPage } from '../DeliverablesPage';
 
 export const ClientDashboard = () => {
   const { user } = useAuth();
@@ -106,55 +110,23 @@ export const ClientDashboard = () => {
   );
 };
 
+// The projects they were given, with the videos inside. A finished one plays right here.
+const SAY = { making: 'Being made', ready: 'Ready to watch', posted: 'Posted' };
+const VideoTile = ({ v, onOpen }) => { const say = v.stage === 'posted' && v.posted_on ? `Posted ${prettyDay(v.posted_on, { day: 'numeric', month: 'short' })}` : v.stage === 'ready' && !v.video_link ? 'Finished' : SAY[v.stage], can = !!v.video_link;
+  return <li className={`cv-tile is-${v.stage}`}><button type="button" disabled={!can} onClick={onOpen} aria-label={can ? `Watch ${v.title}, ${say}` : undefined}><span className="cv-pic">{can ? <Still link={v.video_link} kind={v.kind}/> : <span className="still">{v.kind === 'static' ? <Image size={38}/> : <Film size={38}/>}</span>}{can && v.kind !== 'static' && <i><Play size={22} fill="currentColor"/></i>}</span><b>{v.title}</b><small>{say}</small></button>{v.post_url && <a href={v.post_url} target="_blank" rel="noopener noreferrer">See it on Instagram</a>}</li>; };
 export const ClientProjectsPage = () => {
-  const [projects, setProjects] = useState([]);
-  const [loading, setLoading]   = useState(true);
-
-  useEffect(() => {
-    api.get('/projects').then(setProjects).catch(e => toast.error(e.message)).finally(() => setLoading(false));
-  }, []);
-
-  if (loading) return (
-    <div style={{ display:'flex', justifyContent:'center', paddingTop:'4rem' }}>
-      <Spinner size="spinner-lg"/>
-    </div>
-  );
-
-  return (
-    <>
-      <div className="page-header">
-        <div className="page-header-left">
-          <h1>My Projects</h1>
-          <p className="text-sm text-muted">{projects.length} project{projects.length === 1 ? '' : 's'}</p>
-        </div>
-      </div>
-      {projects.length === 0
-        ? <div className="card"><EmptyState icon={<div className="empty-state-icon"><Briefcase size={24}/></div>} title="No projects yet" description="Your projects will appear here once assigned." /></div>
-        : (
-          <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(290px, 1fr))', gap:'1rem' }}>
-            {projects.map(p => (
-              <div key={p.id} className="card" style={{ padding:'1.25rem' }}>
-                <div style={{ fontWeight:600, color:'var(--text)', marginBottom:'0.3rem' }}>{p.title}</div>
-                {p.description && <p style={{ fontSize:'0.82rem', marginBottom:'0.65rem', lineHeight:1.6, overflow:'hidden', display:'-webkit-box', WebkitLineClamp:3, WebkitBoxOrient:'vertical' }}>{p.description}</p>}
-                <div style={{ display:'flex', gap:'0.5rem', flexWrap:'wrap', marginBottom:'0.6rem' }}>
-                  <Badge status={p.status}/>
-                  <PriorityBadge priority={p.priority}/>
-                </div>
-                {p.due_date && <div style={{ fontSize:'0.8125rem', color:'var(--text3)' }}>Due: {fmtDate(p.due_date)}</div>}
-                {p.tags?.length > 0 && (
-                  <div style={{ display:'flex', gap:'0.3rem', flexWrap:'wrap', marginTop:'0.5rem' }}>
-                    {p.tags.map(tag => (
-                      <span key={tag} style={{ background:'var(--surface2)', border:'1px solid var(--border)', borderRadius:99, padding:'1px 7px', fontSize:'0.8125rem', color:'var(--text3)' }}>{tag}</span>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        )
-      }
-    </>
-  );
+  const got = useGet(['/projects']), [open, setOpen] = useState(null);
+  const watch = async (v) => { try { setOpen(await api.get(`/deliverables/${v.file_id}`)); } catch (e) { toast.error(e.message); } };
+  if (!got) return <div className="center-pad"><Spinner size="spinner-lg"/></div>;
+  const projects = got[0];
+  return <><div className="page-header"><div className="page-header-left"><h1>My Projects</h1><p className="text-sm text-muted">{plural(projects.length, 'project')}</p></div></div>
+    {!projects.length && <div className="card"><EmptyState icon={<div className="empty-state-icon"><Briefcase size={24}/></div>} title="No projects yet" description="Your projects appear here as soon as we share them with you."/></div>}
+    <div className="cv">{projects.map(p => { const l = p.videos || [], n = l.filter(v => v.stage !== 'making').length, color = p.client_color || '#3A4254'; return <section key={p.id} className="cv-project" aria-label={p.title} style={{ '--b': color, '--on-b': onColor(color) }}>
+      <header><div><h2>{p.title}</h2>{p.client_name && <p>{p.client_name}</p>}</div>{l.length > 0 && <strong>{n}<small> of {l.length} ready</small></strong>}</header>
+      {l.length > 0 && <div className="cv-bar" aria-hidden="true"><i style={{ width: `${n / l.length * 100}%` }}/></div>}
+      {(p.description || p.due_date) && <div className="cv-about">{p.description && <p>{p.description}</p>}{p.due_date && <small>Due {fmtDate(p.due_date)}</small>}</div>}
+      {l.length ? <ul>{l.map(v => <VideoTile key={v.id} v={v} onOpen={() => watch(v)}/>)}</ul> : <p className="cv-none">Videos appear here as we share them.</p>}</section>; })}</div>
+    <Modal open={!!open} onClose={() => setOpen(null)} title={open?.title} size="modal-lg">{open && <DeliverableDetail deliverable={open}/>}</Modal></>;
 };
 
 // Client invoices — show status only, no amounts

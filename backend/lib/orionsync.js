@@ -38,7 +38,7 @@ const syncBrand = async (db, brand, name, data) => {
 };
 
 const syncItems = async (db, projectId, items) => {
-  const have = (await db.query(`SELECT t.id,t.orion_item,t.orion_last,t.orion_pos,(t.assigned_to IS NOT NULL OR COALESCE(t.monetary_value,0)>0 OR EXISTS (SELECT 1 FROM task_comments c WHERE c.task_id=t.id)) AS used FROM tasks t WHERE t.project_id=$1 AND t.orion_item IS NOT NULL ORDER BY t.orion_pos`, [projectId])).rows;
+  const have = (await db.query(`SELECT t.id,t.orion_item,t.orion_last,t.orion_pos,(t.assigned_to IS NOT NULL OR COALESCE(t.monetary_value,0)>0 OR t.drive_link IS NOT NULL OR t.posted_on IS NOT NULL OR EXISTS (SELECT 1 FROM task_comments c WHERE c.task_id=t.id)) AS used FROM tasks t WHERE t.project_id=$1 AND t.orion_item IS NOT NULL ORDER BY t.orion_pos`, [projectId])).rows;
   const gone = new Set((await db.query('SELECT orion_gone FROM projects WHERE id=$1', [projectId])).rows[0]?.orion_gone || []);
   const free = new Set(have), match = new Map();
   items.forEach((it, i) => { const t = [...free].find(x => x.orion_item === key(it.name)); if (t) { match.set(i, t); free.delete(t); } });
@@ -51,7 +51,7 @@ const syncItems = async (db, projectId, items) => {
     const said = it.posted ? 'POSTED' : it.status || '', status = STATUS[said] || 'todo', t = match.get(i);
     if (!t) await db.query(`INSERT INTO tasks (title,project_id,status,completed_at,posted_at,orion_item,orion_last,orion_pos) VALUES ($1,$2,$3::text,CASE WHEN $3::text='done' THEN NOW() END,CASE WHEN $5::text='POSTED' THEN NOW() END,$4,$5::text,$6)`, [it.name, projectId, status, key(it.name), said, i]);
     else if (t.orion_item !== key(it.name) || t.orion_last !== said || t.orion_pos !== i) await db.query(`UPDATE tasks SET title=CASE WHEN orion_item<>$2::text THEN $3 ELSE title END,orion_item=$2::text,orion_pos=$4,
-      status=CASE WHEN orion_last<>$5::text THEN $6::text ELSE status END,completed_at=CASE WHEN orion_last<>$5::text AND $6::text='done' THEN COALESCE(completed_at,NOW()) ELSE completed_at END,posted_at=CASE WHEN orion_last<>$5::text AND $5::text='POSTED' THEN COALESCE(posted_at,NOW()) WHEN orion_last<>$5::text AND $6::text<>'done' THEN NULL ELSE posted_at END,orion_last=$5::text,updated_at=NOW() WHERE id=$1`, [t.id, key(it.name), it.name, i, said, status]);
+      status=CASE WHEN orion_last<>$5::text THEN $6::text ELSE status END,completed_at=CASE WHEN orion_last<>$5::text AND $6::text='done' THEN COALESCE(completed_at,NOW()) ELSE completed_at END,posted_at=CASE WHEN orion_last<>$5::text AND $5::text='POSTED' THEN COALESCE(posted_at,NOW()) WHEN orion_last<>$5::text AND $6::text<>'done' THEN NULL ELSE posted_at END,post_id=CASE WHEN orion_last<>$5::text AND $6::text<>'done' THEN NULL ELSE post_id END,posted_on=CASE WHEN orion_last<>$5::text AND $6::text<>'done' THEN NULL ELSE posted_on END,orion_last=$5::text,updated_at=NOW() WHERE id=$1`, [t.id, key(it.name), it.name, i, said, status]);
   }
   // Gone from Trello: an untouched task goes too; one someone was given, is paid for or talked about stays as a normal task
   for (const t of free) await db.query(t.used ? 'UPDATE tasks SET orion_item=NULL WHERE id=$1' : 'DELETE FROM tasks WHERE id=$1', [t.id]);

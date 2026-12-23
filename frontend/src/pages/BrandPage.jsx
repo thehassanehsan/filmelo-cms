@@ -5,7 +5,8 @@ import { useAuth } from '../context/AuthContext';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { Art } from '../components/Art';
 import { artFor } from '../lib/art';
-import { ExternalLink, Instagram, Plus } from '../lib/icons';
+import { ProjectPortal } from '../components/Portal';
+import { ExternalLink, Eye, Instagram, Plus } from '../lib/icons';
 import { addDays, tasksChanged, today } from '../lib/tasks';
 import { WEEK, daysText, mondayOf, usePosting } from '../lib/posting';
 import { homePath } from '../lib/worlds';
@@ -56,10 +57,11 @@ const useSections = ({ b, setB, plan, save, load }) => {
 
 // This month's project first; the others are one tap away, and a new one starts right here
 const BrandWork = ({ b, cards, now, team, admin, kind }) => {
-  const { setPanel } = useWorkspace(), stat = kind === 'static', own = cards.filter(c => c.project_id || /^project\b/i.test(c.title)), [pick, setPick] = useState(null), id = [pick, now].find(x => own.some(c => c.id === x)) || own.find(c => c.stage !== 'done')?.id || own[0]?.id;
+  const { setPanel } = useWorkspace(), [sees, setSees] = useState(false), stat = kind === 'static', own = cards.filter(c => c.project_id || /^project\b/i.test(c.title)), [pick, setPick] = useState(null), id = [pick, now].find(x => own.some(c => c.id === x)) || own.find(c => c.stage !== 'done')?.id || own[0]?.id;
   const add = admin && b.client_id && <button className="btn btn-secondary new-project" onClick={() => setPanel({ create: { kind: 'project', client_id: b.client_id } })}><Plus size={18} strokeWidth={3}/> New project</button>;
   if (!id) return <><Nothing>No project yet for this brand.</Nothing>{add}</>;
-  return <><div className="which-row"><div className="which" role="group" aria-label="Which project">{own.slice(0, 8).map(c => <button key={c.id} style={cardStyle(c)} aria-pressed={c.id === id} onClick={() => setPick(c.id)}>{c.title}<b>{stat ? `${c.statics_done || 0}/${c.statics || 0}` : `${c.videos_done}/${c.videos}`}</b></button>)}</div>{add}</div><CardVideos key={id} id={id} team={team} kind={kind}/></>;
+  const portal = admin && <button className="btn btn-secondary new-project" onClick={() => setSees(true)}><Eye size={18}/> What the client sees</button>, at = own.find(c => c.id === id);
+  return <>{sees && at?.project_id && <Modal open onClose={() => setSees(false)} title={`What the client sees: ${at.title}`} size="modal-task"><div className="modal-body"><ProjectPortal id={at.project_id}/></div></Modal>}<div className="which-row"><div className="which" role="group" aria-label="Which project">{own.slice(0, 8).map(c => <button key={c.id} style={cardStyle(c)} aria-pressed={c.id === id} onClick={() => setPick(c.id)}>{c.title}<b>{stat ? `${c.statics_done || 0}/${c.statics || 0}` : `${c.videos_done}/${c.videos}`}</b></button>)}</div>{portal}{add}</div><CardVideos key={id} id={id} team={team} kind={kind}/></>;
 };
 
 // Everything we know about the brand, all of it changeable

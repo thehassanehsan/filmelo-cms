@@ -20,8 +20,8 @@ const progress = async (user, brands) => {
     return [b.id, { p: (named.length ? named : plain).sort((x, y) => String(y.due_date || '').localeCompare(String(x.due_date || '')) || y.created_at - x.created_at)[0], named: !!named.length }];
   }));
   const ids = [...chosen.values()].map(c => c.p?.id).filter(Boolean);
-  const tasks = ids.length ? (await pool.query('SELECT id,project_id,title,status,assigned_to IS NULL AS nobody,orion_last,kind,posted_at IS NOT NULL AS posted FROM tasks WHERE project_id=ANY($1) ORDER BY orion_pos NULLS LAST,created_at', [ids])).rows : [];
-  const line = (t) => ({ id: t.id, title: t.title, status: t.status, posted: t.status === 'done' && t.posted });
+  const tasks = ids.length ? (await pool.query('SELECT id,project_id,title,status,assigned_to IS NULL AS nobody,orion_last,kind,posted_at IS NOT NULL AS posted,posted_on FROM tasks WHERE project_id=ANY($1) ORDER BY orion_pos NULLS LAST,created_at', [ids])).rows : [];
+  const line = (t) => ({ id: t.id, title: t.title, status: t.status, posted: t.status === 'done' && t.posted, on: t.status === 'done' && t.posted ? t.posted_on : null });
   return list.map(b => {
     const { p, named } = chosen.get(b.id), every = p ? tasks.filter(t => t.project_id === p.id) : [], own = every.filter(t => t.kind !== 'static'), stat = every.filter(t => t.kind === 'static'), n = (s) => own.filter(t => t.status === s).length, done = n('done');
     // this month's project is measured against what Instagram shows went out this month, plus days someone ticked as live that Instagram hasn't told us about

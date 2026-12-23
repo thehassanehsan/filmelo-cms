@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { api } from '../utils/api';
 import { useAuth } from '../context/AuthContext';
 import { useGet } from '../lib/useGet';
@@ -22,8 +23,9 @@ const StepsEditor = ({ steps, onSaved, onClose }) => {
 
 // One day at a time: how many brands are out, who is still to go, who is done
 export const PostingPage = () => {
-  const { user } = useAuth(), now = today(), [from, setFrom] = useState(mondayOf(now)), { data, load, save, setSteps } = usePosting(from), got = useGet(['/brands', '/brands/progress']), brands = got?.[0], [picked, setPicked] = useState(now), [editing, setEditing] = useState(false);
-  const days = Array.from({ length: 7 }, (_, i) => addDays(from, i)), aimed = useRef('');
+  const { user } = useAuth(), now = today(), [params] = useSearchParams(), want = /^\d{4}-\d\d-\d\d$/.test(params.get('day') || '') ? params.get('day') : null, [from, setFrom] = useState(mondayOf(want || now)), { data, load, save, setSteps } = usePosting(from), got = useGet(['/brands', '/brands/progress']), brands = got?.[0], [picked, setPicked] = useState(want || now), [editing, setEditing] = useState(false);
+  const days = Array.from({ length: 7 }, (_, i) => addDays(from, i)), aimed = useRef(want ? mondayOf(want) : '');
+  useEffect(() => { if (want) { aimed.current = mondayOf(want); setFrom(mondayOf(want)); setPicked(want); } }, [want]);
   // Open on the first day from today that still has something to post, or else the first day with posts
   useEffect(() => { if (!data || aimed.current === from) return; aimed.current = from; const of = (d, f) => data.slots.some(x => x.date === d && x.status !== 'skipped' && f(x)); setPicked(days.find(d => d >= now && of(d, x => !isPosted(x))) || days.find(d => of(d, () => true)) || (days.includes(now) ? now : days[0])); }, [data, from]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!data || !brands) return <div className="center-pad"><Spinner size="spinner-lg"/></div>;
