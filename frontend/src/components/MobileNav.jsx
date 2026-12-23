@@ -16,8 +16,8 @@ import { Avatar } from './ui';
 export const MobileNav = () => {
   const { user } = useAuth(), { setPanel } = useWorkspace(), staff = user.role !== 'client';
   const on = activeItem(user, useLocation().pathname), items = staff ? mainItems(user).filter(inBar) : mainItems(user), rest = staff && on && !items.some(i => i.label === on);
-  const links = items.map(p => <Link key={p.label} to={p.to} data-tour={`nav-${p.label.toLowerCase()}`} data-w={p.tone} className={on === p.label ? 'active' : ''} aria-current={on === p.label ? 'page' : undefined}><i><p.icon size={24}/></i>{p.label}</Link>);
-  if (user.role === 'admin') links.splice(3, 0, <button key="+" className="dock-add" data-tour="new" onClick={() => setPanel('create')} aria-label="New task"><Plus size={26}/></button>);
+  const links = items.map(p => <Link key={p.label} to={p.to} data-tour={`nav-${p.key || p.label.toLowerCase()}`} data-w={p.tone} className={on === p.label ? 'active' : ''} aria-current={on === p.label ? 'page' : undefined}><i><p.icon size={24}/></i>{p.label}</Link>);
+  if (user.role === 'admin') links.splice(3, 0, <button key="+" className="dock-add" data-tour="new" onClick={() => setPanel('create')} aria-label="New task, project or brand"><Plus size={26}/></button>);
   if (staff) links.push(<button key="more" data-tour="menu" className={`dock-more ${rest ? 'active' : ''}`} onClick={() => setPanel('menu')}><i><Menu size={24}/></i>More</button>);
   return <nav className="dock" aria-label="Main">{links}</nav>;
 };

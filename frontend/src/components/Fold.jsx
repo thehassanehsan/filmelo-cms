@@ -37,6 +37,6 @@ export const Line = ({ to, onClick, face, name, note, end, late, children, done 
 
 
 // Where a video is on its way to finished
-const STAGES = ['todo', 'in_progress', 'review', 'done'], NAMES = ['To do', 'Underway', 'Review', 'Completed'];
+const STAGES = ['todo', 'in_progress', 'review', 'done', 'posted'], NAMES = ['To do', 'Underway', 'Review', 'Completed', 'Posted'];
 export const Stage = ({ status }) => { const at = Math.max(0, STAGES.indexOf(status)); return <span className={`vid-stage s-${STAGES[at]}`}>{NAMES[at]}</span>; };
 export const Meter = ({ done, total }) => !total ? null : <span className="meter" role="img" aria-label={`${done} of ${total} finished`}><i style={{ '--done': total ? done / total : 0 }}/><em>{done}/{total}</em></span>;

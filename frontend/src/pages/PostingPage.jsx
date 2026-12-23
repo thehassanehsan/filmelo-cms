@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight, Plus, Sliders, X } from '../lib/icons';
 import { addDays, prettyDay, toDate, today } from '../lib/tasks';
 import { WEEK, isPosted, mondayOf, usePosting } from '../lib/posting';
 import { PostCard } from '../components/PostCard';
+import { madeBy } from '../components/PostedLists';
 import { Modal, Spinner, plural, toast } from '../components/ui';
 
 const StepsEditor = ({ steps, onSaved, onClose }) => {
@@ -21,14 +22,14 @@ const StepsEditor = ({ steps, onSaved, onClose }) => {
 
 // One day at a time: how many brands are out, who is still to go, who is done
 export const PostingPage = () => {
-  const { user } = useAuth(), now = today(), [from, setFrom] = useState(mondayOf(now)), { data, load, save, setSteps } = usePosting(from), got = useGet(['/brands']), brands = got?.[0], [picked, setPicked] = useState(now), [editing, setEditing] = useState(false);
+  const { user } = useAuth(), now = today(), [from, setFrom] = useState(mondayOf(now)), { data, load, save, setSteps } = usePosting(from), got = useGet(['/brands', '/brands/progress']), brands = got?.[0], [picked, setPicked] = useState(now), [editing, setEditing] = useState(false);
   const days = Array.from({ length: 7 }, (_, i) => addDays(from, i)), aimed = useRef('');
   // Open on the first day from today that still has something to post, or else the first day with posts
   useEffect(() => { if (!data || aimed.current === from) return; aimed.current = from; const of = (d, f) => data.slots.some(x => x.date === d && x.status !== 'skipped' && f(x)); setPicked(days.find(d => d >= now && of(d, x => !isPosted(x))) || days.find(d => of(d, () => true)) || (days.includes(now) ? now : days[0])); }, [data, from]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!data || !brands) return <div className="center-pad"><Spinner size="spinner-lg"/></div>;
   const steps = data.checklist, by = Object.fromEntries(brands.map(b => [b.id, b])), all = data.slots.filter(s => by[s.brand_id]), here = from === mondayOf(now), name = (d) => WEEK[toDate(d).getDay()];
   const of = (d) => { const l = all.filter(s => s.date === d && s.status !== 'skipped'); return { l, out: l.filter(isPosted), left: l.filter(s => !isPosted(s)) }; };
-  const day = of(picked), off = all.filter(s => s.date === picked && s.status === 'skipped'), sort = (a, b) => by[a.brand_id].name.localeCompare(by[b.brand_id].name), card = (s) => <PostCard key={s.brand_id + s.date} slot={s} brand={by[s.brand_id]} steps={steps} save={save} reload={load} last={day.left.length === 1}/>;
+  const day = of(picked), off = all.filter(s => s.date === picked && s.status === 'skipped'), sort = (a, b) => by[a.brand_id].name.localeCompare(by[b.brand_id].name), card = (s) => <PostCard key={s.brand_id + s.date} slot={s} brand={by[s.brand_id]} steps={steps} save={save} reload={load} last={day.left.length === 1} made={picked.slice(0, 7) === now.slice(0, 7) ? madeBy(got[1].find(m => m.brand_id === s.brand_id)) : []}/>;
   return (
     <div className="posting one-day">
       <div className="wk-top"><h2>{here ? 'This week' : `${prettyDay(from, { day: 'numeric', month: 'short' })} to ${prettyDay(days[6], { day: 'numeric', month: 'short' })}`}</h2>

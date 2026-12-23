@@ -39,8 +39,16 @@ the moving video wall on Home (`components/Wall.jsx`, never shows hidden clients
 
 Recent pieces:
 - Months (`backend/lib/months.js`): unfinished lines on old monthly Trello cards that nobody was given are `leftover`.
-  They don't count as work anywhere; they wait under Tasks, "Left from earlier months". Progress uses this month's card only.
-- Video steps (`lib/steps.js`): To do, Underway, Review, Ready, Posted. Same words and colours everywhere.
+  They don't count as work anywhere and only show inside their own old card. Progress uses this month's card only.
+- Stages: To do, Underway, Review, Completed, Posted. In the database Posted is `status='done'` plus `posted_at`, so pay
+  and progress never change with it; the API takes and gives `status: 'posted'` / `posted: true` (`stageOf` in `lib/tasks.js`).
+  It turns on by itself when ORION sees the video on Instagram, or by hand.
+- The board (`pages/TrelloPage.jsx`, `routes/board.js`): every editor sees every brand that isn't hidden, and takes free videos
+  (`POST /tasks/:id/take`, first one wins, one person per video; `/drop` puts it back). Tasks never lists work without a person.
+  Editors: Board and My tasks (By brand, List, By stage, Week) are separate places. Other brand pages stay limited to their own.
+- Projects hold videos and static posts (`tasks.kind`). The New button makes a task, a project or a brand (`components/NewTask.jsx`).
+  A project made here joins Trello's card of the same name instead of doubling (`lib/orionsync.js`).
+- Posts can have the team's own name (`posts.alias`), shown everywhere instead of the caption.
 - Posts: ticking live means posted; the rest of the checklist is extras. Each day shows posted/total.
 - Owed (`routes/pay.js`, table `payouts`): approved work less what was marked as paid. It only keeps the record.
 - Work done (`pages/WorkDone.jsx`, `routes/work.js`, `lib/drivefiles.js`): everything made for a client,

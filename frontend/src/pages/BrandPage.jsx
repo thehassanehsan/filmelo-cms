@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../utils/api';
 import { useAuth } from '../context/AuthContext';
+import { useWorkspace } from '../context/WorkspaceContext';
 import { Art } from '../components/Art';
 import { artFor } from '../lib/art';
-import { ExternalLink, Instagram } from '../lib/icons';
+import { ExternalLink, Instagram, Plus } from '../lib/icons';
 import { addDays, tasksChanged, today } from '../lib/tasks';
 import { WEEK, daysText, mondayOf, usePosting } from '../lib/posting';
 import { homePath } from '../lib/worlds';
@@ -43,7 +44,8 @@ const useSections = ({ b, setB, plan, save, load }) => {
   const days = async (d) => { const next = b.posting_days.includes(d) ? b.posting_days.filter(x => x !== d) : [...b.posting_days, d]; try { const r = await api.put(`/brands/${b.id}`, { posting_days: next }); setB(o => ({ ...o, ...r, projects: o.projects })); load(); } catch (e) { toast.error(e.message); } };
   const figures = [p?.total ? ['Pieces ready', <>{p.done}<small>/{p.total}</small></>] : null, b.posted ? ['Posted this month', b.posted.total] : null, b.posted?.views ? ['Views this month', big(b.posted.views)] : null, b.followers ? ['Followers', big(b.followers)] : null].filter(Boolean);
   return { folds: <>
-        <Fold id="month" label="Videos" count={month?.total ? `${month.edited}/${month.total}` : null} hint={month?.project ? `${month.project.title}. Tap a video to change anything about it.` : 'Every video and where it is'}><BrandVideos b={b} cards={cards} now={month?.project?.card_id} team={team} admin={admin}/></Fold>
+        <Fold id="month" label="Videos" count={month?.total ? `${month.edited}/${month.total}` : null} hint={month?.project ? `${month.project.title}. Tap a video to change anything about it.` : 'Every video and where it is'}><BrandWork b={b} cards={cards} now={month?.project?.card_id} team={team} admin={admin}/></Fold>
+        <Fold id="statics" label="Static posts" count={month?.statics?.length ? `${month.statics.filter(t => t.status === 'done').length}/${month.statics.length}` : null} hint="Designs and pictures for each project"><BrandWork kind="static" b={b} cards={cards} now={month?.project?.card_id} team={team} admin={admin}/></Fold>
         <Fold id="posting" label="Posts" hint={`Coming, then posted. ${daysText(b.posting_days)}`}><h3 className="posts-h">Coming</h3>{slots.length ? slots.map(s => <PostCard key={s.date} slot={s} brand={b} steps={plan.checklist} save={save} reload={load} showDay startOpen={s.date === today()}/>) : <Nothing>No posts planned for these two weeks.</Nothing>}{admin && <div className="card days-card"><b>Posting days</b><div className="days-pick">{[1, 2, 3, 4, 5, 6, 0].map(d => <button key={d} aria-pressed={b.posting_days.includes(d)} aria-label={WEEK[d]} onClick={() => days(d)}>{WEEK[d].slice(0, 2)}</button>)}</div></div>}{b.linked && !feed && <><h3 className="posts-h">Posted</h3><Library brand={b.id}/></>}</Fold>
         {figures.length > 0 && <Fold id="numbers" label="Numbers" hint="Read from Instagram, so they always match the real account"><div className="figures">{figures.map(([l, v]) => <div key={l}><b>{typeof v === 'string' || typeof v === 'number' ? <Roll value={v}/> : v}</b><span>{l}</span></div>)}</div></Fold>}
         {files.length > 0 && <Fold id="files" label="Files" count={files.length} hint="Finished videos and designs" all={['All files', `${home}/deliverables`]}><FileLines list={files} base={home}/></Fold>}
@@ -52,12 +54,12 @@ const useSections = ({ b, setB, plan, save, load }) => {
       </> };
 };
 
-// This month's videos first; other cards with videos are one tap away
-const BrandVideos = ({ b, cards, now, team, admin }) => {
-  const with_ = cards.filter(c => c.videos > 0), [pick, setPick] = useState(null), id = pick || (cards.some(c => c.id === now) ? now : with_[0]?.id), [busy, setBusy] = useState(false);
-  const first = async () => { setBusy(true); try { const c = await api.post('/board/cards', { title: `Project ${new Date().toLocaleDateString('en-GB', { month: 'long' })}`, list: b.id }); setPick(c.id); tasksChanged(); } catch (e) { toast.error(e.message); } finally { setBusy(false); } };
-  if (!id) return <><Nothing>No videos are planned for this brand yet.</Nothing>{admin && <button className="btn btn-primary" style={{ justifySelf: 'start' }} disabled={busy} onClick={first}>Start this month’s project</button>}</>;
-  return <>{with_.length > 1 && <div className="which" role="group" aria-label="Which project">{with_.slice(0, 8).map(c => <button key={c.id} style={cardStyle(c)} aria-pressed={c.id === id} onClick={() => setPick(c.id)}>{c.title}<b>{c.videos_done}/{c.videos}</b></button>)}</div>}<CardVideos key={id} id={id} team={team}/></>;
+// This month's project first; the others are one tap away, and a new one starts right here
+const BrandWork = ({ b, cards, now, team, admin, kind }) => {
+  const { setPanel } = useWorkspace(), stat = kind === 'static', own = cards.filter(c => c.project_id || /^project\b/i.test(c.title)), [pick, setPick] = useState(null), id = [pick, now].find(x => own.some(c => c.id === x)) || own.find(c => c.stage !== 'done')?.id || own[0]?.id;
+  const add = admin && b.client_id && <button className="btn btn-secondary new-project" onClick={() => setPanel({ create: { kind: 'project', client_id: b.client_id } })}><Plus size={18} strokeWidth={3}/> New project</button>;
+  if (!id) return <><Nothing>No project yet for this brand.</Nothing>{add}</>;
+  return <><div className="which-row"><div className="which" role="group" aria-label="Which project">{own.slice(0, 8).map(c => <button key={c.id} style={cardStyle(c)} aria-pressed={c.id === id} onClick={() => setPick(c.id)}>{c.title}<b>{stat ? `${c.statics_done || 0}/${c.statics || 0}` : `${c.videos_done}/${c.videos}`}</b></button>)}</div>{add}</div><CardVideos key={id} id={id} team={team} kind={kind}/></>;
 };
 
 // Everything we know about the brand, all of it changeable

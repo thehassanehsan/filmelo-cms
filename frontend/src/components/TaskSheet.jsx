@@ -8,20 +8,21 @@ import { useWorkspace } from '../context/WorkspaceContext';
 import { useGet } from '../lib/useGet';
 import { celebrate } from '../lib/celebrate';
 import { play } from '../lib/sound';
-import { COLS, dueDay, dueLabel, prettyDay, tasksChanged } from '../lib/tasks';
+import { COLS, atStage, dueDay, dueLabel, prettyDay, stageOf, tasksChanged } from '../lib/tasks';
 import { finished } from '../lib/payday';
 import { EditField } from './EditField';
 import { ForWhom, When, Who } from './TaskPicks';
+import { dropTask } from '../lib/take';
 import { isLate } from './TaskLine';
 import { Avatar, Confirm, Modal, PrivateTag, Spinner, fmtCurrency, timeAgo, toast } from './ui';
 
 // The one obvious next step from where a task is now
-export const nextStep = (t, admin) => ({ todo: { to: 'in_progress', label: 'Start' }, in_progress: { to: 'review', label: 'Send for review' }, review: admin ? { to: 'done', label: 'Approve' } : null })[t.status] || null;
+export const nextStep = (t, admin) => t.posted ? null : ({ todo: { to: 'in_progress', label: 'Start' }, in_progress: { to: 'review', label: 'Send for review' }, review: admin ? { to: 'done', label: 'Approve' } : null, done: admin && t.client_id ? { to: 'posted', label: 'Mark posted' } : null })[t.status] || null;
 
-// Where it is, as four big steps
-export const StageBar = ({ status, onPick }) => {
-  const at = COLS.findIndex(c => c.key === status);
-  return <div className="stagebar" role="group" aria-label="Stage">{COLS.map((c, i) => <button type="button" key={c.key} className={`${i < at ? 'past' : ''} st-${c.key}`} aria-pressed={i === at} onClick={(e) => i !== at && onPick(c.key, e)}><i>{i < at || (i === at && c.key === 'done') ? <Check size={16} strokeWidth={3}/> : i + 1}</i>{c.label}</button>)}</div>;
+// Where it is, as big steps
+export const StageBar = ({ status, onPick, cols = COLS }) => {
+  const at = cols.findIndex(c => c.key === status);
+  return <div className={`stagebar n${cols.length}`} role="group" aria-label="Stage">{cols.map((c, i) => <button type="button" key={c.key} className={`${i < at ? 'past' : ''} st-${c.key}`} aria-pressed={i === at} onClick={(e) => i !== at && onPick(c.key, e)}><i>{i < at || (i === at && ['done', 'posted'].includes(c.key)) ? <Check size={16} strokeWidth={3}/> : i + 1}</i>{c.label}</button>)}</div>;
 };
 
 // One row that opens its choices in place
@@ -36,13 +37,13 @@ export const TaskSheet = ({ id, onClose }) => {
   useEffect(() => { let on = true; const get = () => api.get(`/tasks/${id}`).then(x => { if (on) { setT(x); setNotes(x.comments || []); } }).catch(e => { if (on) { toast.error(e.status === 404 ? 'That task is no longer here' : e.message); close.current(); } }); get(); window.addEventListener('fm:tasks', get); return () => { on = false; window.removeEventListener('fm:tasks', get); }; }, [id]);
 
   const save = useCallback(async (patch, after) => {
-    const before = t; setT(o => ({ ...o, ...patch }));
+    const before = t; setT(o => ({ ...o, ...patch, ...(patch.status && atStage(patch.status)) }));
     try { const r = await api.put(`/tasks/${id}`, patch); setT(o => ({ ...o, ...r })); tasksChanged(); after?.(r); return true; }
     catch (e) { setT(before); toast.error(e.message); return false; }
   }, [id, t]);
   const stage = (status, e) => {
     const before = t, r = e?.currentTarget?.getBoundingClientRect();
-    if (status === 'done') celebrate(r && r.left + r.width / 2, r && r.top); else play('stage', COLS.findIndex(c => c.key === status));
+    if (['done', 'posted'].includes(status)) celebrate(r && r.left + r.width / 2, r && r.top); else play('stage', COLS.findIndex(c => c.key === status));
     save({ status }, r => { if (before.status !== 'done') finished(r, user); });
   };
   if (!t) return <Modal open onClose={onClose} title="Task"><div className="center-pad"><Spinner/></div></Modal>;
@@ -54,7 +55,7 @@ export const TaskSheet = ({ id, onClose }) => {
     <Modal open onClose={onClose} title={t.title} size={`modal-task ${admin ? 'own-title' : ''}`}>
       <div className="task-sheet">
         {admin && <EditField big area rows={1} label="Name of the task" required maxLength={255} value={t.title} onSave={v => save({ title: v })}/>}
-        <StageBar status={t.status} onPick={stage}/>
+        <StageBar status={stageOf(t)} onPick={stage}/>
         {next && <div className="task-next"><button className="btn btn-primary btn-lg" onClick={e => stage(next.to, e)}>{next.label} <ArrowRight size={18}/></button>{t.status === 'review' && <button className="btn btn-secondary btn-lg" onClick={e => stage('in_progress', e)}>Needs changes</button>}</div>}
         {!next && t.status === 'review' && <p className="task-wait"><Hourglass size={20}/> Waiting for someone to approve it.</p>}
         <div className="task-rows">
@@ -72,7 +73,7 @@ export const TaskSheet = ({ id, onClose }) => {
         {open === 'more' && <section className="task-extra">
           <div className="picks">{admin && <button type="button" className="pick" aria-pressed={t.priority === 'urgent'} onClick={() => save({ priority: t.priority === 'urgent' ? 'medium' : 'urgent' })}><Flame size={18}/> Urgent</button>}
             {t.status !== 'done' && <button type="button" className="pick" onClick={() => { onClose(); startFocus(t); }}><Timer size={18}/> Focus timer</button>}
-            {t.card_id && <Link className="pick" to={`${homePath(user.role)}/trello?card=${t.card_id}`} onClick={onClose}><Trello size={18}/> See its card</Link>}</div>
+            {!admin && t.client_id && ['todo', 'in_progress'].includes(t.status) && <button type="button" className="pick" onClick={() => { onClose(); dropTask(t); }}>Put it back on the board</button>}{t.card_id && <Link className="pick" to={`${homePath(user.role)}/trello?card=${t.card_id}`} onClick={onClose}><Trello size={18}/> See its card</Link>}</div>
           {admin && <><EditField area label="Details" value={t.description} rows={3} onSave={v => save({ description: v })}/>
             <EditField area label="Note for the team" value={t.notes} rows={2} onSave={v => save({ notes: v })}/>
             <button type="button" className="btn btn-danger" onClick={() => setDel(true)}><Trash2 size={16}/> Delete task</button></>}

@@ -17,7 +17,7 @@ const count = (l) => { const n = l.filter(isOpen).length; return n ? `${n} to do
 export const PlannerPage = () => {
   const { user } = useAuth(), isAdmin = user.role === 'admin', { tasks, loading, setStatus, plan } = useTasks(), now = today();
   const [start, setStart] = useState(monday(now)), [team, setTeam] = useState(null), [past, setPast] = useState(false), { setTaskId } = useWorkspace();
-  const mine = tasks.filter(t => t.assigned_to === user.id), showTeam = isAdmin && (team ?? (!loading && mine.length === 0)), list = isAdmin && !showTeam ? mine : tasks;
+  const mine = tasks.filter(t => t.assigned_to === user.id), showTeam = isAdmin && (team ?? (!loading && mine.length === 0)), list = isAdmin && !showTeam ? mine : tasks.filter(t => t.assigned_to);
   const days = Array.from({ length: 7 }, (_, i) => addDays(start, i)), here = start === monday(now), sort = (a, b) => !isOpen(a) - !isOpen(b) || byPriority(a, b);
   const on = (d) => list.filter(t => workDay(t) === d && (d >= now || !isOpen(t))).sort(sort), late = here ? list.filter(t => isOpen(t) && workDay(t) && workDay(t) < now).sort(byPriority) : [], loose = list.filter(t => isOpen(t) && !workDay(t)).sort(byPriority), before = days.filter(d => d < now), gone = before.reduce((n, d) => n + on(d).length, 0);
   const toggle = (t, e) => setStatus(t, isOpen(t) ? 'done' : 'todo', pointOf(e));

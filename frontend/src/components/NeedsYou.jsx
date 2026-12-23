@@ -1,8 +1,9 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { api } from '../utils/api';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { Check, ChevronDown, Redo } from '../lib/icons';
+import { ArrowRight, Check, ChevronDown, Redo } from '../lib/icons';
 import { KINDS, kindStyle } from '../lib/kinds';
 import { play } from '../lib/sound';
 import { byPriority, dueDay, prettyDay, tasksChanged, today, workDay } from '../lib/tasks';
@@ -16,7 +17,7 @@ import { PrivateTag, toast } from './ui';
 const soonest = (a, b) => (dueDay(a) || '9').localeCompare(dueDay(b) || '9') || byPriority(a, b), row = (t) => ({ key: t.id, t });
 const when = (s) => s.days === 0 ? 'goes out today' : s.days === 1 ? 'goes out tomorrow' : `goes out ${prettyDay(s.date, { weekday: 'long' })}`;
 
-// Everything that needs this person, sorted into at most four piles. Nothing sits in two of them.
+// Everything that needs this person, sorted into at most three piles. Nothing sits in two of them.
 export const needs = ({ tasks, coming, brands, user }) => {
   const admin = user.role === 'admin', now = today(), open = tasks.filter(isOpen), mine = open.filter(t => t.assigned_to === user.id), posts = coming.filter(s => !s.ready && brands.some(b => b.id === s.brand_id)).map(s => ({ key: `${s.brand_id}${s.date}`, s, brand: brands.find(b => b.id === s.brand_id) }));
   const get = { id: 'posting', label: 'Get ready', say: (n) => n === 1 ? 'Get 1 brand’s next video ready' : `Get the next video ready for ${n} brands`, do: 'These brands post soon. Press Ready once the video is there.', none: 'Every coming post has its video.', list: posts };
@@ -24,10 +25,10 @@ export const needs = ({ tasks, coming, brands, user }) => {
     const due = mine.filter(t => t.status !== 'review' && workDay(t) && workDay(t) <= now).sort(soonest);
     return [{ id: 'due', label: 'Do today', say: (n) => `Finish ${n} ${n === 1 ? 'video' : 'videos'} today`, do: 'Tap the box when it’s done, or open it to send it for review.', none: 'Nothing is due today.', list: due.map(row) }, { id: 'tasks', label: 'Up next', say: (n) => `${n} ${n === 1 ? 'video' : 'videos'} up next`, quiet: true, do: 'Nothing to rush. Soonest first.', none: 'Nothing else is waiting.', list: mine.filter(t => t.status !== 'review' && !due.includes(t)).sort(soonest).map(row) }, get];
   }
-  const review = open.filter(t => t.status === 'review').sort(soonest), rest = open.filter(t => t.status !== 'review'), nobody = rest.filter(t => !t.assigned_to).sort(soonest);
+  const review = open.filter(t => t.status === 'review').sort(soonest), rest = open.filter(t => t.status !== 'review');
   return [{ id: 'review', label: 'Review', say: (n) => `Review ${n} finished ${n === 1 ? 'video' : 'videos'}`, do: 'Watch it, then approve it or send it back.', none: 'Nothing to review.', list: review.map(row) },
     { id: 'due', label: 'Due', say: (n) => `Check ${n} ${n === 1 ? 'video that is' : 'videos that are'} due or late`, do: 'Tap the box when it’s done, or the person to hand it over.', none: 'Nothing is late or due today.', list: rest.filter(t => t.assigned_to && workDay(t) && workDay(t) <= now).sort(soonest).map(row) },
-    get, { id: 'nobody', label: 'Assign', say: (n) => `Give ${n} ${n === 1 ? 'video' : 'videos'} to someone`, do: 'Nobody has these yet. Press Assign and choose a person.', none: 'Everything has a person.', list: nobody.map(row) }];
+    get];
 };
 
 // The list of what to do, in order. Each line says the job in words; press it and the work opens underneath.
@@ -48,5 +49,6 @@ export const NeedsYou = ({ groups, setStatus, admin }) => {
       <button className="todo-head" aria-expanded={on} onClick={() => { setPick(on ? 'shut' : g.id); setAll(false); }}><i><Icon size={26}/></i><span><b>{g.say(g.list.length)}</b>{on && <small>{g.do}</small>}</span><ChevronDown size={22}/></button>
       {on && <div className="needs-body"><ul><AnimatePresence initial={false}>{g.list.slice(0, all ? 60 : N).map(x => line(g, x))}</AnimatePresence></ul>{g.list.length > N && <button className="few-more" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${g.list.length}`}</button>}</div>}</div>; })}
     {live.length > 0 && clear.length > 0 && <p className="todo-clear"><Check size={18} strokeWidth={3.5}/> {clear.map(g => g.none).join(' ')}</p>}
+    {!admin && !live.some(g => ['due', 'tasks'].includes(g.id)) && <Link className="btn btn-primary btn-lg todo-board" to="/professional/trello">Pick a video from the board <ArrowRight size={18}/></Link>}
     {!live.length && <Buddy mood="cheer" size={84}/>}</section>;
 };

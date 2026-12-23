@@ -478,6 +478,14 @@ const initDB = async () => {
       `CREATE INDEX IF NOT EXISTS payouts_user ON payouts (user_id)`,
       // how many videos a month's Trello card promises, even before they are named
       `ALTER TABLE projects ADD COLUMN IF NOT EXISTS orion_planned INT`,
+      // finished is one thing, out on Instagram is another
+      `ALTER TABLE tasks ADD COLUMN IF NOT EXISTS posted_at TIMESTAMPTZ`,
+      `UPDATE tasks SET posted_at=COALESCE(completed_at,NOW()) WHERE orion_last='POSTED' AND status='done' AND posted_at IS NULL AND NOT EXISTS (SELECT 1 FROM app_settings WHERE key='posted_stage')`,
+      `INSERT INTO app_settings (key,value) VALUES ('posted_stage','true'::jsonb) ON CONFLICT DO NOTHING`,
+      // a project holds videos and static posts
+      `ALTER TABLE tasks ADD COLUMN IF NOT EXISTS kind VARCHAR(10) NOT NULL DEFAULT 'video'`,
+      // the name the team gives a post, shown instead of its caption
+      `ALTER TABLE posts ADD COLUMN IF NOT EXISTS alias VARCHAR(120)`,
       // the character someone made for themselves
       `ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar JSONB`,
     ];

@@ -5,7 +5,7 @@ import { play } from './sound';
 import { celebrate } from './celebrate';
 import { finished } from './payday';
 import { useAuth } from '../context/AuthContext';
-import { COLS, savePlan } from './tasks';
+import { COLS, atStage, savePlan, stageOf } from './tasks';
 
 // Tasks with instant updates: the screen changes first, and rolls back if the server says no
 export const useTasks = () => {
@@ -26,13 +26,13 @@ export const useTasks = () => {
   const patch = (id, change) => setTasks(list => list.map(t => t.id === id ? { ...t, ...change } : t));
 
   const setStatus = useCallback(async (task, status, point) => {
-    if (task.status === status) return;
-    patch(task.id, { status });
-    if (status === 'done') celebrate(point?.x, point?.y); else play('stage', COLS.findIndex(c => c.key === status));
+    const from = stageOf(task), was = atStage(from); if (from === status) return;
+    patch(task.id, atStage(status));
+    if (status === 'done' || status === 'posted') celebrate(point?.x, point?.y); else play('stage', COLS.findIndex(c => c.key === status));
     try {
-      const saved = await api.put(`/tasks/${task.id}`, { status }); patch(task.id, saved); finished(saved, user);
-      toast.success(`Moved to ${COLS.find(c => c.key === status).label}`, { label: 'Undo', run: () => setStatus({ ...task, status }, task.status) });
-    } catch (err) { patch(task.id, { status: task.status }); toast.error(err.message); }
+      const saved = await api.put(`/tasks/${task.id}`, { status }); patch(task.id, saved); if (was.status !== 'done') finished(saved, user);
+      toast.success(`Moved to ${COLS.find(c => c.key === status).label}`, { label: 'Undo', run: () => setStatus({ ...task, ...atStage(status) }, from) });
+    } catch (err) { patch(task.id, was); toast.error(err.message); }
   }, [user]);
 
   const plan = useCallback(async (task, day) => {

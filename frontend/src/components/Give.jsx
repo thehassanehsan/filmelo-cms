@@ -4,7 +4,8 @@ import { useAuth } from '../context/AuthContext';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { useGet } from '../lib/useGet';
 import { play } from '../lib/sound';
-import { tasksChanged } from '../lib/tasks';
+import { isFree, tasksChanged } from '../lib/tasks';
+import { takeTask } from '../lib/take';
 import { Plus } from '../lib/icons';
 import { Avatar, Modal, Spinner, fmtCurrency, toast } from './ui';
 
@@ -12,8 +13,9 @@ const hold = (e) => e.stopPropagation(), still = { onPointerDown: hold, onMouseD
 
 // Whose it is. For an admin, one tap gives it to someone, wherever the task is shown.
 export const WhoButton = ({ t, name = false }) => {
-  const { user } = useAuth(), { setGive } = useWorkspace(), first = t.assignee_name?.split(' ')[0];
-  if (user.role !== 'admin') return t.assignee_name ? <span className="who-chip" title={t.assignee_name}><Avatar initials={t.assignee_initials || t.assignee_name[0]} size="sm"/></span> : null;
+  const { user } = useAuth(), { setGive } = useWorkspace(), first = t.assignee_name?.split(' ')[0], [busy, setBusy] = useState(false);
+  if (user.role !== 'admin' && isFree(t)) return <button type="button" className="who-chip take" {...still} aria-label={`Take ${t.title}`} disabled={busy} onClick={async e => { e.stopPropagation(); setBusy(true); await takeTask(t); setBusy(false); }}>Take it</button>;
+  if (user.role !== 'admin') return t.assignee_name ? <span className="who-chip" title={t.assignee_name}><Avatar initials={t.assignee_initials || t.assignee_name[0]} size="sm"/>{name && <span>{t.assigned_to === user.id ? 'You' : first}</span>}</span> : null;
   return <button type="button" className={`who-chip ${first ? '' : 'none'}`} {...still} aria-label={first ? `${t.assignee_name} has ${t.title}. Change` : `Assign ${t.title}`} title={first ? `${t.assignee_name}. Tap to change` : 'Assign'} onClick={e => { e.stopPropagation(); setGive({ list: [t] }); }}>
     {first ? <><Avatar initials={t.assignee_initials || first[0]} size="sm"/>{name && <span>{first}</span>}</> : <><Plus size={15} strokeWidth={3.5}/> Assign</>}</button>;
 };

@@ -18,7 +18,7 @@ import { api, stale, warm, viewAsTeam, viewingAsTeam } from '../utils/api';
 import { useAuth } from '../context/AuthContext';
 import { clock, useWorkspace } from '../context/WorkspaceContext';
 import { CommandBar } from './CommandBar';
-import { NewTask } from './NewTask';
+import { NewThing } from './NewTask';
 import { useFeed } from '../lib/look';
 import { FeedDock, FeedSide } from './feed/Shell';
 import { Activity } from './feed/Activity';
@@ -224,7 +224,7 @@ export const AppLayout = ({ children }) => {
           <div className="topbar-actions">
             {viewingAsTeam() && <button className="focus-pill" onClick={() => viewAsTeam(false)}><Eye size={16}/><span>Viewing as others</span><X size={15}/></button>}
             {focus && <button className="focus-pill" onClick={() => setFocusOpen(true)} aria-label="Back to focus session"><Timer size={16}/>{clock(focusLeft)}</button>}
-            {user.role === 'admin' && <button className="btn btn-primary create-btn" data-tour="new" onClick={() => setPanel('create')}><Plus size={18}/> New task</button>}
+            {user.role === 'admin' && <button className="btn btn-primary create-btn" data-tour="new" onClick={() => setPanel('create')}><Plus size={18}/> New</button>}
             {user.role !== 'client' && <LookSwitch/>}<MusicButton/><span className="only-wide"><ThemeSwitch/></span><ThemeButton/>
             {<button className="topbar-icon-btn tour-btn" data-tour="tour" onClick={() => window.dispatchEvent(new Event('fm:tour'))} aria-label="Tutorial"><Question size={feed ? 27 : 23}/><span>Tutorial</span></button>}
             <div style={{ position: 'relative' }}>
@@ -250,7 +250,7 @@ export const AppLayout = ({ children }) => {
       {panel === 'menu' && <MenuSheet onClose={closePanel}/>}
       {panel === 'command' && <CommandBar/>}
       {panel === 'scenes' && <ScenePicker/>}
-      {(panel === 'create' || panel?.create) && <NewTask start={panel.create} onClose={closePanel}/>}
+      {(panel === 'create' || panel?.create) && <NewThing start={panel.create} onClose={closePanel}/>}
       {taskId && user.role !== 'client' && <TaskSheet key={taskId} id={taskId} onClose={closeTask}/>}
       {give && user.role === 'admin' && <GiveSheet give={give} onClose={closeGive}/>}
       <FocusMode/>

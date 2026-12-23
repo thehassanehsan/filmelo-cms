@@ -5,7 +5,7 @@ import { useGet } from '../lib/useGet';
 import { celebrate } from '../lib/celebrate';
 import { play } from '../lib/sound';
 import { cardColor, monthIn, onColor } from '../lib/color';
-import { COLS, prettyDay, tasksChanged } from '../lib/tasks';
+import { CARD_COLS, COLS, prettyDay, tasksChanged } from '../lib/tasks';
 import { Archive, CalendarDays, Check, ExternalLink, Flag, ListChecks, MessageSquare, Palette, Plus, Tag, Users, X } from '../lib/icons';
 import { FLAGS, cardStyle } from './CardFace';
 import { ColorWheel } from './ColorWheel';
@@ -79,7 +79,7 @@ export const CardSheet = ({ id, known, onClose }) => {
       <div className="card-sheet" style={cardStyle(c)}>
         <div className={`card-cover ${cardColor(c) ? 'paint' : ''}`}>{flag && <span className="kc-flag" style={{ '--f': flag[2] }}>{flag[0]}</span>}{c.labels.length > 0 && <span className="kc-tags">{c.labels.map(l => <i key={l.n} style={{ '--t': l.c, color: onColor(l.c) }}>{l.n}</i>)}</span>}
           {admin ? <EditField big area rows={1} label="Name of the card" required maxLength={255} value={c.title} onSave={v => save({ title: v })}/> : <h2>{c.title}</h2>}<PrivateTag on={c.is_private}/></div>
-        {admin ? <StageBar status={c.stage} onPick={stage}/> : <p className="card-stage">{COLS.find(x => x.key === c.stage).label}</p>}
+        {admin ? <StageBar status={c.stage} onPick={stage} cols={CARD_COLS}/> : <p className="card-stage">{COLS.find(x => x.key === c.stage).label}</p>}
         <div className="card-tools">{admin && tools.map(([k, l, I]) => <button type="button" key={k} aria-expanded={open === k} onClick={() => flip(k)}><I size={20}/>{l}</button>)}<button type="button" aria-expanded={open === 'flag'} onClick={() => flip('flag')}><Flag size={20}/>{flag ? flag[0] : 'Flag'}</button></div>
         {open === 'color' && <Paint c={c} onSave={color => save({ color })} onMonth={month} onClose={() => setOpen(null)}/>}
         {open === 'tags' && <Tags c={c} known={known} onSave={labels => save({ labels }, false)}/>}
@@ -87,7 +87,7 @@ export const CardSheet = ({ id, known, onClose }) => {
         {open === 'people' && <div className="card-panel"><p className="add-hint">They hear about this card and can open this client while it’s running.</p><Who people={team} many value={c.people} onChange={p => save({ people: c.people.includes(p) ? c.people.filter(x => x !== p) : [...c.people, p] }, false)}/></div>}
         {open === 'flag' && <div className="card-panel picks wrap">{Object.entries(FLAGS).map(([k, [l, I, f]]) => <button type="button" key={k} className="pick flag-pick" style={{ '--f': f }} aria-pressed={c.flag === k} onClick={() => save({ flag: c.flag === k ? null : k })}><I size={18}/> {l}</button>)}</div>}
         {c.people.length > 0 && open !== 'people' && <div className="card-people">{c.people.map(x => team.find(p => p.id === x)).filter(Boolean).map(p => <span key={p.id}><Avatar initials={p.avatar_initials || p.name[0]} size="sm"/> {p.name}</span>)}</div>}
-        <div className="card-cols"><div><Videos c={c} team={team} admin={admin} me={user} setC={setC} load={load}/><Checks c={c} admin={admin} run={run} setC={setC}/></div>
+        <div className="card-cols"><div><Videos c={c} team={team} admin={admin} me={user} setC={setC} load={load}/>{(admin || c.video_list.some(v => v.kind === 'static')) && <Videos kind="static" c={c} team={team} admin={admin} me={user} setC={setC} load={load}/>}<Checks c={c} admin={admin} run={run} setC={setC}/></div>
           <div>{admin ? <section className="card-part"><EditField area label="About this card" rows={3} placeholder="Links, ideas, what the client asked for" value={c.notes} onSave={v => save({ notes: v })}/></section> : c.notes && <section className="card-part"><h4>About this card</h4><p className="selectable task-text">{c.notes}</p></section>}
             <Talk c={c} team={team} admin={admin} me={user} run={run}/></div></div>
         <div className="card-end">{admin && c.project_id && <a className="btn btn-secondary" href="/admin/projects">Budget and status</a>}{c.url && <a className="btn btn-secondary" href={c.url} target="_blank" rel="noopener noreferrer">Open in Trello <ExternalLink size={15}/></a>}{admin && <button type="button" className="btn btn-secondary" onClick={away}><Archive size={17}/> Put away</button>}</div>

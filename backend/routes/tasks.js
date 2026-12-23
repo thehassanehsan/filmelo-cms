@@ -5,7 +5,7 @@ const { auth, requireRole, staff } = require('../middleware/auth');
 const { fail, route, blank, changes } = require('../lib/http');
 const { current, visible, privateFlag, person, named, initialled, canSeeProject, log, notify } = require('../lib/access');
 
-const FIELDS = { title: { required: true, label: 'Title' }, description: {}, notes: {}, project_id: {}, assigned_to: {}, status: { empty: 'todo' }, priority: { empty: 'medium' }, due_date: {}, tags: { empty: [] }, monetary_value: { empty: 0 }, planned_for: {} };
+const FIELDS = { title: { required: true, label: 'Title' }, description: {}, notes: {}, project_id: {}, assigned_to: {}, status: { empty: 'todo' }, priority: { empty: 'medium' }, due_date: {}, tags: { empty: [] }, monetary_value: { empty: 0 }, planned_for: {}, kind: { empty: 'video' } };
 // What someone may change on their own task. Dates, pay and ownership stay with admins.
 const OWN = { status: { empty: 'todo' }, planned_for: {} };
 
@@ -14,7 +14,7 @@ const EARNED = `CASE WHEN t.status<>'done' OR COALESCE(t.monetary_value,0)=0 THE
   WHEN (COALESCE(t.completed_at,NOW())::date-t.due_date)=1 THEN ROUND(t.monetary_value*0.5,2)
   WHEN (COALESCE(t.completed_at,NOW())::date-t.due_date)=2 THEN ROUND(t.monetary_value*0.25,2) ELSE 0 END`;
 const JOINS = `FROM tasks t LEFT JOIN projects p ON p.id=t.project_id LEFT JOIN clients cl ON cl.id=p.client_id LEFT JOIN users u ON u.id=t.assigned_to LEFT JOIN users cr ON cr.id=t.created_by`;
-const cols = (user) => `t.*, p.title AS project_title, p.client_id, cl.company_name AS client_name, cl.color AS client_color, ${named(user)} AS assignee_name, ${initialled(user)} AS assignee_initials, ${named(user, 'cr')} AS creator_name, (SELECT k.id FROM cards k WHERE k.project_id=t.project_id) AS card_id, ${leftover('t', 'p')} AS leftover`;
+const cols = (user) => `t.*, p.title AS project_title, p.client_id, cl.company_name AS client_name, cl.color AS client_color, ${named(user)} AS assignee_name, ${initialled(user)} AS assignee_initials, ${named(user, 'cr')} AS creator_name, (SELECT k.id FROM cards k WHERE k.project_id=t.project_id) AS card_id, ${leftover('t', 'p')} AS leftover, (t.status='done' AND t.posted_at IS NOT NULL) AS posted`;
 
 const fetch = async (user, where = 'TRUE', params = []) => {
   const mine = user.role === 'admin' ? 'TRUE' : `t.assigned_to='${user.id}'`;
@@ -67,13 +67,16 @@ const moved = async (req, t, from) => {
 
 // Someone with a flat rate brings it to every task they are given. An amount typed for that task always wins.
 const rateOf = async (id) => id ? Number((await pool.query('SELECT flat_rate FROM users WHERE id=$1', [id])).rows[0]?.flat_rate) || 0 : 0;
+// Posted is finished plus one more fact: when it went out
+const staged = (body) => { if (!('status' in body)) return null; const out = body.status === 'posted'; if (out) body.status = 'done'; return out ? 'posted_at=COALESCE(posted_at,NOW())' : 'posted_at=NULL'; };
+const kinds = (body) => { if ('kind' in body && !['video', 'static', null, ''].includes(body.kind)) fail(400, 'Choose video or static post'); };
 const create = async (req, given) => {
-  const body = { ...given };
+  const body = { ...given }; kinds(body); const out = staged(body) === 'posted_at=COALESCE(posted_at,NOW())';
   if (blank(body.title)) fail(400, 'Title required');
   if (blank(body.monetary_value)) body.monetary_value = await rateOf(body.assigned_to);
   if (!(await canSeeProject(req.user, body.project_id || null))) fail(400, 'That project no longer exists');
   const { sets, values } = changes(body, FIELDS), cols = sets.map(s => s.split('=')[0]);
-  cols.push('created_by', 'completed_at'); values.push(req.user.id, body.status === 'done' ? new Date() : null);
+  cols.push('created_by', 'completed_at', 'posted_at'); values.push(req.user.id, body.status === 'done' ? new Date() : null, out ? new Date() : null);
   const id = (await pool.query(`INSERT INTO tasks (${cols}) VALUES (${values.map((_, i) => `$${i + 1}`)}) RETURNING id`, values)).rows[0].id;
   const t = await one(req.user, id);
   await log(req.user, 'create_task', 'task', id, { title: t.title }, !!t.is_private);
@@ -95,13 +98,37 @@ router.put('/give', requireRole('admin'), route(async (req, res) => {
   if (to && to !== req.user.id && told.length) await notify(to, told.length === 1 ? 'New task for you' : `${told.length} new tasks for you`, told.length === 1 ? told[0].title : `${told[0].client_name ? `${told[0].client_name}: ` : ''}${told.slice(0, 4).map(t => t.title).join(', ')}${told.length > 4 ? ' and more' : ''}`, 'task', told.length === 1 ? `tasks?task=${told[0].id}` : 'tasks');
   res.json({ changed: list.length });
 }));
+// The open board: anyone on the team takes a free video for themselves. Whoever is first has it; it is never shared by two.
+const OPEN = (user) => `SELECT t.id FROM tasks t JOIN projects p ON p.id=t.project_id JOIN clients cl ON cl.id=p.client_id WHERE t.id=$1 AND ${visible(user, 'p', 'cl')} AND ${current(user, 'p', 'cl')}`;
+router.post('/:id/take', route(async (req, res) => {
+  if (!/^[0-9a-f-]{36}$/i.test(req.params.id) || !(await pool.query(OPEN(req.user), [req.params.id])).rowCount) fail(404, 'That video is no longer here');
+  const rate = await rateOf(req.user.id);
+  const r = await pool.query(`UPDATE tasks SET assigned_to=$2,monetary_value=CASE WHEN $3::numeric>0 THEN $3::numeric ELSE monetary_value END,updated_at=NOW() WHERE id=$1 AND assigned_to IS NULL AND status IN ('todo','in_progress') RETURNING id`, [req.params.id, req.user.id, rate]);
+  if (!r.rowCount) {
+    const who = (await pool.query(`SELECT t.status,t.assigned_to,${named(req.user)} AS name FROM tasks t LEFT JOIN users u ON u.id=t.assigned_to WHERE t.id=$1`, [req.params.id])).rows[0];
+    if (who?.assigned_to !== req.user.id) fail(409, who?.assigned_to ? `${who.name.split(' ')[0]} already has this one` : 'This one is already made');
+  }
+  const t = await one(req.user, req.params.id);
+  if (r.rowCount) await log(req.user, 'take_task', 'task', t.id, { title: t.title }, !!t.is_private);
+  res.json(t);
+}));
+router.post('/:id/drop', route(async (req, res) => {
+  const t = await one(req.user, req.params.id);
+  if (t.assigned_to !== req.user.id) fail(403, 'This one isn’t yours');
+  if (!['todo', 'in_progress'].includes(t.status) || !t.client_id) fail(400, 'This one can’t be put back any more');
+  const rate = await rateOf(req.user.id);
+  await pool.query(`UPDATE tasks SET assigned_to=NULL,status='todo',planned_for=NULL,monetary_value=CASE WHEN monetary_value=$2::numeric THEN 0 ELSE monetary_value END,updated_at=NOW() WHERE id=$1 AND assigned_to=$3`, [t.id, rate, req.user.id]);
+  await log(req.user, 'drop_task', 'task', t.id, { title: t.title }, !!t.is_private);
+  res.json({ ok: true });
+}));
 router.put('/:id', route(async (req, res) => {
   const old = await one(req.user, req.params.id);
   if (req.user.role === 'admin' && 'assigned_to' in req.body && (req.body.assigned_to || null) !== old.assigned_to && !('monetary_value' in req.body)) {
     const [was, now] = [await rateOf(old.assigned_to), await rateOf(req.body.assigned_to)];
     if (now) req.body.monetary_value = now; else if (was && was === Number(old.monetary_value)) req.body.monetary_value = 0; // the last person's rate leaves with them
   }
-  const { sets, values } = changes(req.body, req.user.role === 'admin' ? FIELDS : OWN);
+  kinds(req.body); const out = staged(req.body);
+  const { sets, values } = changes(req.body, req.user.role === 'admin' ? FIELDS : OWN); if (out) sets.push(out);
   if (req.user.role === 'admin' && 'project_id' in req.body && !(await canSeeProject(req.user, req.body.project_id || null))) fail(400, 'That project no longer exists');
   if (req.body.status === 'done' && old.status !== 'done' && !old.completed_at) sets.push('completed_at=NOW()');
   if (sets.length) await pool.query(`UPDATE tasks SET ${sets},updated_at=NOW() WHERE id=$${values.length + 1}`, [...values, old.id]);

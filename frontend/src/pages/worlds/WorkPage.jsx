@@ -1,6 +1,7 @@
 import { Suspense, lazy, useState } from 'react';
 import { Link, Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useWorkspace } from '../../context/WorkspaceContext';
 import { useFeed } from '../../lib/look';
 import { Explore } from '../feed/Explore';
 import { useGet } from '../../lib/useGet';
@@ -22,7 +23,7 @@ const BrandPeek = lazy(() => import('../BrandPage').then(m => ({ default: m.Bran
 // Every brand is one calm card: its videos, and its next post
 export const WorkPage = () => useFeed() ? <Explore/> : <ClassicWork/>;
 const ClassicWork = () => {
-  const { user } = useAuth(), admin = user.role === 'admin', got = useGet(['/brands', '/brands/progress', '/posting/coming']), [q, setQ] = useState(null), [active, setActive] = useActive(), [choose, setChoose] = useState(false), [params, setParams] = useSearchParams();
+  const { user } = useAuth(), { setPanel } = useWorkspace(), admin = user.role === 'admin', got = useGet(['/brands', '/brands/progress', '/posting/coming']), [q, setQ] = useState(null), [active, setActive] = useActive(), [choose, setChoose] = useState(false), [params, setParams] = useSearchParams();
   if (!got) return <Wait/>;
   const [all, month, coming] = got, find = (q || '').trim().toLowerCase(), at = params.get('brand'), see = params.get('see');
   const list = all.filter(b => (!active || b.active) && b.name.toLowerCase().includes(find)).sort((a, b) => b.active - a.active || !!b.flag - !!a.flag || a.name.localeCompare(b.name));
@@ -33,7 +34,7 @@ const ClassicWork = () => {
     <div className="kb-page">
       {user.is_super && !all.some(b => b.linked) && <Link to="/admin/orion" className="card orion-hint"><Plugs size={30}/><div><b>Connect ORION</b><small>Trello progress and Instagram posts appear on every brand.</small></div></Link>}
       <div className="kb-top"><ActiveSwitch on={active} set={setActive} active={all.filter(b => b.active).length} all={all.length}/>
-        <div className="kb-more"><button className="task-find" onClick={() => setQ(q === null ? '' : null)} aria-label={q === null ? 'Find a brand' : 'Stop searching'}>{q === null ? <Search size={20}/> : <X size={20}/>}</button>{admin && <Link className="task-find" to="/admin/clients?new=1" aria-label="Add a brand" title="Add a brand"><Plus size={22} strokeWidth={3}/></Link>}{admin && <button className="task-find" onClick={() => setChoose(true)} aria-label="Choose active clients" title="Choose active clients"><Sliders size={20}/></button>}</div>
+        <div className="kb-more"><button className="task-find" onClick={() => setQ(q === null ? '' : null)} aria-label={q === null ? 'Find a brand' : 'Stop searching'}>{q === null ? <Search size={20}/> : <X size={20}/>}</button>{admin && <button className="task-find" onClick={() => setPanel({ create: { kind: 'brand' } })} aria-label="Add a brand" title="Add a brand"><Plus size={22} strokeWidth={3}/></button>}{admin && <button className="task-find" onClick={() => setChoose(true)} aria-label="Choose active clients" title="Choose active clients"><Sliders size={20}/></button>}</div>
         {q !== null && <div className="search-bar"><Search size={16}/><input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder="Find a brand" aria-label="Find a brand"/></div>}</div>
       {!list.length ? <div className="card"><p>{!all.length ? admin ? 'Brands appear here as soon as you add a client.' : 'Brands appear here once you have work for one.' : find ? 'No brand has that name.' : 'No client is marked active.'}</p></div> :
       <div className="bcards">{list.map(b => { const p = month.find(x => x.brand_id === b.id), { c, day } = post(b), n = p && countOf(p), said = p && STEPS.slice(0, 3).filter(x => n[x.id]).map(x => `${n[x.id]} ${x.label.toLowerCase()}`).join(', '); return (

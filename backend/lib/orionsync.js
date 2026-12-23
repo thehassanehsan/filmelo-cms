@@ -28,8 +28,10 @@ const syncBrand = async (db, brand, name, data) => {
     const state = c.done || (total > 0 && done >= total) ? 'completed' : 'active';
     const old = (await db.query('SELECT p.id,p.orion_last,(SELECT b.client_id FROM cards k JOIN brands b ON b.id=k.brand_id WHERE k.project_id=p.id AND k.moved) AS moved_to FROM projects p WHERE p.orion_card=$1', [c.url])).rows[0];
     let id = old?.id;
+    // made here first, with the same name: Trello's card joins that project instead of making a second one
+    if (!old) { const twin = (await db.query(`UPDATE projects SET orion_card=$1 WHERE id=(SELECT id FROM projects WHERE client_id=$2 AND orion_card IS NULL AND archived_at IS NULL AND lower(trim(title))=lower(trim($3::text)) AND created_at>NOW()-INTERVAL '120 days' ORDER BY created_at DESC LIMIT 1) RETURNING id`, [c.url, clientId, c.name])).rows[0]; if (twin) id = twin.id; }
     if (old) await db.query(`UPDATE projects SET title=CASE WHEN COALESCE(orion_title,'')<>$2::text THEN $2::text ELSE title END,orion_title=$2::text,due_date=CASE WHEN orion_title IS NULL OR orion_due IS DISTINCT FROM $3::date THEN $3::date ELSE due_date END,orion_due=$3::date,client_id=$4,status=CASE WHEN COALESCE(orion_last,'')<>$5::text THEN $5::text ELSE status END,orion_last=$5::text,updated_at=CASE WHEN COALESCE(orion_title,'')<>$2::text OR COALESCE(orion_last,'')<>$5::text THEN NOW() ELSE updated_at END WHERE id=$1`, [id, c.name, c.due ? c.due.slice(0, 10) : null, old.moved_to || clientId, state]);
-    else id = (await db.query(`INSERT INTO projects (title,client_id,status,due_date,orion_card,orion_last,orion_title,orion_due) VALUES ($1,$2,$3::text,$4::date,$5,$3::text,$1,$4::date) RETURNING id`, [c.name, clientId, state, c.due ? c.due.slice(0, 10) : null, c.url])).rows[0].id;
+    else if (!id) id = (await db.query(`INSERT INTO projects (title,client_id,status,due_date,orion_card,orion_last,orion_title,orion_due) VALUES ($1,$2,$3::text,$4::date,$5,$3::text,$1,$4::date) RETURNING id`, [c.name, clientId, state, c.due ? c.due.slice(0, 10) : null, c.url])).rows[0].id;
     if ('planned' in c) await db.query('UPDATE projects SET orion_planned=$2 WHERE id=$1 AND orion_planned IS DISTINCT FROM $2::int', [id, c.planned]);
     if (items.length) await syncItems(db, id, items);
   }
@@ -41,12 +43,15 @@ const syncItems = async (db, projectId, items) => {
   const free = new Set(have), match = new Map();
   items.forEach((it, i) => { const t = [...free].find(x => x.orion_item === key(it.name)); if (t) { match.set(i, t); free.delete(t); } });
   items.forEach((it, i) => { if (match.has(i)) return; const t = [...free].find(x => x.orion_pos === i); if (t) { match.set(i, t); free.delete(t); } }); // renamed in Trello
+  // a video written here first, under the same name, is the same video
+  const own = (await db.query(`SELECT id,title FROM tasks WHERE project_id=$1 AND orion_item IS NULL AND kind='video'`, [projectId])).rows;
   for (const [i, it] of items.entries()) {
+    if (!match.has(i)) { const j = own.findIndex(x => key(x.title) === key(it.name)); if (j >= 0) { const [t] = own.splice(j, 1); await db.query('UPDATE tasks SET orion_item=$2,orion_last=$3,orion_pos=$4 WHERE id=$1', [t.id, key(it.name), it.posted ? 'POSTED' : it.status || '', i]); continue; } }
     if (gone.has(key(it.name))) continue;
     const said = it.posted ? 'POSTED' : it.status || '', status = STATUS[said] || 'todo', t = match.get(i);
-    if (!t) await db.query(`INSERT INTO tasks (title,project_id,status,completed_at,orion_item,orion_last,orion_pos) VALUES ($1,$2,$3::text,CASE WHEN $3::text='done' THEN NOW() END,$4,$5,$6)`, [it.name, projectId, status, key(it.name), said, i]);
+    if (!t) await db.query(`INSERT INTO tasks (title,project_id,status,completed_at,posted_at,orion_item,orion_last,orion_pos) VALUES ($1,$2,$3::text,CASE WHEN $3::text='done' THEN NOW() END,CASE WHEN $5::text='POSTED' THEN NOW() END,$4,$5::text,$6)`, [it.name, projectId, status, key(it.name), said, i]);
     else if (t.orion_item !== key(it.name) || t.orion_last !== said || t.orion_pos !== i) await db.query(`UPDATE tasks SET title=CASE WHEN orion_item<>$2::text THEN $3 ELSE title END,orion_item=$2::text,orion_pos=$4,
-      status=CASE WHEN orion_last<>$5::text THEN $6::text ELSE status END,completed_at=CASE WHEN orion_last<>$5::text AND $6::text='done' THEN COALESCE(completed_at,NOW()) ELSE completed_at END,orion_last=$5::text,updated_at=NOW() WHERE id=$1`, [t.id, key(it.name), it.name, i, said, status]);
+      status=CASE WHEN orion_last<>$5::text THEN $6::text ELSE status END,completed_at=CASE WHEN orion_last<>$5::text AND $6::text='done' THEN COALESCE(completed_at,NOW()) ELSE completed_at END,posted_at=CASE WHEN orion_last<>$5::text AND $5::text='POSTED' THEN COALESCE(posted_at,NOW()) WHEN orion_last<>$5::text AND $6::text<>'done' THEN NULL ELSE posted_at END,orion_last=$5::text,updated_at=NOW() WHERE id=$1`, [t.id, key(it.name), it.name, i, said, status]);
   }
   // Gone from Trello: an untouched task goes too; one someone was given, is paid for or talked about stays as a normal task
   for (const t of free) await db.query(t.used ? 'UPDATE tasks SET orion_item=NULL WHERE id=$1' : 'DELETE FROM tasks WHERE id=$1', [t.id]);

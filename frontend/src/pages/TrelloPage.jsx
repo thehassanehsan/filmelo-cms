@@ -4,37 +4,32 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { DndContext, DragOverlay, MouseSensor, TouchSensor, closestCenter, pointerWithin, useDraggable, useDroppable, useSensor, useSensors } from '@dnd-kit/core';
 import { api } from '../utils/api';
 import { useAuth } from '../context/AuthContext';
+import { useWorkspace } from '../context/WorkspaceContext';
 import { useGet } from '../lib/useGet';
 import { celebrate } from '../lib/celebrate';
 import { play } from '../lib/sound';
 import { Archive, Plus, Search, Sliders, X } from '../lib/icons';
-import { tasksChanged } from '../lib/tasks';
+import { isFree, tasksChanged } from '../lib/tasks';
 import { homePath } from '../lib/worlds';
 import { ActiveSwitch, ChooseActive, useActive } from '../components/ActiveOnly';
 import { BrandFace } from '../components/BrandFace';
 import { BoardCard } from '../components/CardFace';
 import { CardSheet } from '../components/CardSheet';
-import { SaveBar } from '../components/EditField';
 import { Modal, Spinner, timeAgo, toast } from '../components/ui';
 
-const Slot = memo(({ c, people, onOpen, onDone, can, line }) => {
+const rest = (c) => c.stage !== 'done' && c.items?.length ? 0 : 1; // work still to do comes first
+const freeIn = (c) => c.stage === 'done' ? 0 : (c.items || []).filter(isFree).length;
+const Slot = memo(({ c, people, onOpen, onDone, can, line, free, onTask }) => {
   const drag = useDraggable({ id: c.id, data: { c }, disabled: !can }), drop = useDroppable({ id: `c:${c.id}`, data: { card: c.id }, disabled: !can });
-  return <div ref={(n) => { drag.setNodeRef(n); drop.setNodeRef(n); }} {...(can ? drag.listeners : {})} className={`kc-slot ${drag.isDragging ? 'dragging' : ''} ${line ? `line-${line}` : ''} ${can ? 'can' : ''}`}><BoardCard c={c} people={people} onOpen={onOpen} onDone={onDone}/></div>;
+  return <div ref={(n) => { drag.setNodeRef(n); drop.setNodeRef(n); }} {...(can ? drag.listeners : {})} className={`kc-slot ${drag.isDragging ? 'dragging' : ''} ${line ? `line-${line}` : ''} ${can ? 'can' : ''}`}><BoardCard c={c} people={people} onOpen={onOpen} onDone={onDone} free={free} onTask={onTask}/></div>;
 });
 
-const AddCard = ({ list, onAdded }) => {
-  const [on, setOn] = useState(false), [v, setV] = useState(''), [busy, setBusy] = useState(false), shut = () => { setOn(false); setV(''); };
-  const add = async () => { if (!v.trim() || busy) return; setBusy(true); try { const c = await api.post('/board/cards', { title: v.trim(), list }); play('drop'); shut(); onAdded(list, c); } catch (e) { toast.error(e.message); } finally { setBusy(false); } };
-  return on ? <div className="add-card"><textarea className="form-textarea" autoFocus rows={2} maxLength={255} value={v} placeholder="For example: Project January" aria-label="Name of the new card" onChange={e => setV(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); add(); } if (e.key === 'Escape') shut(); }}/><SaveBar label="Add card" busy={busy} bad={!v.trim()} onSave={add} onCancel={shut}/></div>
-    : <button className="add-card-btn" onClick={() => setOn(true)}><Plus size={18} strokeWidth={3}/> Add a card</button>;
-};
-
-const List = memo(({ l, people, home, admin, drop, onOpen, onDone, onAdded, i }) => {
-  const { setNodeRef } = useDroppable({ id: `l:${l.key}`, data: { list: l.key }, disabled: !admin }), here = drop?.list === l.key, vids = l.cards.reduce((n, c) => n + c.videos, 0), ready = l.cards.reduce((n, c) => n + c.videos_done, 0);
+const List = memo(({ l, people, home, admin, drop, onOpen, onDone, onNew, i, free, onTask }) => {
+  const { setNodeRef } = useDroppable({ id: `l:${l.key}`, data: { list: l.key }, disabled: !admin }), here = drop?.list === l.key, left = l.cards.reduce((n, c) => n + freeIn(c), 0);
   return <section id={`list-${l.key}`} className={`kl ${here ? 'over' : ''} ${l.brand && !l.brand.active ? 'rest' : ''}`} aria-label={l.name} style={{ '--b': l.brand?.color || 'var(--text4)', '--i': Math.min(i, 8) }}>
-    <header>{l.brand && <BrandFace brand={l.brand} size={42}/>}<div>{l.brand ? <Link to={`${home}/brands/${l.brand.id}`}>{l.name}</Link> : <b>{l.name}</b>}<small>{l.brand && !l.brand.active ? 'Resting' : vids ? `${ready} of ${vids} videos finished` : `${l.cards.length} ${l.cards.length === 1 ? 'card' : 'cards'}`}</small></div></header>
-    <div className="kl-cards" ref={setNodeRef}>{l.cards.map((c, n) => <Slot key={c.id} c={c} people={people} onOpen={onOpen} onDone={admin ? onDone : null} can={admin} line={here ? drop.after === c.id ? 'after' : !drop.after && n === 0 ? 'before' : null : null}/>)}{!l.cards.length && <p className={`kl-none ${here ? 'on' : ''}`}>{here ? 'Drop it here' : 'No cards yet.'}</p>}</div>
-    {admin && <AddCard list={l.key} onAdded={onAdded}/>}</section>;
+    <header>{l.brand && <BrandFace brand={l.brand} size={42}/>}<div>{l.brand?.open ? <Link to={`${home}/brands/${l.brand.id}`}>{l.name}</Link> : <b>{l.name}</b>}<small>{l.brand && !l.brand.active ? 'Resting' : left ? `${left} free to take` : l.cards.some(c => c.items?.length) ? 'Everything has a person' : 'Nothing open'}</small></div></header>
+    <div className="kl-cards" ref={setNodeRef}>{l.cards.map((c, n) => <Slot key={c.id} c={c} people={people} onOpen={onOpen} onDone={admin ? onDone : null} free={free} onTask={onTask} can={admin} line={here ? drop.after === c.id ? 'after' : !drop.after && n === 0 ? 'before' : null : null}/>)}{!l.cards.length && <p className={`kl-none ${here ? 'on' : ''}`}>{here ? 'Drop it here' : 'No cards yet.'}</p>}</div>
+    {admin && (l.brand ? <button className="add-card-btn" onClick={() => onNew(l.brand)}><Plus size={18} strokeWidth={3}/> New project</button> : null)}</section>;
 });
 
 const Away = ({ onClose }) => {
@@ -55,7 +50,9 @@ export const TrelloPage = () => {
     put(stage); if (stage === 'done') celebrate(r.left + r.width / 2, r.top); else play('stage', 1);
     try { await api.put(`/board/cards/${c.id}`, { stage }); tasksChanged(); } catch (err) { put(c.stage); toast.error(err.message); }
   }, []);
-  const onAdded = useCallback((key, c) => { setLists(ls => ls.map(l => l.key === key ? { ...l, cards: [...l.cards, c] } : l)); tasksChanged(); openCard(c.id); }, [openCard]);
+  const { setPanel, setTaskId } = useWorkspace(), [free, setFree] = useState(false), onNew = useCallback((b) => setPanel({ create: { kind: 'project', client_id: b.client_id } }), [setPanel]);
+  // Your own video opens as your task; anyone else's opens its card
+  const onTask = useCallback((v) => { if (!admin && v.assigned_to !== user.id) return false; setTaskId(v.id); return true; }, [admin, user.id, setTaskId]);
   const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 220, tolerance: 8 } }));
   const hits = useCallback((a) => { const p = pointerWithin(a); const card = p.find(h => String(h.id).startsWith('c:') && h.id !== `c:${a.active.id}`); if (card) return [card];
     // Between two cards counts as the nearest one; below the last card is the end of the list
@@ -77,21 +74,22 @@ export const TrelloPage = () => {
     try { await api.put(`/board/cards/${c.id}/move`, { list: to.list, after: to.after }); if (from.key !== to.list) { tasksChanged(); toast.success(`Moved to ${next.find(l => l.key === to.list).name}`); } } catch (e) { setLists(before); toast.error(e.message); }
   };
   if (!lists) return <div className="center-pad"><Spinner size="spinner-lg"/></div>;
-  const find = (q || '').trim().toLowerCase(), brands = lists.filter(l => l.brand), base = lists.filter(l => !active || l.brand?.active);
-  const shown = !find ? base : base.map(l => l.name.toLowerCase().includes(find) ? l : { ...l, cards: l.cards.filter(c => `${c.title} ${c.labels.map(x => x.n).join(' ')} ${c.people.map(p => people.get(p)?.name).join(' ')}`.toLowerCase().includes(find)) }).filter(l => l.cards.length);
+  const find = (q || '').trim().toLowerCase(), brands = lists.filter(l => l.brand), all = lists.reduce((n, l) => n + (l.brand?.active ? l.cards.reduce((m, c) => m + freeIn(c), 0) : 0), 0);
+  const base = lists.filter(l => !admin || !active || l.brand?.active).map(l => free ? { ...l, cards: l.cards.filter(freeIn) } : admin ? l : { ...l, cards: [...l.cards].sort((a, b) => rest(a) - rest(b)) }).filter(l => !free || l.cards.length);
+  const shown = !find ? base : base.map(l => l.name.toLowerCase().includes(find) ? l : { ...l, cards: l.cards.filter(c => `${c.title} ${c.labels.map(x => x.n).join(' ')} ${c.people.map(p => people.get(p)?.name).join(' ')} ${(c.items || []).map(v => `${v.title} ${v.assignee_name || ''}`).join(' ')}`.toLowerCase().includes(find)) }).filter(l => l.cards.length);
   const go = (key) => { const el = document.getElementById(`list-${key}`), b = board.current; b.scrollTo({ left: el.offsetLeft - b.offsetLeft - (b.clientWidth - el.offsetWidth) / (innerWidth < 769 ? 2 : 1e9), behavior: 'smooth' }); };
   return (
     <div className="kb-page">
-      <div className="kb-top"><ActiveSwitch on={active} set={setActive} active={brands.filter(l => l.brand.active).length} all={lists.length}/>
+      <div className="kb-top"><div className="pick-one" role="group" aria-label="What to show"><button aria-pressed={!free} onClick={() => setFree(false)}>Everything</button><button aria-pressed={free} onClick={() => setFree(true)}>Free to take <b>{all}</b></button></div>{admin && <ActiveSwitch on={active} set={setActive} active={brands.filter(l => l.brand.active).length} all={lists.length}/>}
         <div className="kb-more"><button className="task-find" onClick={() => setQ(q === null ? '' : null)} aria-label={q === null ? 'Find a card' : 'Stop searching'}>{q === null ? <Search size={20}/> : <X size={20}/>}</button>{admin && <><button className="task-find" onClick={() => setSheet('active')} aria-label="Choose active clients" title="Choose active clients"><Sliders size={20}/></button><button className="task-find" onClick={() => setSheet('away')} aria-label="Cards put away" title="Cards put away"><Archive size={20}/></button></>}</div>
-        {q !== null && <div className="search-bar"><Search size={16}/><input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder="Find a card" aria-label="Find a card"/></div>}</div>
+        {q !== null && <div className="search-bar"><Search size={16}/><input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder="Find a video, project or person" aria-label="Find a card"/></div>}</div>
       {shown.length > 2 && <nav className="kb-jump" aria-label="Go to a client">{shown.map(l => <button key={l.key} onClick={() => go(l.key)} aria-label={l.name} title={l.name}>{l.brand ? <BrandFace brand={l.brand} size={46}/> : <span>{l.name[0]}</span>}</button>)}</nav>}
-      {!shown.length ? <div className="card"><p>{find ? 'No card matches that.' : lists.length ? 'No client is marked active.' : admin ? 'The board appears here once ORION has read Trello.' : 'Boards appear here once you have work for a client.'}</p></div> :
+      {!shown.length ? <div className="card"><p>{find ? 'Nothing matches that.' : free ? 'Every video has a person right now.' : lists.length ? 'No client is marked active.' : admin ? 'The board appears here once ORION has read Trello.' : 'Nothing is on the board yet.'}</p></div> :
         <DndContext sensors={sensors} collisionDetection={hits} autoScroll={{ threshold: { x: .12, y: .12 } }} onDragStart={({ active: a }) => { setDrag(a.data.current.c); play('open'); navigator.vibrate?.(12); }} onDragMove={over} onDragCancel={() => { setDrag(null); setDrop(null); }} onDragEnd={end}>
-          <div className={`kb ${drag ? 'is-dragging' : ''}`} ref={board}>{shown.map((l, i) => <List key={l.key} l={l} i={i} people={people} home={home} admin={admin} drop={drop?.list === l.key ? drop : null} onOpen={openCard} onDone={onDone} onAdded={onAdded}/>)}</div>
+          <div className={`kb ${drag ? 'is-dragging' : ''}`} ref={board}>{shown.map((l, i) => <List key={l.key} l={l} i={i} people={people} home={home} admin={admin} drop={drop?.list === l.key ? drop : null} onOpen={openCard} onDone={onDone} onNew={onNew} free={free} onTask={onTask}/>)}</div>
           {createPortal(<DragOverlay dropAnimation={null} zIndex={400}>{drag && <BoardCard c={drag} people={people} lifted/>}</DragOverlay>, document.body)}
         </DndContext>}
-      {got?.[0].read_at && <p className="fresh">ORION read Trello {timeAgo(got[0].read_at)}. Changes you make here stay in Filmelo.</p>}
+      {admin && got?.[0].read_at && <p className="fresh">ORION read Trello {timeAgo(got[0].read_at)}. Changes you make here stay in Filmelo.</p>}
       {open && <CardSheet key={open} id={open} known={known} onClose={() => openCard(null)}/>}
       {sheet === 'active' && <ChooseActive brands={brands.map(l => l.brand)} onClose={() => setSheet(null)}/>}
       {sheet === 'away' && <Away onClose={() => setSheet(null)}/>}

@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
-import { big } from './PostLine';
+import { big, postName } from './PostLine';
 import { Poster } from './feed/Poster';
 import { Roll } from './ui';
 import { useGet } from '../lib/useGet';
 
-const first = (p) => String(p.caption || '').split('\n').map(x => x.trim()).find(Boolean) || p.type;
+const first = (p) => postName(p, p.type);
 // The show: everything the team made lately, drifting past. Hidden clients are never on it, so it's safe to have on a big screen.
 export const Wall = ({ brands, month, children }) => {
   const got = useGet(['/posts']), open = useMemo(() => brands.filter(b => !b.is_private && b.active), [brands]);

@@ -29,6 +29,8 @@ export const CommandBar = () => {
     const go = (to) => () => travel(() => { closePanel(); nav(to); }, { from: '/x/x', to });
     const actions = [
       role === 'admin' && { label: 'New task', hint: 'C', icon: Plus, run: () => setPanel('create') },
+      role === 'admin' && { label: 'New project', icon: Plus, run: () => setPanel({ create: { kind: 'project' } }) },
+      role === 'admin' && { label: 'New brand', icon: Plus, run: () => setPanel({ create: { kind: 'brand' } }) },
       role !== 'client' && { label: 'Start a 25 minute focus session', icon: Timer, run: () => { closePanel(); startFocus(null); } },
       { label: 'Change the landscape', icon: Image, run: () => setPanel('scenes') },
       { label: 'Switch light or dark', icon: Moon, run: () => { toggleTheme(); closePanel(); } },

@@ -3,7 +3,8 @@ const router = require('express').Router();
 const { pool } = require('../db/schema');
 const { auth, requireRole, staff } = require('../middleware/auth');
 const { fail, route, blank, clean } = require('../lib/http');
-const { current, visible, mine, person, named, initialled, log, notify } = require('../lib/access');
+const { leftover } = require('../lib/months');
+const { current, visible, person, named, initialled, log, notify } = require('../lib/access');
 const { getSetting } = require('../lib/settings');
 const { rows } = require('../lib/brands');
 const { addMissing } = require('../lib/cards');
@@ -15,13 +16,15 @@ const hex = (v) => { const c = clean(v); if (c === null) return null; return /^#
 const uuid = (v) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v || '');
 
 const FROM = 'FROM cards k LEFT JOIN brands b ON b.id=k.brand_id LEFT JOIN projects p ON p.id=k.project_id LEFT JOIN clients c ON c.id=COALESCE(p.client_id,b.client_id)';
-// Cards outside any client's list are for admins
-const may = (user) => `${visible(user, 'b', 'c', 'p')} AND ${current(user, 'c', 'p')} AND ${user.role === 'admin' ? 'TRUE' : `(k.brand_id IS NOT NULL AND ${mine(user, 'b.client_id')})`}`;
+// Everyone on the team sees every client's cards, so they can choose what to make. Hidden clients stay hidden; cards outside any client's list are for admins
+const may = (user) => `${visible(user, 'b', 'c', 'p')} AND ${current(user, 'c', 'p')} AND ${user.role === 'admin' ? 'TRUE' : `(k.brand_id IS NOT NULL AND b.is_active)`}`;
 const COLS = (user) => `k.id,k.brand_id,k.list_name,k.project_id,k.orion_url AS url,COALESCE(p.title,k.title) AS title,CASE WHEN p.id IS NULL THEN k.due_date ELSE p.due_date END AS due_date,k.notes,k.flag,k.color,k.labels,k.pos,k.created_at,
   ARRAY(SELECT u.id FROM users u WHERE u.id=ANY(k.people) AND u.is_active AND ${person(user)}) AS people,
   CASE WHEN p.status='completed' THEN 'done' WHEN p.id IS NOT NULL AND k.stage='done' THEN 'in_progress' ELSE k.stage END AS stage,
   COALESCE((k.said->>'comments')::int,0)+(SELECT COUNT(*) FROM card_notes n WHERE n.card_id=k.id)::int AS comments,
-  (SELECT COUNT(*) FROM tasks t WHERE t.project_id=k.project_id)::int AS videos,(SELECT COUNT(*) FROM tasks t WHERE t.project_id=k.project_id AND t.status='done')::int AS videos_done,
+  (SELECT COUNT(*) FROM tasks t WHERE t.project_id=k.project_id AND t.kind<>'static')::int AS videos,(SELECT COUNT(*) FROM tasks t WHERE t.project_id=k.project_id AND t.kind<>'static' AND t.status='done')::int AS videos_done,
+  (SELECT COUNT(*) FROM tasks t WHERE t.project_id=k.project_id AND t.kind='static')::int AS statics,(SELECT COUNT(*) FROM tasks t WHERE t.project_id=k.project_id AND t.kind='static' AND t.status='done')::int AS statics_done,
+  (SELECT json_agg(json_build_object('id',t.id,'title',t.title,'status',t.status,'posted',t.status='done' AND t.posted_at IS NOT NULL,'kind',t.kind,'assigned_to',t.assigned_to,'assignee_name',${named(user)},'assignee_initials',${initialled(user)}) ORDER BY t.kind DESC,t.orion_pos NULLS LAST,t.created_at) FROM tasks t LEFT JOIN users u ON u.id=t.assigned_to WHERE t.project_id=k.project_id AND p.status<>'completed' AND NOT ${leftover('t', 'p')}) AS items,
   (SELECT COUNT(*) FROM tasks t WHERE t.project_id=k.project_id AND t.status<>'done' AND t.assigned_to IS NULL)::int AS nobody,ARRAY(SELECT DISTINCT t.assigned_to FROM tasks t JOIN users u ON u.id=t.assigned_to WHERE t.project_id=k.project_id AND ${person(user)}) AS makers,
   (SELECT COUNT(*) FROM card_checks x WHERE x.card_id=k.id)::int AS checks,(SELECT COUNT(*) FROM card_checks x WHERE x.card_id=k.id AND x.done)::int AS checks_done${user.sees_private ? `,(COALESCE(b.is_hidden,false) OR COALESCE(c.is_hidden,false) OR COALESCE(p.is_hidden,false)) AS is_private` : ''}`;
 const find = async (user, where, params = []) => (await pool.query(`SELECT ${COLS(user)} ${FROM} WHERE ${may(user)} AND ${where} ORDER BY k.pos,k.created_at DESC`, params)).rows;
@@ -39,9 +42,10 @@ router.get('/pulse', route(async (req, res) => {
 }));
 router.get('/', route(async (req, res) => {
   await addMissing();
-  const [brands, cards, sent, link] = await Promise.all([rows(req.user), find(req.user, HERE), getSetting('orion_board', []), getSetting('orion_link')]);
+  const [brands, cards, sent, link] = await Promise.all([rows(req.user.role === 'admin' ? req.user : { ...req.user, role: 'admin' }), find(req.user, HERE), getSetting('orion_board', []), getSetting('orion_link')]);
   const order = sent.map(l => l.name), place = (n) => { const i = order.findIndex(x => same(x, n)); return i < 0 ? 999 : i; };
-  const lists = brands.map(b => ({ key: b.id, name: b.name, at: place(b.orion?.trello || b.name), brand: { id: b.id, client_id: b.client_id, name: b.name, industry: b.industry, color: b.color, picture: b.orion?.picture || null, active: b.is_active && b.client_status !== 'inactive' }, cards: cards.filter(c => c.brand_id === b.id) }));
+  const own = req.user.role === 'admin' ? null : new Set((await rows(req.user)).map(b => b.id));
+  const lists = brands.filter(b => !own || (b.is_active && b.client_status !== 'inactive')).map(b => ({ key: b.id, name: b.name, at: place(b.orion?.trello || b.name), brand: { id: b.id, client_id: b.client_id, name: b.name, industry: b.industry, color: b.color, picture: b.orion?.picture || null, active: b.is_active && b.client_status !== 'inactive', open: !own || own.has(b.id) }, cards: cards.filter(c => c.brand_id === b.id) }));
   if (req.user.role === 'admin') {
     // a list that belongs to a brand this person can't see is never shown, not even its name
     const taken = (await pool.query(`SELECT orion->>'trello' AS t FROM brands WHERE orion->>'trello'<>''`)).rows.map(r => r.t), loose = cards.filter(c => !c.brand_id);
@@ -89,7 +93,7 @@ router.post('/cards', admin, route(async (req, res) => {
 const full = async (user, id) => {
   const c = await one(user, id);
   const [videos, checks, notes] = await Promise.all([
-    c.project_id ? pool.query(`SELECT t.id,t.title,t.status,t.due_date,t.priority,t.assigned_to,${user.role === 'admin' ? 't.monetary_value,' : ''}COALESCE(t.orion_last='POSTED',false) AS posted,${named(user)} AS assignee_name,${initialled(user)} AS assignee_initials FROM tasks t LEFT JOIN users u ON u.id=t.assigned_to WHERE t.project_id=$1 ORDER BY t.orion_pos NULLS LAST,t.created_at`, [c.project_id]).then(r => r.rows) : [],
+    c.project_id ? pool.query(`SELECT t.id,t.title,t.status,t.due_date,t.priority,t.assigned_to,${user.role === 'admin' ? 't.monetary_value,' : ''}t.kind,(t.status='done' AND t.posted_at IS NOT NULL) AS posted,${named(user)} AS assignee_name,${initialled(user)} AS assignee_initials FROM tasks t LEFT JOIN users u ON u.id=t.assigned_to WHERE t.project_id=$1 ORDER BY t.orion_pos NULLS LAST,t.created_at`, [c.project_id]).then(r => r.rows) : [],
     pool.query(`SELECT x.id,x.list,x.text,x.done,${named(user)} AS by FROM card_checks x LEFT JOIN users u ON u.id=x.done_by WHERE x.card_id=$1 ORDER BY x.created_at`, [c.id]).then(r => r.rows),
     pool.query(`SELECT n.id,n.content,n.created_at,n.user_id,COALESCE(${named(user)},'Former member') AS name,${initialled(user)} AS initials FROM card_notes n LEFT JOIN users u ON u.id=n.user_id WHERE n.card_id=$1 ORDER BY n.created_at DESC`, [c.id]).then(r => r.rows)]);
   return { ...c, video_list: videos, check_list: checks, notes_list: notes };
@@ -144,7 +148,7 @@ router.post('/cards/:id/videos', admin, route(async (req, res) => {
     project = (await pool.query(`INSERT INTO projects (title,client_id,status,due_date,orion_card,orion_title,created_by) VALUES ($1,$2,$3,$4::date,$5,$1,$6) RETURNING id`, [c.title, client, c.stage === 'done' ? 'completed' : 'active', c.due_date, c.url, req.user.id])).rows[0].id;
     await pool.query('UPDATE cards SET project_id=$1,touched_at=NOW() WHERE id=$2', [project, c.id]);
   } else if (c.stage === 'done') await pool.query(`UPDATE projects SET status='active',updated_at=NOW() WHERE id=$1`, [project]); // new work opens it again
-  await tasks.create(req, { title: req.body.title, project_id: project, assigned_to: req.body.assigned_to || null, due_date: req.body.due_date || null });
+  await tasks.create(req, { title: req.body.title, kind: req.body.kind === 'static' ? 'static' : 'video', project_id: project, assigned_to: req.body.assigned_to || null, due_date: req.body.due_date || null });
   res.status(201).json(await full(req.user, c.id));
 }));
 

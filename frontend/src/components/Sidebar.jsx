@@ -15,7 +15,7 @@ export const Sidebar = ({ mail }) => {
     <nav className="rail" aria-label="Main">
       <Link to={homePath(user.role)} className="rail-logo" aria-label="Go to your home page"><div className="fm-logo-mark"/></Link>
       <div className="rail-items">
-        {mainItems(user).map(p => <Link key={p.label} to={p.to} data-tour={`nav-${p.label.toLowerCase()}`} data-w={p.tone} className={on === p.label ? 'active' : ''} aria-current={on === p.label ? 'page' : undefined}><p.icon size={23}/><span>{p.label}</span>{p.key === 'messages' && mail > 0 && <em className="side-count">{mail}</em>}</Link>)}
+        {mainItems(user).map(p => <Link key={p.label} to={p.to} data-tour={`nav-${p.key || p.label.toLowerCase()}`} data-w={p.tone} className={on === p.label ? 'active' : ''} aria-current={on === p.label ? 'page' : undefined}><p.icon size={23}/><span>{p.label}</span>{p.key === 'messages' && mail > 0 && <em className="side-count">{mail}</em>}</Link>)}
         <button onClick={() => setPanel('command')}><Search size={23}/><span>Find</span></button>
       </div>
       <button className="rail-me" data-tour="menu" onClick={() => setPanel('menu')} aria-label="You, look and sign out"><Avatar initials={user.avatar_initials || user.name?.[0] || '?'} size="md"/></button>

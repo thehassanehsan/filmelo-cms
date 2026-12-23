@@ -34,11 +34,15 @@ router.use(requireRole('admin'));
 router.post('/', route(async (req, res) => {
   if (blank(req.body.title)) fail(400, 'Title required');
   if (!(await canSeeClient(req.user, req.body.client_id || null))) fail(400, 'That client no longer exists');
+  if (req.body.client_id && (await pool.query('SELECT 1 FROM projects WHERE client_id=$1 AND archived_at IS NULL AND lower(trim(title))=lower(trim($2))', [req.body.client_id, req.body.title])).rowCount) fail(409, `This brand already has “${req.body.title.trim()}”`);
+  const names = (l) => (Array.isArray(l) ? l : []).map(x => String(x || '').trim().slice(0, 255)).filter(Boolean).slice(0, 60);
   const { sets, values } = changes(req.body, FIELDS), cols = sets.map(s => s.split('=')[0]);
   const hidden = req.user.sees_private && req.body.is_hidden === true;
   cols.push('created_by', 'is_hidden'); values.push(req.user.id, hidden);
   const id = (await pool.query(`INSERT INTO projects (${cols}) VALUES (${values.map((_, i) => `$${i + 1}`)}) RETURNING id`, values)).rows[0].id;
   await members(id, [req.user.id, ...(req.body.member_ids || [])]);
+  let n = 0; for (const [kind, list] of [['video', names(req.body.videos)], ['static', names(req.body.statics)]]) for (const title of list) await pool.query(`INSERT INTO tasks (title,project_id,kind,created_by,created_at) VALUES ($1,$2,$3,$4,NOW()+$5*INTERVAL '1 millisecond')`, [title, id, kind, req.user.id, n++]);
+  await require('../lib/cards').addMissing();
   const p = await one(req.user, id);
   await log(req.user, 'create_project', 'project', id, { title: p.title }, !!p.is_private);
   res.status(201).json(p);

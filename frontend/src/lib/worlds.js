@@ -4,9 +4,11 @@ import { Archive, Building2, Briefcase, CalendarCheck, CalendarRange, CheckSquar
 // Anything that links to a page should send people to its one place, never build a second list of it somewhere else.
 const tab = (label, to, icon) => ({ label, to, icon });
 const place = (key, label, icon, tone, pages, more) => ({ key, label, icon, tone, pages, to: pages[0].to, also: [], ...more });
+// The board is where work is chosen. Admins have it as a tab of Brands; for the team it is a place of its own, apart from their own tasks.
 const BOTH = (b, admin) => [
-  place('brands', 'Brands', Briefcase, 'work', [tab('All', `${b}/work`, LayoutGrid), tab('Trello', `${b}/trello`, Trello), ...(admin ? [tab('Map', `${b}/brand-map`, MapTrifold), tab('Contacts', `${b}/clients`, Building2)] : [])], { also: [`${b}/brands`, `${b}/projects`, `${b}/work-done`] }),
-  place('tasks', 'Tasks', CheckSquare, 'work', [tab('List', `${b}/tasks`, CheckSquare), tab('Week', `${b}/planner`, CalendarRange)]),
+  ...(admin ? [] : [place('board', 'Board', Trello, 'work', [tab('Board', `${b}/trello`, Trello)], { bar: true })]),
+  place('brands', 'Brands', Briefcase, 'work', [tab('All', `${b}/work`, LayoutGrid), ...(admin ? [tab('Board', `${b}/trello`, Trello), tab('Map', `${b}/brand-map`, MapTrifold), tab('Contacts', `${b}/clients`, Building2)] : [])], { also: [`${b}/brands`, `${b}/projects`, `${b}/work-done`], bar: !!admin }),
+  place('tasks', admin ? 'Tasks' : 'My tasks', CheckSquare, 'work', [tab('List', `${b}/tasks`, CheckSquare), tab('Week', `${b}/planner`, CalendarRange)]),
   place('posts', 'Posts', Videos, 'work', [tab('Coming', `${b}/posting`, CalendarCheck), tab('Posted', `${b}/posted`, Videos)]),
   place('files', 'Files', Film, 'work', [tab('Videos', `${b}/deliverables`, Film), tab('Drive', `${b}/drive`, HardDrive)]),
 ];
@@ -30,7 +32,7 @@ export const homeTab = (role) => ({ ...tab('Home', homePath(role), Home), key: '
 export const clientPages = CLIENT;
 export const places = (user) => user.role === 'admin' ? ADMIN('/admin', user.is_super) : user.role === 'professional' ? TEAM('/professional') : [];
 // On a phone these four sit in the bar, everything else is one tap away behind your picture
-export const inBar = (p) => ['home', 'brands', 'tasks', 'posts'].includes(p.key);
+export const inBar = (p) => p.bar ?? ['home', 'brands', 'tasks', 'posts'].includes(p.key);
 export const allPages = (user) => user.role === 'client' ? CLIENT : [homeTab(user.role), ...places(user).flatMap(p => p.pages.map((t, i) => ({ ...t, label: i === 0 ? p.label : p.key === 'tasks' || p.key === 'posts' || p.key === 'brands' || p.key === 'files' || p.key === 'team' ? `${p.label}: ${t.label}` : t.label, place: p.key })))];
 export const isHere = (path, to) => to.split('/').length === 2 ? path === to : path === to || path.startsWith(`${to}/`);
 export const placeOf = (user, path) => places(user).find(p => [...p.pages.map(t => t.to), ...p.also].some(to => isHere(path, to)));

@@ -20,15 +20,16 @@ const progress = async (user, brands) => {
     return [b.id, { p: (named.length ? named : plain).sort((x, y) => String(y.due_date || '').localeCompare(String(x.due_date || '')) || y.created_at - x.created_at)[0], named: !!named.length }];
   }));
   const ids = [...chosen.values()].map(c => c.p?.id).filter(Boolean);
-  const tasks = ids.length ? (await pool.query('SELECT id,project_id,title,status,assigned_to IS NULL AS nobody,orion_last FROM tasks WHERE project_id=ANY($1) ORDER BY orion_pos NULLS LAST,created_at', [ids])).rows : [];
+  const tasks = ids.length ? (await pool.query('SELECT id,project_id,title,status,assigned_to IS NULL AS nobody,orion_last,kind,posted_at IS NOT NULL AS posted FROM tasks WHERE project_id=ANY($1) ORDER BY orion_pos NULLS LAST,created_at', [ids])).rows : [];
+  const line = (t) => ({ id: t.id, title: t.title, status: t.status, posted: t.status === 'done' && t.posted });
   return list.map(b => {
-    const { p, named } = chosen.get(b.id), own = p ? tasks.filter(t => t.project_id === p.id) : [], n = (s) => own.filter(t => t.status === s).length, done = n('done');
+    const { p, named } = chosen.get(b.id), every = p ? tasks.filter(t => t.project_id === p.id) : [], own = every.filter(t => t.kind !== 'static'), stat = every.filter(t => t.kind === 'static'), n = (s) => own.filter(t => t.status === s).length, done = n('done');
     // this month's project is measured against what Instagram shows went out this month, plus days someone ticked as live that Instagram hasn't told us about
     const out = posts.find(x => x.brand_id === b.id), tick = slots.find(x => x.brand_id === b.id), videos = b.orion_key ? (out?.videos || 0) + (tick?.extra || 0) : tick?.n || 0;
-    const posted = Math.min(done, Math.max(own.filter(t => t.status === 'done' && t.orion_last === 'POSTED').length, named ? videos : 0)); // never more than the list itself says is finished
+    const posted = Math.min(done, Math.max(own.filter(t => t.status === 'done' && t.posted).length, named ? videos : 0)); // never more than the list itself says is finished
     return { brand_id: b.id, active: b.is_active && b.client_status !== 'inactive', project: p ? { id: p.id, title: p.title, card_id: p.card_id } : null, month: NAMES[month],
       total: own.length, planned: Math.max(own.length, p?.orion_planned || 0), edited: done, posted, todo: n('todo'), review: n('review'), doing: n('in_progress'), nobody: own.filter(t => t.status !== 'done' && t.nobody).length,
-      list: own.map(t => ({ id: t.id, title: t.title, status: t.status })), posts: out?.n || 0, videos: out?.videos || 0, last: out?.last || null, spare: done - posted };
+      list: own.map(line), statics: stat.map(line), posts: out?.n || 0, videos: out?.videos || 0, last: out?.last || null, spare: done - posted };
   });
 };
 

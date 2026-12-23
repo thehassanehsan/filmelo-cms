@@ -4,7 +4,7 @@ import { api } from '../utils/api';
 import { useAuth } from '../context/AuthContext';
 import { celebrate } from '../lib/celebrate';
 import { Check, ChevronDown, ExternalLink, EyeOff, Skip } from '../lib/icons';
-import { addDays, prettyDay, today } from '../lib/tasks';
+import { addDays, prettyDay, tasksChanged, today } from '../lib/tasks';
 import { doneCount, extrasOf, isPosted, mondayOf } from '../lib/posting';
 import { homePath } from '../lib/worlds';
 import { BrandFace } from './BrandFace';
@@ -12,10 +12,12 @@ import { EditField } from './EditField';
 import { toast } from './ui';
 
 // One brand's post on one day. The big button says it's out; the extras open underneath.
-export const PostCard = ({ slot, brand, steps, save, reload, startOpen = false, showDay, last }) => {
+export const PostCard = ({ slot, brand, steps, save, reload, startOpen = false, showDay, last, made = [] }) => {
   const { user } = useAuth(), [open, setOpen] = useState(startOpen), [more, setMore] = useState(false);
   const extras = extrasOf(steps), n = doneCount(slot, extras), out = isPosted(slot), late = !out && slot.date < today() && slot.status !== 'skipped', ready = !!slot.checks.ready?.done;
   const live = async (e) => { const r = e.currentTarget.getBoundingClientRect(); if (!out) { celebrate(r.left + r.width / 2, r.top); toast.success(last ? 'Every brand is posted. That’s the whole day done.' : `${brand.name} is posted`); } await save(slot, { checks: { live: !out } }); };
+  // Saying which video it was names the post and moves that video to Posted
+  const choices = out && !slot.title && user.role === 'admin' ? made.filter(t => !t.posted) : [], was = async (t) => { try { await save(slot, { title: t.title }); await api.put(`/tasks/${t.id}`, { status: 'posted' }); tasksChanged(); } catch (e) { toast.error(e.message); } };
   const keep = async (body) => !!(await save(slot, body));
   const move = async (to) => { try { await api.post(`/posting/${slot.brand_id}/${slot.date}/move`, { to }); toast.success(`Moved to ${prettyDay(to)}`); reload(); } catch (e) { toast.error(e.message); } };
   if (slot.status === 'skipped') return <div className="post is-skipped"><BrandFace brand={brand} size={34}/><div className="post-name"><b>{brand.name}</b><small>No post this day</small></div><button className="btn btn-ghost btn-sm" onClick={() => save(slot, { status: 'planned' })}>Bring back</button></div>;
@@ -27,6 +29,7 @@ export const PostCard = ({ slot, brand, steps, save, reload, startOpen = false, 
         <span className="post-name"><b>{showDay ? prettyDay(slot.date, { weekday: 'long', day: 'numeric', month: 'short' }) : brand.name}{!showDay && brand.is_private && <EyeOff size={15} aria-label="Private" aria-hidden={false} style={{ marginLeft: 6, verticalAlign: '-2px' }}/>}</b>{(words || late || (!out && ready)) && <small>{words || (late ? 'Didn’t go out' : 'Video ready')}</small>}
           {extras.length > 0 && <em>Extras {n}/{extras.length} <ChevronDown size={14}/></em>}</span></button>
         <button className="post-live" data-quiet aria-pressed={out} aria-label={out ? `${brand.name} is posted. Press to undo` : `Mark ${brand.name} posted`} onClick={live}><Check size={18} strokeWidth={3.4}/><span>{out ? 'Posted' : 'Mark posted'}</span></button></div>
+      {choices.length > 0 && <div className="post-which"><b>Which one was it?</b><div className="picks wrap">{choices.map(t => <button type="button" key={t.id} className="pick" onClick={() => was(t)}>{t.title}</button>)}</div></div>}
       {open && <div className="post-body">
         {!out && slot.date >= today() && <button className="ready-btn" aria-pressed={ready} onClick={() => save(slot, { checks: { ready: !ready } })}><i><Check size={15} strokeWidth={3}/></i>{ready ? 'The video is ready' : 'Is the video ready? Tap when it is'}</button>}
         <ul className="checks">{extras.map(s => { const c = slot.checks[s.id]; return (

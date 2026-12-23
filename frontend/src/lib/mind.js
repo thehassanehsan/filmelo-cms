@@ -18,10 +18,8 @@ const byBrand = (w, list, key) => [...new Set(list.map(t => t.client_name || 'Ot
 
 export const personTree = (w, p) => ({ id: p.id, kind: 'root', name: p.name.split(' ')[0], initials: p.initials, kids: byBrand(w, p.list, p.id) });
 export const teamTree = (w) => {
-  const nobody = w.tasks.filter(t => !t.assigned_to && isOpen(t));
   return { id: 'team', kind: 'root', name: 'Filmelo', kids: [
-    ...w.people.map(p => ({ id: p.id, kind: 'person', name: p.name, initials: p.initials, note: p.open.length ? `${p.open.length} open` : 'free right now', to: `${w.base}/crew/${p.id}`, kids: byBrand(w, p.list, p.id) })),
-    ...(nobody.length ? [{ id: 'nobody', kind: 'person', name: 'Nobody yet', initials: '?', note: `${nobody.length} to hand out`, to: `${w.base}/tasks`, kids: byBrand(w, nobody, 'nobody') }] : [])] };
+    ...w.people.map(p => ({ id: p.id, kind: 'person', name: p.name, initials: p.initials, note: p.open.length ? `${p.open.length} open` : 'free right now', to: `${w.base}/crew/${p.id}`, kids: byBrand(w, p.list, p.id) }))] };
 };
 const projects = (w, id) => {
   const loose = w.files.filter(f => f.client_id === id && !f.project_id), file = (f) => ({ id: `f:${f.id}`, kind: 'leaf', name: f.title, status: f.status, note: 'File', to: `${w.base}/deliverables` });

@@ -18,10 +18,7 @@ with sync_playwright() as pw:
         g.locator('.toast button',has_text='Undo').first.click(); g.wait_for_timeout(900); ok('undo brings it back',T(ids[0])['status']=='review' and card(0).count()==1)
         m=card(1).locator('.ig-media'); m.scroll_into_view_if_needed(); m.click(); g.wait_for_timeout(600); ok('one tap changes nothing',T(ids[1])['status']=='review'); m.dblclick(); g.wait_for_timeout(1000); ok('double tap approves',T(ids[1])['status']=='done')
         card(2).get_by_role('button',name='Send back').click(); g.wait_for_timeout(800); ok('send back',T(ids[2])['status']=='in_progress')
-        for _ in range(3):
-            if card(3).count(): break
-            g.locator('.ig-btn.wide',has_text='more').click(); g.wait_for_timeout(300)
-        card(3).get_by_label(f'Give Clip {ph}3 to someone').click(); g.locator('.give-people button',has_text='Bilal').click(); g.wait_for_timeout(900); ok('give from the feed',T(ids[3])['assigned_to']==pid['Bilal'])
+        ok('no unassigned work in the feed',card(3).count()==0)
         g.evaluate('scrollTo(0,0)'); card(0).get_by_label(f'Comment on Clip {ph}0').click(); g.wait_for_selector('.modal'); ok('comment opens the task','Write a comment' in g.locator('.modal textarea, .modal input').evaluate_all("x=>x.map(e=>e.placeholder).join()")); g.keyboard.press('Escape'); g.wait_for_timeout(500)
         n0=g.locator('.stories .story-ring.seen').count(); g.locator('.stories button').nth(1).click(); g.wait_for_selector('.story'); first=g.locator('.story header b').inner_text(); r=g.locator('.story-tap').bounding_box(); bars=g.locator('.story-bars i').count()
         g.wait_for_timeout(7000); ok('story moves on by itself',g.locator('.story-bars .done').count()>=1)
@@ -41,7 +38,7 @@ with sync_playwright() as pw:
         g.locator('.ig-dock a[aria-label=Brands]' if ph else '.ig-side a:has-text("Brands")').click(); g.wait_for_selector('.ig-brands a'); n=g.locator('.ig-brands a').count(); g.get_by_label('Search brands').fill('grill'); ok('search brands',0<g.locator('.ig-brands a').count()<n); g.locator('.ig-brands a',has_text='Example Grill').click(); g.wait_for_selector('.ig-grid')
         ok('grid shows the videos',g.locator('.ig-grid>button:not(.ig-add)').count()>0); g.locator('.ig-grid>button').first.click(); ok('tile opens its task',g.locator('.modal').count()==1); g.keyboard.press('Escape'); g.wait_for_timeout(400)
         g.get_by_role('button',name='New video').click(); ok('new video',g.locator('.task-new').count()==1); g.locator('.task-title-input').fill(f'From profile {ph}'); g.locator('.task-save').click(); g.wait_for_timeout(1000); ok('lands in the grid',g.locator('.ig-grid button',has_text=f'From profile {ph}').count()==1)
-        g.locator('.ig-tabs button',has_text='Posts').click(); g.wait_for_selector('.ig-month'); h=g.locator('.ig-month h3').inner_text(); g.get_by_label('Earlier month').click(); g.wait_for_timeout(900); ok('earlier month',g.locator('.ig-month h3').inner_text()!=h); ok('posting checklist',g.locator('.ig-posting .post-card, .ig-posting ul').count()>0)
+        g.locator('.ig-tabs').get_by_role('button',name='Posts',exact=True).click(); g.wait_for_selector('.ig-month'); h=g.locator('.ig-month h3').inner_text(); g.get_by_label('Earlier month').click(); g.wait_for_timeout(900); ok('earlier month',g.locator('.ig-month h3').inner_text()!=h); ok('posting checklist',g.locator('.ig-posting .post-card, .ig-posting ul').count()>0)
         for l in ('Numbers','Details'): g.locator('.highlights button',has_text=l).click(); ok(f'{l} opens',g.locator('.modal .panel').count()==1); g.keyboard.press('Escape'); g.wait_for_timeout(400)
         k=g.url.split('/')[-1].split('?')[0]
         for p in ('','/work',f'/brands/{k}',f'/brands/{k}?tab=posted','/tasks','/posted','/trello','/posting','/planner','/teamchat','/crew','/overview','/clients','/team-map','/settings','/projects','/map','/files'):
