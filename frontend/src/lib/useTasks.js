@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '../utils/api';
 import { toast } from '../components/ui';
 import { play } from './sound';
@@ -42,7 +42,9 @@ export const useTasks = () => {
     catch (err) { if ('planned_for' in task) patch(task.id, { planned_for: before }); toast.error(err.message); }
   }, []);
 
-  return { tasks, setTasks, loading, load, patch, setStatus, plan };
+  // Work left in a month that is over, that nobody ever had, is kept apart so it never looks like something to do now
+  const now = useMemo(() => tasks.filter(t => !t.leftover), [tasks]), leftover = useMemo(() => tasks.filter(t => t.leftover), [tasks]);
+  return { tasks: now, leftover, all: tasks, setTasks, loading, load, patch, setStatus, plan };
 };
 
 export const pointOf = (e) => { const r = e?.currentTarget?.getBoundingClientRect?.(); return r && { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };

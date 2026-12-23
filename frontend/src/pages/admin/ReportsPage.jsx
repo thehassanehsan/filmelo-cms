@@ -226,17 +226,17 @@ export const ReportsPage = ({ readOnly = false }) => {
   const [clients, setClients] = useState([]);
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(''), [failed, setFailed] = useState('');
   const [modal, setModal] = useState(null);
   const [view, setView] = useState(null);
   const [del, setDel] = useState(null);
 
   const load = async () => {
-    setLoading(true);
+    setLoading(true); setFailed('');
     try {
       const [r, c, p] = await Promise.all([api.get('/reports'), api.get('/clients'), api.get('/projects')]);
       setReports(r); setClients(c); setProjects(p);
-    } catch (err) { toast.error(err.message); }
+    } catch (err) { setFailed(err.message); }
     finally { setLoading(false); }
   };
   useEffect(() => { load(); }, []);
@@ -292,6 +292,8 @@ export const ReportsPage = ({ readOnly = false }) => {
       <div className="card" style={{ padding: 0 }}>
         {loading ? (
           <div style={{ display: 'flex', justifyContent: 'center', padding: '3rem' }}><Spinner /></div>
+        ) : failed ? (
+          <EmptyState title="Reports didn’t open" description={failed} action={<button className="btn btn-primary" onClick={load}>Try again</button>}/>
         ) : filtered.length === 0 ? (
           <EmptyState icon={<div className="empty-state-icon"><FileText size={24}/></div>} title="No reports yet" description={readOnly ? 'Published reports will appear here.' : 'Create your first report for a client.'} action={!readOnly && <button className="btn btn-primary" onClick={() => setModal('add')}><Plus size={14}/> New Report</button>} />
         ) : (

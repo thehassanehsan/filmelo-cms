@@ -15,7 +15,8 @@ import { NeedCard } from '../../components/feed/FeedCard';
 import { StoryRow, StoryView } from '../../components/feed/Stories';
 import { needs } from '../../components/NeedsYou';
 import { isOpen } from '../../components/TaskLine';
-import { Spinner, toast } from '../../components/ui';
+import { Wall } from '../../components/Wall';
+import { Spinner, greeting, toast } from '../../components/ui';
 
 const ORDER = ['review', 'due', 'posting', 'nobody', 'tasks'], N = 8;
 // What the stories row and the profiles know about each brand
@@ -38,9 +39,9 @@ export const FeedHome = () => {
     setTimeout(() => setGone(o => [...o, x.key]), 420); play('stage', 3);
     try { await say(true); toast.success(`${x.brand.name} is ready`, { label: 'Undo', run: () => { back(); say(false); } }); } catch (e) { setTimeout(back, 430); toast.error(e.message); }
   };
-  return <div className="ig-home"><div className="ig-col">
+  return <div className="ig-home"><Wall brands={brands} month={month}><h1>{greeting(user.name)}</h1></Wall><div className="ig-col">
     <StoryRow brands={list} onNew={admin ? () => setPanel('create') : null} onOpen={(order, start) => setStory({ order, start })}/>
-    <h2 className="ig-now">Needs you{must > 0 && <b>{must}</b>}</h2>
+    <header className="ig-now-head"><h2 className="ig-now">Tasks</h2><p>{must ? 'What to do next, one at a time. Start at the top.' : 'Nothing needs you right now.'}</p></header>
     <CharacterInvite user={user}/><AlertInvite/>
     <div className="ig-feed"><AnimatePresence initial={false}>{feed.slice(0, n).map(f => <motion.div key={f.x.key} layout="position" exit={{ opacity: 0, scale: .9 }} transition={{ duration: .22 }}><NeedCard {...f} admin={admin} base={base} setStatus={setStatus} ready={ready}/></motion.div>)}</AnimatePresence>
       {feed.length > n ? <button className="ig-btn wide" onClick={() => setN(n + N)}>Show {Math.min(N, feed.length - n)} more</button> : <div className="ig-end"><Buddy mood="cheer" size={92}/><h2>You’re all caught up</h2><p>{feed.length ? 'That’s everything that needs you.' : 'Nothing needs you right now.'}</p></div>}</div></div>

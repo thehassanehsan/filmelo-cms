@@ -13,7 +13,7 @@ import { artFor, artUrl } from '../../lib/art';
 import { Spinner, toast } from '../ui';
 import { Poster } from './Poster';
 
-const KEY = 'fm_seen', read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
+const KEY = 'fm_stories', read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 // What a brand's story says right now. A new ring appears when any of it changes.
 const news = (b) => [b.p?.total, b.p?.edited, b.p?.posted, b.p?.last, b.soon?.date, b.soon?.ready, b.open.length, b.nobody].join('/');
 

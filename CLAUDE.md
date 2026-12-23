@@ -33,7 +33,16 @@ Client: Home, Work done, Files, Reports, Messages, Projects, Invoices, Settings.
 Two looks: "Feed" (Instagram style) and "Classic", switched on the top bar (`lib/look.js`). Clients always get Classic.
 Light and dark themes. Everything must work on a 360px phone with no sideways scrolling.
 
+How screens read (keep to this): one direction, top to bottom; one thing at a time; the next step written as a plain
+sentence; every switch that is on looks filled and obvious (`frontend/src/glance.css`). Calm layout, showy finish:
+the moving video wall on Home (`components/Wall.jsx`, never shows hidden clients), brand-coloured cards, short entrances.
+
 Recent pieces:
+- Months (`backend/lib/months.js`): unfinished lines on old monthly Trello cards that nobody was given are `leftover`.
+  They don't count as work anywhere; they wait under Tasks, "Left from earlier months". Progress uses this month's card only.
+- Video steps (`lib/steps.js`): To do, Underway, Review, Ready, Posted. Same words and colours everywhere.
+- Posts: ticking live means posted; the rest of the checklist is extras. Each day shows posted/total.
+- Owed (`routes/pay.js`, table `payouts`): approved work less what was marked as paid. It only keeps the record.
 - Work done (`pages/WorkDone.jsx`, `routes/work.js`, `lib/drivefiles.js`): everything made for a client,
   with the files kept on Google Drive and opened on the page. An admin loads a prepared list or a Drive folder
   link, then switches it on for the client's login. New work stays hidden until an admin shows it.

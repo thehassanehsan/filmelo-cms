@@ -1,4 +1,5 @@
 const router = require('express').Router();
+const { leftover } = require('../lib/months');
 const { pool } = require('../db/schema');
 const { auth, requireRole, staff } = require('../middleware/auth');
 const { fail, route, blank, changes } = require('../lib/http');
@@ -13,7 +14,7 @@ const EARNED = `CASE WHEN t.status<>'done' OR COALESCE(t.monetary_value,0)=0 THE
   WHEN (COALESCE(t.completed_at,NOW())::date-t.due_date)=1 THEN ROUND(t.monetary_value*0.5,2)
   WHEN (COALESCE(t.completed_at,NOW())::date-t.due_date)=2 THEN ROUND(t.monetary_value*0.25,2) ELSE 0 END`;
 const JOINS = `FROM tasks t LEFT JOIN projects p ON p.id=t.project_id LEFT JOIN clients cl ON cl.id=p.client_id LEFT JOIN users u ON u.id=t.assigned_to LEFT JOIN users cr ON cr.id=t.created_by`;
-const cols = (user) => `t.*, p.title AS project_title, p.client_id, cl.company_name AS client_name, cl.color AS client_color, ${named(user)} AS assignee_name, ${initialled(user)} AS assignee_initials, ${named(user, 'cr')} AS creator_name, (SELECT k.id FROM cards k WHERE k.project_id=t.project_id) AS card_id`;
+const cols = (user) => `t.*, p.title AS project_title, p.client_id, cl.company_name AS client_name, cl.color AS client_color, ${named(user)} AS assignee_name, ${initialled(user)} AS assignee_initials, ${named(user, 'cr')} AS creator_name, (SELECT k.id FROM cards k WHERE k.project_id=t.project_id) AS card_id, ${leftover('t', 'p')} AS leftover`;
 
 const fetch = async (user, where = 'TRUE', params = []) => {
   const mine = user.role === 'admin' ? 'TRUE' : `t.assigned_to='${user.id}'`;
@@ -127,3 +128,4 @@ router.post('/:id/comments', route(async (req, res) => {
 module.exports = router;
 module.exports.EARNED = EARNED;
 module.exports.create = create;
+module.exports.EARNED = EARNED;

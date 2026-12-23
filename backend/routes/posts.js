@@ -17,6 +17,9 @@ router.get('/', route(async (req, res) => {
   const posts = words
     ? (await pool.query(`SELECT ${COLS} FROM posts p WHERE p.brand_id=ANY($1) AND strpos(lower(p.caption),lower($2))>0 ORDER BY p.posted_at DESC LIMIT 200`, [ids, words])).rows
     : at ? (await pool.query(`SELECT ${COLS} FROM posts p WHERE p.brand_id=ANY($1) AND p.posted_on>=$2::date AND p.posted_on<$2::date+INTERVAL '1 month' ORDER BY p.posted_at DESC LIMIT 1000`, [ids, `${at}-01`])).rows : [];
-  res.json({ months, month: words ? null : at || null, posts, brands: seen.map(b => ({ id: b.id, name: b.name, industry: b.industry, color: b.color, picture: b.orion?.picture || null, ig: b.orion?.ig || null, posts: counts.find(c => c.brand_id === b.id)?.n || 0 })) });
+  // the overview also shows posts someone ticked as live that Instagram hasn't told us about
+  const ticked = brand || words || !at ? [] : (await pool.query(`SELECT 'tick-'||s.id AS id,s.brand_id,to_char(s.post_date,'YYYY-MM-DD') AS day,'Post' AS type,COALESCE(s.title,'') AS caption,s.post_url AS url FROM posting s WHERE s.brand_id=ANY($1) AND s.checks->'live'->>'done'='true' AND s.post_date>=$2::date AND s.post_date<$2::date+INTERVAL '1 month'
+    AND NOT EXISTS (SELECT 1 FROM posts p WHERE p.brand_id=s.brand_id AND p.posted_on=s.post_date)`, [ids, `${at}-01`])).rows;
+  res.json({ ticked, months, month: words ? null : at || null, posts, brands: seen.map(b => ({ id: b.id, name: b.name, industry: b.industry, color: b.color, picture: b.orion?.picture || null, ig: b.orion?.ig || null, posts: counts.find(c => c.brand_id === b.id)?.n || 0 })) });
 }));
 module.exports = router;

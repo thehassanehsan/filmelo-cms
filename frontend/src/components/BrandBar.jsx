@@ -1,3 +1,4 @@
-// A brand's month in one bar: edited in front, posted on top of it
-export const BrandBar = ({ p }) => <span className="bb" role="img" aria-label={p?.total ? `${p.edited} of ${p.total} edited, ${p.posted} posted` : 'No videos planned'}><i style={{ transform: `scaleX(${p?.total ? p.edited / p.total : 0})` }}/><i className="out" style={{ transform: `scaleX(${p?.total ? p.posted / p.total : 0})` }}/></span>;
-export const barWords = (p) => !p?.total ? 'No videos listed this month' : p.posted === p.total ? `All ${p.total} posted` : `${p.edited} of ${p.total} edited, ${p.posted} posted${p.nobody ? `, ${p.nobody} without a person` : ''}`;
+import { STEPS, allOf, countOf, monthWords } from '../lib/steps';
+
+// A brand's month as one block for each video, coloured by its step, finished ones on the right
+export const BrandBar = ({ p }) => { if (!allOf(p)) return null; const n = countOf(p); return <span className="vblocks" role="img" aria-label={`${monthWords(p)}: ${STEPS.filter(s => n[s.id]).map(s => `${n[s.id]} ${s.label.toLowerCase()}`).join(', ')}`}>{[...STEPS].reverse().flatMap(s => Array.from({ length: Math.min(30, n[s.id]) }, (_, i) => <i key={s.id + i} className={`st-${s.id}`}/>))}</span>; };

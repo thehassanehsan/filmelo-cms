@@ -1,121 +1,28 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Building2, Briefcase, CheckSquare, DollarSign, Users, TrendingUp } from '../../lib/icons';
-import { activityText } from './ActivityAndSettings';
-import { api } from '../../utils/api';
-import { Avatar, fmtCurrency, timeAgo, Hero, plural, Spinner, Roll } from '../../components/ui';
-import { Bloom } from '../../components/Viz';
+import { ArrowRight, Check } from '../../lib/icons';
 import { Art } from '../../components/Art';
+import { api } from '../../utils/api';
+import { Avatar, Modal, Roll, Spinner, fmtCurrency, plural, toast } from '../../components/ui';
 
-const TASK = { done: ['Done', '--viz-done'], review: ['In review', '--viz-warm'], in_progress: ['In progress', '--viz-blue'], todo: ['To do', '--viz-idle'] };
-const PROJECT = { active: ['Active', '--viz-done'], completed: ['Completed', '--viz-blue'], paused: ['Paused', '--viz-warm'], cancelled: ['Cancelled', '--viz-idle'] };
-const groups = (map, rows) => Object.entries(map).map(([k, [label, color]]) => ({ label, color, count: Number((rows || []).find(r => r.status === k)?.count || 0) })).filter(g => g.count);
+const PayOut = ({ p, onClose, onDone }) => {
+  const [amount, setAmount] = useState(String(p.owed)), [busy, setBusy] = useState(false);
+  const save = async (e) => { e.preventDefault(); setBusy(true); try { const r = await api.post(`/pay/${p.id}`, { amount }); onDone(); onClose(); toast.success(`${p.name.split(' ')[0]}’s ${fmtCurrency(amount)} is marked as paid`, { label: 'Undo', run: () => api.delete(`/pay/${r.id}`).then(onDone).catch(x => toast.error(x.message)) }); } catch (x) { toast.error(x.message); setBusy(false); } };
+  return <Modal open onClose={onClose} title={`Paid ${p.name}?`}><form onSubmit={save}><div className="modal-body"><label className="form-label" htmlFor="paid-amount">How much did you hand over?</label><input id="paid-amount" className="form-input" type="number" inputMode="decimal" min="0.01" step="0.01" max={p.owed} value={amount} onChange={e => setAmount(e.target.value)} autoFocus/><p className="quiet" style={{ marginTop: '.8rem' }}>Filmelo only keeps the record. It doesn’t send money.</p></div>
+    <div className="modal-footer"><button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={busy || !(Number(amount) > 0)}><Check size={17} strokeWidth={3}/> Mark as paid</button></div></form></Modal>;
+};
 
+// Money answers one question first: who do I owe, and how much
 export const AdminDashboard = () => {
-  const [stats, setStats] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    api.get('/dashboard/stats').then(setStats).catch(console.error).finally(() => setLoading(false));
-  }, []);
-
-  const bloom = useMemo(() => stats && ({ tasks: groups(TASK, stats.tasks_by_status), projects: groups(PROJECT, stats.projects_by_status) }), [stats]);
-
-  if (loading) return <div style={{ display: 'flex', justifyContent: 'center', paddingTop: '4rem' }}><Spinner size="spinner-lg" /></div>;
-  if (!stats) return <p>Failed to load dashboard.</p>;
-
-
-  return (
-    <>
-      <Hero
-        art={<Art id="knot" size={280}/>}
-        eyebrow="Money and work"
-        text={`Across ${plural(stats.active_projects, 'active project')} for ${plural(stats.active_clients, 'active client')}.`}
-        actions={<>
-          <Link to="/admin/tasks" className="btn btn-primary">See the tasks</Link>
-        </>}>
-        {Number(stats.open_tasks) === 0
-          ? <>Every task is <span className="marker">done.</span></>
-          : <>{plural(stats.open_tasks, 'task')} still <span className="marker">in motion.</span></>}
-      </Hero>
-
-      <div className="stats-grid">
-        <div className="stat-card">
-          <div className="stat-icon purple"><Building2 size={18}/></div>
-          <div className="stat-info">
-            <div className="stat-value"><Roll value={stats.active_clients}/></div>
-            <div className="stat-label">Active Clients</div>
-          </div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-icon blue"><Briefcase size={18}/></div>
-          <div className="stat-info">
-            <div className="stat-value"><Roll value={stats.active_projects}/></div>
-            <div className="stat-label">Active Projects</div>
-          </div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-icon yellow"><CheckSquare size={18}/></div>
-          <div className="stat-info">
-            <div className="stat-value"><Roll value={stats.open_tasks}/></div>
-            <div className="stat-label">Open Tasks</div>
-          </div>
-        </div>
-        <div className="stat-card takeover">
-          <div className="stat-icon green"><DollarSign size={18}/></div>
-          <div className="stat-info">
-            <div className="stat-value"><Roll value={fmtCurrency(stats.revenue)}/></div>
-            <div className="stat-label">Paid so far</div>
-          </div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-icon orange"><TrendingUp size={18}/></div>
-          <div className="stat-info">
-            <div className="stat-value"><Roll value={stats.pending_invoices}/></div>
-            <div className="stat-label">Unpaid invoices</div>
-          </div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-icon purple"><Users size={18}/></div>
-          <div className="stat-info">
-            <div className="stat-value"><Roll value={stats.team_members}/></div>
-            <div className="stat-label">Team Members</div>
-          </div>
-        </div>
-      </div>
-
-      <div className="card bloom-card">
-        <div className="card-header"><div><div className="card-title">Everything in bloom</div><div className="card-subtitle">Each dot is one real task. Touch it.</div></div><Link to="/admin/tasks" className="btn btn-ghost btn-sm">See the tasks</Link></div>
-        {bloom.tasks.length ? <Bloom groups={bloom.tasks} unit="tasks"/> : <p>No tasks yet.</p>}
-      </div>
-      <div className="overview-pair">
-        <div className="card bloom-card small">
-          <div className="card-header"><div className="card-title">Projects</div></div>
-          {bloom.projects.length ? <Bloom groups={bloom.projects} unit="projects"/> : <p>No projects yet.</p>}
-        </div>
-      </div>
-
-      <div className="card">
-        <div className="card-header">
-          <div className="card-title">Recent Activity</div>
-          <Link to="/admin/activity" className="btn btn-ghost btn-sm">View all</Link>
-        </div>
-        <div>
-          {(stats.recent_activity || []).slice(0, 8).map(a => (
-            <div key={a.id} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.6rem 0', borderBottom: '1px solid var(--border)' }}>
-              <Avatar initials={a.avatar_initials || a.user_name?.[0] || '?'} size="sm" />
-              <div style={{ flex: 1 }}>
-                <span style={{ color: 'var(--text)', fontSize: '0.82rem', fontWeight: 500 }}>{a.user_name || 'Unknown'}</span>
-                <span style={{ color: 'var(--text3)', fontSize: '0.875rem' }}> {activityText(a).verb} <span style={{ color: 'var(--text2)' }}>{activityText(a).what}</span></span>
-              </div>
-              <div style={{ fontSize: '0.8125rem', color: 'var(--text3)', flexShrink: 0 }}>{timeAgo(a.created_at)}</div>
-            </div>
-          ))}
-          {!stats.recent_activity?.length && (
-            <p style={{ color: 'var(--text3)', fontSize: '0.85rem', padding: '1rem 0' }}>No activity yet</p>
-          )}
-        </div>
-      </div>
-    </>
-  );
+  const [team, setTeam] = useState(null), [bills, setBills] = useState(null), [error, setError] = useState(''), [pay, setPay] = useState(null);
+  const load = () => { setError(''); api.get('/pay').then(setTeam).catch(e => setError(e.message)); api.get('/dashboard/stats').then(s => setBills(s.pending_invoices)).catch(() => {}); };
+  useEffect(load, []);
+  if (error) return <div className="card"><p>{error}</p><button className="btn btn-primary" style={{ marginTop: '1rem' }} onClick={load}>Try again</button></div>;
+  if (!team) return <div className="center-pad"><Spinner size="spinner-lg"/></div>;
+  const list = [...team].sort((a, b) => b.owed - a.owed || a.name.localeCompare(b.name)), total = list.reduce((n, p) => n + p.owed, 0);
+  return <div className="owe">
+    <header><small>You owe the team</small><h1><Roll value={fmtCurrency(total)}/></h1><p>{total ? 'For finished videos that haven’t been paid yet.' : 'Everyone is paid up.'}</p><Art id="knot" size={190}/></header>
+    <ul>{list.map(p => <li key={p.id} className={p.owed ? '' : 'nil'}><Avatar initials={p.avatar_initials || p.name[0]} size="lg"/><span><b>{p.name}</b><small>{[p.done ? `${plural(p.done, 'video')} finished` : 'Nothing finished yet', p.coming > 0 && `${fmtCurrency(p.coming)} more when ${p.open === 1 ? 'the open one is' : `${p.open} open ones are`} done`].filter(Boolean).join(' · ')}</small>{p.unpriced > 0 && <Link className="owe-hint" to={`/admin/crew/${p.id}`}>{p.unpriced} finished without a pay amount. Set {p.name.split(' ')[0]}’s rate</Link>}</span><strong>{fmtCurrency(p.owed)}</strong>{p.owed > 0 ? <button className="btn btn-primary btn-sm" onClick={() => setPay(p)} aria-label={`Mark ${p.name} as paid`}>Mark paid</button> : <em>{p.paid > 0 ? 'Paid up' : ''}</em>}</li>)}{!list.length && <li><p>Add someone to the team and what they earn shows here.</p></li>}</ul>
+    <nav><Link to="/admin/earnings"><span><b>Team pay</b><small>Every video and what it earned</small></span><ArrowRight size={20}/></Link><Link to="/admin/invoices"><span><b>Invoices</b><small>{bills == null ? 'What clients owe you' : bills ? `${plural(bills, 'invoice')} not paid yet` : 'Nothing waiting'}</small></span><ArrowRight size={20}/></Link></nav>
+    {pay && <PayOut p={pay} onClose={() => setPay(null)} onDone={load}/>}</div>;
 };

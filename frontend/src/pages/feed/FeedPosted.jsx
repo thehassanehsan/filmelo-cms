@@ -5,6 +5,7 @@ import { toDate } from '../../lib/tasks';
 import { useGet } from '../../lib/useGet';
 import { BrandFace } from '../../components/BrandFace';
 import { PostSheet, big } from '../../components/PostLine';
+import { PostedLists } from '../../components/PostedLists';
 import { Poster } from '../../components/feed/Poster';
 import { Spinner } from '../../components/ui';
 
@@ -23,5 +24,5 @@ export const FeedPosted = () => {
   const [params, setParams] = useSearchParams(), got = useGet(['/brands', '/brands/progress']), at = params.get('brand') || 'all';
   if (!got) return <div className="center-pad"><Spinner size="spinner-lg"/></div>;
   const of = (b) => got[1].find(m => m.brand_id === b.id), list = got[0].filter(b => of(b)?.last).sort((a, b) => String(of(b).last).localeCompare(String(of(a).last))), b = list.find(x => x.id === at), go = (id) => setParams(id ? { brand: id } : {}, { replace: true });
-  return <div className="ig-posted"><nav className="stories" aria-label="Whose videos"><button aria-pressed={!b} onClick={() => go(null)}><span className={`story-ring ${b ? 'seen' : ''}`}><i><Videos size={28}/></i></span><small>All brands</small></button>{list.map(x => <button key={x.id} aria-pressed={b?.id === x.id} onClick={() => go(x.id)}><span className={`story-ring ${b?.id === x.id ? '' : 'seen'}`}><BrandFace brand={x} size={62}/></span><small>{x.name}</small></button>)}</nav><PostedGrid key={b?.id || 'all'} b={b} brands={got[0]}/></div>;
+  return <div className="ig-posted"><nav className="stories" aria-label="Whose videos"><button aria-pressed={!b} onClick={() => go(null)}><span className={`story-ring ${b ? 'seen' : ''}`}><i><Videos size={28}/></i></span><small>All brands</small></button>{list.map(x => <button key={x.id} aria-pressed={b?.id === x.id} onClick={() => go(x.id)}><span className={`story-ring ${b?.id === x.id ? '' : 'seen'}`}><BrandFace brand={x} size={62}/></span><small>{x.name}</small></button>)}</nav>{b ? <PostedGrid key={b.id} b={b} brands={got[0]}/> : <PostedLists brands={got[0]} onBrand={go}/>}</div>;
 };

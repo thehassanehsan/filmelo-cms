@@ -381,6 +381,26 @@ const initDB = async () => {
       `ALTER TABLE daily_reports ADD COLUMN IF NOT EXISTS tasks_completed TEXT`,
       `ALTER TABLE daily_reports ADD COLUMN IF NOT EXISTS projects_worked TEXT`,
       `ALTER TABLE daily_reports ADD COLUMN IF NOT EXISTS drive_links TEXT`,
+      `ALTER TABLE daily_reports ADD COLUMN IF NOT EXISTS report_date DATE DEFAULT CURRENT_DATE`,
+      `ALTER TABLE daily_reports ADD COLUMN IF NOT EXISTS notes TEXT`,
+      `ALTER TABLE daily_reports ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW()`,
+      `ALTER TABLE daily_reports ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW()`,
+      `DO $$ DECLARE c record; BEGIN FOR c IN SELECT column_name FROM information_schema.columns WHERE table_schema=current_schema() AND table_name='daily_reports' AND is_nullable='NO' AND column_default IS NULL AND column_name<>'id' LOOP EXECUTE format('ALTER TABLE daily_reports ALTER COLUMN %I DROP NOT NULL',c.column_name); END LOOP; END $$`,
+      // reports - the first version of this table had fewer columns
+      `ALTER TABLE reports ADD COLUMN IF NOT EXISTS title VARCHAR(255)`,
+      `ALTER TABLE reports ADD COLUMN IF NOT EXISTS type VARCHAR(50) DEFAULT 'monthly'`,
+      `ALTER TABLE reports ADD COLUMN IF NOT EXISTS client_id UUID`,
+      `ALTER TABLE reports ADD COLUMN IF NOT EXISTS project_id UUID`,
+      `ALTER TABLE reports ADD COLUMN IF NOT EXISTS content JSONB DEFAULT '{}'`,
+      `ALTER TABLE reports ADD COLUMN IF NOT EXISTS summary TEXT`,
+      `ALTER TABLE reports ADD COLUMN IF NOT EXISTS period_start DATE`,
+      `ALTER TABLE reports ADD COLUMN IF NOT EXISTS period_end DATE`,
+      `ALTER TABLE reports ADD COLUMN IF NOT EXISTS drive_link VARCHAR(500)`,
+      `ALTER TABLE reports ADD COLUMN IF NOT EXISTS status VARCHAR(50) DEFAULT 'draft'`,
+      `ALTER TABLE reports ADD COLUMN IF NOT EXISTS created_by UUID`,
+      `ALTER TABLE reports ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW()`,
+      `ALTER TABLE reports ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW()`,
+      `DO $$ DECLARE c record; BEGIN FOR c IN SELECT column_name FROM information_schema.columns WHERE table_schema=current_schema() AND table_name='reports' AND is_nullable='NO' AND column_default IS NULL AND column_name<>'id' LOOP EXECUTE format('ALTER TABLE reports ALTER COLUMN %I DROP NOT NULL',c.column_name); END LOOP; END $$`,
       // drive_settings - old tables used drive_link, new use folder_link
       `ALTER TABLE drive_settings ADD COLUMN IF NOT EXISTS folder_link VARCHAR(500)`,
       `ALTER TABLE drive_settings ADD COLUMN IF NOT EXISTS label VARCHAR(255)`,
@@ -451,6 +471,11 @@ const initDB = async () => {
       `CREATE INDEX IF NOT EXISTS user_trail_who ON user_trail (user_id, at DESC)`,
       `CREATE INDEX IF NOT EXISTS user_trail_at ON user_trail (at DESC)`,
       `DELETE FROM user_trail WHERE at < NOW() - INTERVAL '180 days'`,
+      // money handed over to someone, so what they are owed can go back to nothing
+      `CREATE TABLE IF NOT EXISTS payouts (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE, amount NUMERIC(12,2) NOT NULL CHECK (amount>0), paid_by UUID REFERENCES users(id) ON DELETE SET NULL, paid_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`,
+      `CREATE INDEX IF NOT EXISTS payouts_user ON payouts (user_id)`,
+      // how many videos a month's Trello card promises, even before they are named
+      `ALTER TABLE projects ADD COLUMN IF NOT EXISTS orion_planned INT`,
       // the character someone made for themselves
       `ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar JSONB`,
     ];

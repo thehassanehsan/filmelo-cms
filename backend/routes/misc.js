@@ -115,7 +115,7 @@ router.get('/dashboard/stats', admin, route(async (req, res) => {
   const v = (...a) => visible(req.user, ...a), P = 'LEFT JOIN projects p ON p.id=x.project_id LEFT JOIN clients c ON c.id=p.client_id';
   const [clients, tasks, projects, inv, team, recent] = await Promise.all([
     pool.query(`SELECT COUNT(*)::int AS n FROM clients c WHERE c.status='active' AND ${v('c')} AND ${current(req.user, 'c')}`),
-    pool.query(`SELECT x.status, COUNT(*)::int AS count FROM tasks x ${P} WHERE ${v('p', 'c')} AND ${current(req.user, 'p', 'c')} GROUP BY x.status`),
+    pool.query(`SELECT x.status, COUNT(*)::int AS count FROM tasks x ${P} WHERE NOT COALESCE(${require('../lib/months').leftover('x', 'p')},false) AND ${v('p', 'c')} AND ${current(req.user, 'p', 'c')} GROUP BY x.status`),
     pool.query(`SELECT p.status, COUNT(*)::int AS count FROM projects p LEFT JOIN clients c ON c.id=p.client_id WHERE ${v('p', 'c')} AND ${current(req.user, 'p', 'c')} GROUP BY p.status`),
     pool.query(`SELECT COALESCE(SUM(i.amount) FILTER (WHERE i.status='paid'),0)::float AS revenue, COUNT(*) FILTER (WHERE i.status IN ('pending','overdue'))::int AS pending FROM invoices i LEFT JOIN projects p ON p.id=i.project_id LEFT JOIN clients c ON c.id=i.client_id WHERE ${v('p', 'c')}`),
     pool.query(`SELECT COUNT(*)::int AS n FROM users u WHERE role IN ('admin','professional') AND is_active=true AND ${person(req.user)}`),

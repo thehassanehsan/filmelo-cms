@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ArrowRight, Check, Plus, Search, X } from '../../lib/icons';
+import { ArrowRight, Check, ChevronDown, Plus, Search, X } from '../../lib/icons';
 import { useAuth } from '../../context/AuthContext';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { useFeed } from '../../lib/look';
@@ -26,23 +26,23 @@ const Row = ({ t, admin, onOpen, onMove }) => { const next = nextStep(t, admin);
   <div className={`task-line ${isOpen(t) ? '' : 'is-done'}`}><WhoButton t={t}/><button className="task-line-main" onClick={() => onOpen(t.id)}><span><b>{t.title}</b><small className={isLate(t) ? 'late' : ''}>{[t.client_name, isOpen(t) && dueWords(t)].filter(Boolean).join(' · ') || t.assignee_name || 'Nobody yet'}</small></span></button>
     {next && <button className="task-line-next" data-quiet onClick={e => onMove(t, next.to, e)} aria-label={`${next.label}: ${t.title}`}>{next.to === 'done' ? <Check size={17} strokeWidth={3}/> : <ArrowRight size={17}/>}<span>{next.to === 'review' ? 'Send' : next.label}</span></button>}</div>); };
 
-const RANK = { in_progress: 0, review: 1, todo: 2 };
-
-// Who is on what right now, and a button to give each person more
-const People = ({ tasks, team }) => {
-  const { setPanel } = useWorkspace(), open = tasks.filter(isOpen), nobody = open.filter(t => !t.assigned_to).sort(order('todo')), add = (id) => setPanel({ create: { assigned_to: id } });
-  const rows = team.map(p => ({ p, list: open.filter(t => t.assigned_to === p.id).sort((a, b) => RANK[a.status] - RANK[b.status] || order('todo')(a, b)) })), busy = rows.filter(r => r.list.length).sort((a, b) => b.list.filter(t => t.status === 'in_progress').length - a.list.filter(t => t.status === 'in_progress').length || b.list.length - a.list.length), free = rows.filter(r => !r.list.length);
-  const say = (l) => { const n = (k) => l.filter(t => t.status === k).length; return [n('in_progress') && `${n('in_progress')} being made`, n('review') && `${n('review')} in review`, n('todo') && `${n('todo')} waiting`].filter(Boolean).join(', '); };
-  return <div className="who-board">
-    {nobody.length > 0 && <section className="who-col none" aria-label="Needs a person"><header><span><b>Needs a person</b><small>{nobody.length} {nobody.length === 1 ? 'task' : 'tasks'} to give out</small></span></header><Few n={4}>{nobody.map(t => <TaskLine key={t.id} t={t} stage={false}/>)}</Few></section>}
-    {busy.map(({ p, list }) => <section key={p.id} className="who-col" aria-label={p.name}><header><Avatar initials={p.avatar_initials || p.name[0]} size="lg"/><span><b>{p.name}</b><small>{say(list)}</small></span><button onClick={() => add(p.id)} aria-label={`New task for ${p.name}`}><Plus size={18} strokeWidth={3}/> Task</button></header><Few n={4}>{list.map(t => <TaskLine key={t.id} t={t} who={false}/>)}</Few></section>)}
-    {free.length > 0 && <section className="who-free" aria-label="Free right now"><h3>Free right now</h3><div>{free.map(({ p }) => <button key={p.id} onClick={() => add(p.id)} aria-label={`New task for ${p.name}`}><Avatar initials={p.avatar_initials || p.name[0]} size="md"/> {p.name.split(' ')[0]} <Plus size={16} strokeWidth={3}/></button>)}</div></section>}</div>;
+// One person after another, top to bottom. Inside each: what they're on, what waits for a yes, what's next.
+const LANES = ['in_progress', 'review', 'todo'].map(k => COLS.find(c => c.key === k));
+const People = ({ tasks, team, leftover, finding }) => {
+  const { setPanel } = useWorkspace(), [old, setOld] = useState(false), open = tasks.filter(isOpen), nobody = open.filter(t => !t.assigned_to).sort(order('todo')), add = (id) => setPanel({ create: { assigned_to: id } });
+  const n = (l, k) => l.filter(t => t.status === k).length, rows = team.map(p => ({ p, list: open.filter(t => t.assigned_to === p.id).sort(order('todo')) })), busy = rows.filter(r => r.list.length).sort((a, b) => n(b.list, 'in_progress') - n(a.list, 'in_progress') || b.list.length - a.list.length), free = rows.filter(r => !r.list.length);
+  return <div className="who-board rows">
+    {nobody.length > 0 && <section className="who-col none" aria-label="Needs a person"><header><span><b>Needs a person</b><small>Press Assign and choose who makes it</small></span></header><div className="who-loose"><Few n={6}>{nobody.map(t => <TaskLine key={t.id} t={t} stage={false}/>)}</Few></div></section>}
+    {busy.map(({ p, list }) => <section key={p.id} className="who-col" aria-label={p.name}><header><Avatar initials={p.avatar_initials || p.name[0]} size="lg"/><span><b>{p.name}</b></span><button onClick={() => add(p.id)} aria-label={`New task for ${p.name}`}><Plus size={18} strokeWidth={3}/> Task</button></header>
+      <div className="who-lanes">{LANES.map(c => { const l = list.filter(t => t.status === c.key); return <div key={c.key} className={`lane lane-${c.key} ${l.length ? '' : 'nil'}`}><h3>{c.label}<b>{l.length}</b></h3>{l.length ? <Few n={3}>{l.map(t => <TaskLine key={t.id} t={t} who={false} stage={false}/>)}</Few> : <p>Nothing</p>}</div>; })}</div></section>)}
+    {free.length > 0 && !finding && <section className="who-free" aria-label="Free right now"><h3>Free right now</h3><div>{free.map(({ p }) => <button key={p.id} onClick={() => add(p.id)} aria-label={`New task for ${p.name}`}><Avatar initials={p.avatar_initials || p.name[0]} size="md"/> {p.name.split(' ')[0]} <Plus size={16} strokeWidth={3}/></button>)}</div></section>}
+    {leftover.length > 0 && !finding && <section className="who-old" aria-label="Left from earlier months"><button aria-expanded={old} onClick={() => setOld(!old)}><span><b>Left from earlier months</b><small>{leftover.length} {leftover.length === 1 ? 'video' : 'videos'} still unticked on old Trello cards. They don’t count as work now.</small></span><ChevronDown size={20}/></button>{old && <div className="who-loose"><Few n={12}>{leftover.map(t => <TaskLine key={t.id} t={t} stage={false} project/>)}</Few></div>}</section>}</div>;
 };
 
 export const TasksPage = () => useFeed() ? <FeedTasks/> : <ClassicTasks/>;
 const ClassicTasks = () => {
   const { user } = useAuth(), { setTaskId } = useWorkspace(), admin = user.role === 'admin', narrow = useNarrow();
-  const { tasks, loading, setStatus } = useTasks();
+  const { tasks, leftover, loading, setStatus } = useTasks();
   const team = useGet(admin ? ['/users'] : ['/tasks']), [allDone, setAllDone] = useState(false);
   const [q, setQ] = useState(null), [person, setPerson] = useState(null), [at, setAt] = useState(null), [params, setParams] = useSearchParams(), wanted = params.get('task'), view = admin && params.get('view') !== 'stage' ? 'person' : 'stage';
   useEffect(() => { if (wanted) { setTaskId(wanted); setParams({}, { replace: true }); } }, [wanted, setParams, setTaskId]);
@@ -55,11 +55,11 @@ const ClassicTasks = () => {
     <div className="board-page simple">
       <div className="task-top">
         {q === null && admin && view === 'stage' && people.length > 1 ? <>
-          {<div className="task-people" role="group" aria-label="Whose tasks"><button className="all" aria-pressed={!person} onClick={() => setPerson(null)}>All</button>{people.map(t => <button key={t.assigned_to} aria-pressed={person === t.assigned_to} aria-label={`Only ${t.assignee_name}`} title={t.assignee_name} onClick={() => setPerson(person === t.assigned_to ? null : t.assigned_to)}><Avatar initials={t.assignee_initials} size="md"/></button>)}</div>}
+          {<div className="by-person" role="group" aria-label="Filter by person"><h3>Filter by person</h3><button aria-pressed={!person} onClick={() => setPerson(null)}>Everyone</button>{people.map(t => <button key={t.assigned_to} aria-pressed={person === t.assigned_to} aria-label={`Only ${t.assignee_name}`} title={t.assignee_name} onClick={() => setPerson(person === t.assigned_to ? null : t.assigned_to)}><Avatar initials={t.assignee_initials} size="sm"/>{t.assignee_name.split(' ')[0]}</button>)}</div>}
           <button className="task-find" onClick={() => setQ('')} aria-label="Find a task"><Search size={20}/></button></>
           : <><div className="search-bar"><Search size={16}/><input autoFocus={q !== null} value={q || ''} onChange={e => setQ(e.target.value)} placeholder="Find a task, client or person" aria-label="Find a task"/></div>{q !== null && <button className="task-find" onClick={() => setQ(null)} aria-label="Stop searching"><X size={20}/></button>}</>}
       </div>
-      {view === 'person' ? team ? <People tasks={list} team={team[0].filter(u => u.role !== 'client' && u.is_active !== false && !u.pending)}/> : <div className="center-pad"><Spinner/></div> : narrow ? <>
+      {view === 'person' ? team ? <People tasks={list} leftover={leftover} finding={!!find} team={team[0].filter(u => u.role !== 'client' && u.is_active !== false && !u.pending)}/> : <div className="center-pad"><Spinner/></div> : narrow ? <>
         <div className="stages big" role="group" aria-label="Stage">{COLS.map(c => <button key={c.key} aria-pressed={stage === c.key} onClick={() => setAt(c.key)}>{c.label}<b>{inStage(c.key).length}</b></button>)}</div>
         {inStage(stage).length ? <Few key={stage + person + find} n={12}>{inStage(stage).map(t => <Row key={t.id} t={t} admin={admin} onOpen={setTaskId} onMove={move}/>)}</Few> : <div className="task-none"><Buddy mood={stage === 'done' ? 'sleep' : 'happy'} size={110}/><p>{find ? 'No task has those words.' : EMPTY[stage]}</p></div>}
       </> : <DragBoard onDrop={(t, s, rect) => setStatus(t, s, rect && { x: rect.left + rect.width / 2, y: rect.top + 30 })}><div className="lists">{COLS.map(c => { const cards = inStage(c.key); return (

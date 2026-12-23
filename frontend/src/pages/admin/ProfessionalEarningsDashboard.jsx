@@ -68,7 +68,7 @@ export const ProfessionalEarningsDashboard = () => {
           <p className="text-sm text-muted">What everyone has earned</p>
         </div>
         <div style={{ background:'var(--teal)', color:'var(--lime)', padding:'0.65rem 1.15rem', borderRadius:'var(--radius)', fontFamily:'var(--font-display)', fontWeight:700, fontSize:'0.95rem' }}>
-          Total to Pay: {fmtCurrency(grandTotal)}
+          Earned in all: {fmtCurrency(grandTotal)}
         </div>
       </div>
 

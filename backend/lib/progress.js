@@ -3,27 +3,32 @@ const { pool } = require('../db/schema');
 const { current, hiddenNames, visible } = require('./access');
 const { rows } = require('./brands');
 
-const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+const { NAMES, monthOf } = require('./months');
 const lahore = () => new Date(Date.now() + 5 * 36e5).toISOString().slice(0, 10); // the team's day
 
+// Only this month's project counts. A brand whose Trello list has no card for this month says so, instead of showing last month's as if it were this one.
 const progress = async (user, brands) => {
-  const list = (brands || await rows(user)).filter(b => b.client_id), day = lahore(), month = MONTHS[Number(day.slice(5, 7)) - 1], first = `${day.slice(0, 7)}-01`;
+  const list = (brands || await rows(user)).filter(b => b.client_id), day = lahore(), month = Number(day.slice(5, 7)) - 1, first = `${day.slice(0, 7)}-01`, far = new Date(Date.parse(`${day}T00:00:00Z`) - 45 * 864e5).toISOString().slice(0, 10);
   if (!list.length) return [];
   const [projects, posts, slots] = await Promise.all([
-    pool.query(`SELECT p.id,p.client_id,p.title,p.status,p.due_date,p.created_at,(SELECT k.id FROM cards k WHERE k.project_id=p.id) AS card_id,COUNT(t.id)::int AS total,
-        COUNT(t.id) FILTER (WHERE t.status='done')::int AS done,COUNT(t.id) FILTER (WHERE t.status='review')::int AS review,COUNT(t.id) FILTER (WHERE t.status='in_progress')::int AS doing,COUNT(t.id) FILTER (WHERE t.orion_last='POSTED')::int AS posted,COUNT(t.id) FILTER (WHERE t.status<>'done' AND t.assigned_to IS NULL)::int AS nobody
-      FROM projects p JOIN clients c ON c.id=p.client_id JOIN tasks t ON t.project_id=p.id WHERE p.client_id=ANY($1) AND ${visible(user, 'p', 'c')} AND ${current(user, 'p')} GROUP BY p.id`, [list.map(b => b.client_id)]).then(r => r.rows),
+    pool.query(`SELECT p.id,p.client_id,p.title,p.status,p.due_date,p.created_at,p.orion_planned,(SELECT k.id FROM cards k WHERE k.project_id=p.id) AS card_id FROM projects p JOIN clients c ON c.id=p.client_id WHERE p.client_id=ANY($1) AND ${visible(user, 'p', 'c')} AND ${current(user, 'p')}`, [list.map(b => b.client_id)]).then(r => r.rows),
     pool.query(`SELECT brand_id,COUNT(*) FILTER (WHERE posted_on>=$1)::int AS n,COUNT(*) FILTER (WHERE posted_on>=$1 AND (type ILIKE 'reel%' OR type ILIKE 'video%'))::int AS videos,MAX(posted_on)::text AS last FROM posts WHERE brand_id=ANY($2) GROUP BY brand_id`, [first, list.map(b => b.id)]).then(r => r.rows),
     pool.query(`SELECT brand_id,COUNT(*)::int AS n FROM posting WHERE post_date>=$1 AND checks->'live'->>'done'='true' AND brand_id=ANY($2) GROUP BY brand_id`, [first, list.map(b => b.id)]).then(r => r.rows),
   ]);
+  const chosen = new Map(list.map(b => {
+    const own = projects.filter(p => p.client_id === b.client_id), named = own.filter(p => monthOf(p.title) === month && !(p.due_date && String(p.due_date) < far)), plain = own.filter(p => monthOf(p.title) < 0 && p.status === 'active');
+    return [b.id, { p: (named.length ? named : plain).sort((x, y) => String(y.due_date || '').localeCompare(String(x.due_date || '')) || y.created_at - x.created_at)[0], named: !!named.length }];
+  }));
+  const ids = [...chosen.values()].map(c => c.p?.id).filter(Boolean);
+  const tasks = ids.length ? (await pool.query('SELECT id,project_id,title,status,assigned_to IS NULL AS nobody,orion_last FROM tasks WHERE project_id=ANY($1) ORDER BY orion_pos NULLS LAST,created_at', [ids])).rows : [];
   return list.map(b => {
-    const own = projects.filter(p => p.client_id === b.client_id), named = own.filter(p => p.title.toLowerCase().includes(month));
-    const p = (named.length ? named : own.filter(x => x.status === 'active')).sort((x, y) => String(y.due_date || '').localeCompare(String(x.due_date || '')) || y.created_at - x.created_at)[0];
-    // this month's project is measured against what Instagram shows went out this month; an older one only against itself
+    const { p, named } = chosen.get(b.id), own = p ? tasks.filter(t => t.project_id === p.id) : [], n = (s) => own.filter(t => t.status === s).length, done = n('done');
+    // this month's project is measured against what Instagram shows went out this month
     const out = posts.find(x => x.brand_id === b.id), videos = b.orion_key ? out?.videos || 0 : slots.find(x => x.brand_id === b.id)?.n || 0;
-    const posted = p ? Math.min(p.done, Math.max(p.posted, named.length ? videos : 0)) : 0; // never more than the list itself says is finished
-    return { brand_id: b.id, active: b.is_active && b.client_status !== 'inactive', project: p ? { id: p.id, title: p.title, card_id: p.card_id } : null,
-      total: p?.total || 0, edited: p?.done || 0, posted, review: p?.review || 0, doing: p?.doing || 0, nobody: p?.nobody || 0, posts: out?.n || 0, videos: out?.videos || 0, last: out?.last || null, spare: p ? Math.max(0, p.done - posted) : 0 };
+    const posted = Math.min(done, Math.max(own.filter(t => t.status === 'done' && t.orion_last === 'POSTED').length, named ? videos : 0)); // never more than the list itself says is finished
+    return { brand_id: b.id, active: b.is_active && b.client_status !== 'inactive', project: p ? { id: p.id, title: p.title, card_id: p.card_id } : null, month: NAMES[month],
+      total: own.length, planned: Math.max(own.length, p?.orion_planned || 0), edited: done, posted, todo: n('todo'), review: n('review'), doing: n('in_progress'), nobody: own.filter(t => t.status !== 'done' && t.nobody).length,
+      list: own.map(t => ({ id: t.id, title: t.title, status: t.status })), posts: out?.n || 0, videos: out?.videos || 0, last: out?.last || null, spare: done - posted };
   });
 };
 

@@ -1,15 +1,21 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useWorkspace } from '../context/WorkspaceContext';
+import { ArrowRight, ChevronDown } from '../lib/icons';
+import { STEPS, allOf, countOf, monthWords } from '../lib/steps';
 import { prettyDay, today } from '../lib/tasks';
-import { BrandBar, barWords } from './BrandBar';
 import { BrandFace } from './BrandFace';
 
-// How far each brand is this month: a name, a bar and a number
+const NAMES = { todo: (t) => t.status === 'todo', doing: (t) => t.status === 'in_progress', review: (t) => t.status === 'review' };
+// Every brand's month as a row, every step as a column, and how many videos are at each. Press a row for their names.
 export const BrandProgress = ({ month, brands, base }) => {
-  const [more, setMore] = useState(false), rows = month.filter(p => p.active).map(p => ({ ...p, brand: brands.find(b => b.id === p.brand_id) })).filter(p => p.brand).sort((a, b) => !!b.total - !!a.total || a.edited / (a.total || 1) - b.edited / (b.total || 1) || a.brand.name.localeCompare(b.brand.name));
-  if (!rows.length) return null;
-  const N = 12;
-  return <section className="month-box" aria-label="Brand progress"><header><h2>{prettyDay(today(), { month: 'long' })} videos</h2><p><span className="key ed"/>edited <span className="key out"/>posted</p></header>
-    <div className="month-rows">{(more ? rows : rows.slice(0, N)).map(p => <Link key={p.brand_id} to={`${base}/brands/${p.brand_id}`} title={barWords(p)}><BrandFace brand={p.brand} size={40}/><span><b>{p.brand.name}</b><BrandBar p={p}/></span><em>{p.total ? `${p.edited}/${p.total}` : 'None'}</em></Link>)}</div>
-    {rows.length > N && <button className="few-more" onClick={() => setMore(!more)}>{more ? 'Show fewer' : `Show ${rows.length - N} more`}</button>}</section>;
+  const { setTaskId } = useWorkspace(), [open, setOpen] = useState(null), name = prettyDay(today(), { month: 'long' });
+  const all = month.filter(p => p.active).map(p => ({ ...p, brand: brands.find(b => b.id === p.brand_id) })).filter(p => p.brand).sort((a, b) => a.edited / allOf(a) - b.edited / allOf(b) || a.brand.name.localeCompare(b.brand.name)), rows = all.filter(allOf), none = all.filter(p => !allOf(p));
+  if (!all.length) return null;
+  return <section className="month-box flow" aria-label="Brand progress"><header><h2>{name} videos</h2><p>How many videos each brand has at every step. Press a brand to see which.</p></header>
+    {rows.length > 0 && <div className="flow-head" aria-hidden="true"><span/>{STEPS.map(s => <b key={s.id} className={`st-${s.id}`}>{s.label}</b>)}</div>}
+    {rows.map(p => { const n = countOf(p), on = open === p.brand_id, unnamed = allOf(p) - p.total, done = (p.list || []).filter(t => t.status === 'done'), line = (t) => <button key={t.id} onClick={() => setTaskId(t.id)}>{t.title}</button>; return <div key={p.brand_id} className={`flow-brand ${on ? 'on' : ''}`}>
+      <button className="flow-row" aria-expanded={on} onClick={() => setOpen(on ? null : p.brand_id)} aria-label={`${p.brand.name}, ${monthWords(p)}. ${STEPS.map(s => `${s.label} ${n[s.id]}`).join(', ')}`}><span className="flow-who"><BrandFace brand={p.brand} size={44}/><span><b>{p.brand.name}</b><small>{monthWords(p)}</small></span><ChevronDown size={18}/></span>{STEPS.map(s => <i key={s.id} className={`st-${s.id} ${n[s.id] ? '' : 'nil'}`}><b>{n[s.id] || '·'}</b><small>{s.label}</small></i>)}</button>
+      {on && <div className="flow-more">{STEPS.slice(0, 3).map(s => { const l = (p.list || []).filter(NAMES[s.id]); return (l.length > 0 || (s.id === 'todo' && unnamed > 0)) && <div key={s.id} className={`st-${s.id}`}><h3>{s.label}</h3>{l.map(line)}{s.id === 'todo' && unnamed > 0 && <p>{unnamed} more planned, not named in Trello yet</p>}</div>; })}{done.length > 0 && <div className="st-ready"><h3>Finished</h3>{done.map(line)}</div>}<Link className="btn btn-secondary btn-sm" to={`${base}/brands/${p.brand_id}`}>Open {p.brand.name} <ArrowRight size={16}/></Link></div>}</div>; })}
+    {none.length > 0 && <p className="flow-none"><b>No {name} list yet:</b> {none.map((p, i) => <span key={p.brand_id}>{i > 0 && ', '}<Link to={`${base}/brands/${p.brand_id}`}>{p.brand.name}</Link></span>)}</p>}</section>;
 };

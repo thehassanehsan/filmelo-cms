@@ -4,67 +4,47 @@ import { useAuth } from '../context/AuthContext';
 import { useGet } from '../lib/useGet';
 import { ChevronLeft, ChevronRight, Plus, Sliders, X } from '../lib/icons';
 import { addDays, prettyDay, toDate, today } from '../lib/tasks';
-import { WEEK, doneCount, mondayOf, nextDay, usePosting } from '../lib/posting';
+import { WEEK, isPosted, mondayOf, usePosting } from '../lib/posting';
 import { PostCard } from '../components/PostCard';
-import { Ring } from '../components/BrandFace';
 import { Modal, Spinner, plural, toast } from '../components/ui';
 
 const StepsEditor = ({ steps, onSaved, onClose }) => {
   const [items, setItems] = useState(steps), [busy, setBusy] = useState(false);
   const submit = async (e) => { e.preventDefault(); setBusy(true); try { onSaved(await api.put('/posting/checklist', { items })); toast.success('Checklist saved'); onClose(); } catch (err) { toast.error(err.message); } finally { setBusy(false); } };
   return (
-    <form onSubmit={submit}><div className="modal-body"><p style={{ marginBottom: '1rem' }}>Every post on the schedule uses these steps.</p>
-      <div className="steps-edit">{items.map((s, i) => <div key={s.id || i}><input className="form-input" value={s.label} maxLength={80} aria-label={`Step ${i + 1}`} autoFocus={!s.label} onChange={e => setItems(l => l.map((x, j) => j === i ? { ...x, label: e.target.value } : x))}/><button type="button" className="btn btn-ghost btn-icon" aria-label={`Remove ${s.label || 'step'}`} onClick={() => setItems(l => l.filter((_, j) => j !== i))}><X size={16}/></button></div>)}</div>
+    <form onSubmit={submit}><div className="modal-body"><p style={{ marginBottom: '1rem' }}>“Post is live” is what counts as posted. The rest are extras, there as reminders.</p>
+      <div className="steps-edit">{items.map((s, i) => <div key={s.id || i}><input className="form-input" value={s.label} maxLength={80} aria-label={`Step ${i + 1}`} autoFocus={!s.label} onChange={e => setItems(l => l.map((x, j) => j === i ? { ...x, label: e.target.value } : x))}/><button type="button" className="btn btn-ghost btn-icon" disabled={s.id === 'live'} aria-label={`Remove ${s.label || 'step'}`} onClick={() => setItems(l => l.filter((_, j) => j !== i))}><X size={16}/></button></div>)}</div>
       {items.length < 15 && <button type="button" className="btn btn-secondary btn-sm" onClick={() => setItems(l => [...l, { id: `n${Date.now()}`, label: '' }])}><Plus size={15}/> Add a step</button>}</div>
       <div className="modal-footer"><button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={busy}>Save checklist</button></div></form>
   );
 };
 
+// One day at a time: how many brands are out, who is still to go, who is done
 export const PostingPage = () => {
-  const { user } = useAuth();
-  const now = today();
-  const [from, setFrom] = useState(mondayOf(now));
-  const { data, load, save, setSteps } = usePosting(from);
-  const got = useGet(['/brands']), brands = got?.[0];
-  const [picked, setPicked] = useState(nextDay([2, 5]) <= addDays(mondayOf(now), 6) ? nextDay([2, 5]) : now);
-  const [left, setLeft] = useState(false), [editing, setEditing] = useState(false);
-  const days = Array.from({ length: 7 }, (_, i) => addDays(from, i));
-  const strip = useRef();
-  useEffect(() => { if (!days.includes(picked)) setPicked(days.find(d => [2, 5].includes(toDate(d).getDay()))); }, [from]); // eslint-disable-line react-hooks/exhaustive-deps
-  // On a phone only one day shows: open on the first day from today that still has something to do
-  const aimed = useRef('');
-  useEffect(() => { if (!data || aimed.current === from) return; aimed.current = from; const todo = (d) => data.slots.some(x => x.date === d && x.status !== 'skipped' && doneCount(x, data.checklist) < data.checklist.length); const d = days.find(x => x >= now && todo(x)); if (d && !todo(picked)) setPicked(d); }, [data, from]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { user } = useAuth(), now = today(), [from, setFrom] = useState(mondayOf(now)), { data, load, save, setSteps } = usePosting(from), got = useGet(['/brands']), brands = got?.[0], [picked, setPicked] = useState(now), [editing, setEditing] = useState(false);
+  const days = Array.from({ length: 7 }, (_, i) => addDays(from, i)), aimed = useRef('');
+  // Open on the first day from today that still has something to post, or else the first day with posts
+  useEffect(() => { if (!data || aimed.current === from) return; aimed.current = from; const of = (d, f) => data.slots.some(x => x.date === d && x.status !== 'skipped' && f(x)); setPicked(days.find(d => d >= now && of(d, x => !isPosted(x))) || days.find(d => of(d, () => true)) || (days.includes(now) ? now : days[0])); }, [data, from]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!data || !brands) return <div className="center-pad"><Spinner size="spinner-lg"/></div>;
-
-  const steps = data.checklist, by = Object.fromEntries(brands.map(b => [b.id, b]));
-  const all = data.slots.filter(s => by[s.brand_id]), live = all.filter(s => s.status !== 'skipped');
-  const full = live.filter(s => doneCount(s, steps) === steps.length).length;
-  const on = (d) => all.filter(s => s.date === d && (!left || (s.status !== 'skipped' && doneCount(s, steps) < steps.length)));
-  const thisWeek = from === mondayOf(now);
-  const label = `${prettyDay(from, { day: 'numeric', month: 'short' })} to ${prettyDay(days[6], { day: 'numeric', month: 'short' })}`;
+  const steps = data.checklist, by = Object.fromEntries(brands.map(b => [b.id, b])), all = data.slots.filter(s => by[s.brand_id]), here = from === mondayOf(now), name = (d) => WEEK[toDate(d).getDay()];
+  const of = (d) => { const l = all.filter(s => s.date === d && s.status !== 'skipped'); return { l, out: l.filter(isPosted), left: l.filter(s => !isPosted(s)) }; };
+  const day = of(picked), off = all.filter(s => s.date === picked && s.status === 'skipped'), sort = (a, b) => by[a.brand_id].name.localeCompare(by[b.brand_id].name), card = (s) => <PostCard key={s.brand_id + s.date} slot={s} brand={by[s.brand_id]} steps={steps} save={save} reload={load} last={day.left.length === 1}/>;
   return (
-    <div className="posting">
-      <section className="posting-head">
-        <Ring value={full} total={live.length} size={84}><span>{full}</span></Ring>
-        <div><h1>{live.length === 0 ? 'A quiet week.' : full === live.length ? <>Every post, <span className="marker">finished.</span></> : <>{plural(live.length - full, 'post')} <span className="marker">to finish.</span></>}</h1><p>{label}{live.length ? ` · ${full} of ${live.length} done` : ''}</p></div>
-        <div className="posting-tools">
-          <div className="seg-pill"><button onClick={() => setFrom(addDays(from, -7))} aria-label="Previous week"><ChevronLeft size={16}/></button><button onClick={() => { setFrom(mondayOf(now)); setPicked(now); }} aria-pressed={thisWeek}>This week</button><button onClick={() => setFrom(addDays(from, 7))} aria-label="Next week"><ChevronRight size={16}/></button></div>
-          <button className="btn btn-secondary btn-sm" aria-pressed={left} onClick={() => setLeft(l => !l)}>{left ? 'Show all' : 'Unfinished only'}</button>
-          {user.role === 'admin' && <button className="btn btn-secondary btn-sm" onClick={() => setEditing(true)}><Sliders size={16}/> Checklist</button>}
-        </div>
-      </section>
-
-      <div className="post-days" ref={strip} role="group" aria-label="Days">{days.map(d => { const l = live.filter(s => s.date === d), f = l.filter(s => doneCount(s, steps) === steps.length).length; return (
-        <button key={d} aria-pressed={d === picked} className={`${d === now ? 'is-today' : ''} ${l.length ? 'has' : ''}`} onClick={() => setPicked(d)}><small>{prettyDay(d, { weekday: 'short' })}</small><b>{toDate(d).getDate()}</b><em>{l.length ? `${f}/${l.length}` : '·'}</em></button>); })}</div>
+    <div className="posting one-day">
+      <div className="wk-top"><h2>{here ? 'This week' : `${prettyDay(from, { day: 'numeric', month: 'short' })} to ${prettyDay(days[6], { day: 'numeric', month: 'short' })}`}</h2>
+        <div className="week-go"><button onClick={() => setFrom(addDays(from, -7))} aria-label="Previous week"><ChevronLeft size={20}/></button>{!here && <button onClick={() => setFrom(mondayOf(now))}>This week</button>}<button onClick={() => setFrom(addDays(from, 7))} aria-label="Next week"><ChevronRight size={20}/></button></div></div>
+      <div className="post-days" role="group" aria-label="Days">{days.map(d => { const { l, out } = of(d); return (
+        <button key={d} aria-pressed={d === picked} aria-label={`${name(d)}, ${l.length ? `${out.length} of ${l.length} posted` : 'no posts'}`} className={`${d === now ? 'is-today' : ''} ${l.length ? 'has' : ''} ${l.length && out.length === l.length ? 'full' : ''}`} onClick={() => setPicked(d)}><small>{d === now ? 'Today' : prettyDay(d, { weekday: 'short' })}<i> {toDate(d).getDate()}</i></small><b>{l.length ? `${out.length}/${l.length}` : '–'}</b></button>); })}</div>
 
       {brands.length === 0 ? <div className="card"><p>Add a client and its posting days appear here.</p></div> :
-      <div className="post-week">{days.map(d => { const list = on(d); return (
-        <section key={d} className={`post-day ${d === picked ? 'picked' : ''} ${list.length ? '' : 'bare'} ${d === now ? 'is-today' : ''}`} style={{ '--grow': Math.min(4, 1 + list.length) }} aria-label={WEEK[toDate(d).getDay()]}>
-          <header><b>{toDate(d).getDate()}</b><span>{WEEK[toDate(d).getDay()]}<small>{d === now ? 'Today' : list.length ? plural(list.length, 'brand') : ''}</small></span></header>
-          {list.map(s => <PostCard key={s.brand_id + s.date} slot={s} brand={by[s.brand_id]} steps={steps} save={save} reload={load}/>)}
-          {list.length === 0 && <p className="bare-note">{left ? 'Nothing left here.' : 'No posts planned.'}</p>}
-        </section>); })}</div>}
-      <Modal open={editing} onClose={() => setEditing(false)} title="Posting checklist">{editing && <StepsEditor steps={steps} onSaved={setSteps} onClose={() => setEditing(false)}/>}</Modal>
+      <div className="post-week"><section className={`post-day picked ${day.l.length ? '' : 'bare'}`} aria-label={name(picked)}>
+        <header><h1>{name(picked)} {day.l.length > 0 && <strong className={day.left.length ? '' : 'full'}>{day.out.length}/{day.l.length}</strong>}</h1><p>{!day.l.length ? 'No posts planned.' : !day.left.length ? 'Every brand is posted.' : `${day.out.length} of ${plural(day.l.length, 'brand')} posted. Press Mark posted as soon as a post is live.`}</p>
+          {user.role === 'admin' && <button className="btn btn-ghost btn-sm" onClick={() => setEditing(true)}><Sliders size={16}/> Edit extras</button>}</header>
+        {day.left.length > 0 && <div className="post-group"><h3>Still to post<b>{day.left.length}</b></h3><div>{day.left.sort(sort).map(card)}</div></div>}
+        {day.out.length > 0 && <div className="post-group out"><h3>Posted<b>{day.out.length}</b></h3><div>{day.out.sort(sort).map(card)}</div></div>}
+        {off.length > 0 && <div className="post-group off"><h3>Not posting this day</h3><div>{off.map(card)}</div></div>}
+      </section></div>}
+      <Modal open={editing} onClose={() => setEditing(false)} title="Checklist for each post">{editing && <StepsEditor steps={steps} onSaved={setSteps} onClose={() => setEditing(false)}/>}</Modal>
     </div>
   );
 };

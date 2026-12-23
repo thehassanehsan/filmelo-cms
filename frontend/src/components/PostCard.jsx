@@ -5,36 +5,32 @@ import { useAuth } from '../context/AuthContext';
 import { celebrate } from '../lib/celebrate';
 import { Check, ChevronDown, ExternalLink, EyeOff, Skip } from '../lib/icons';
 import { addDays, prettyDay, today } from '../lib/tasks';
-import { doneCount, mondayOf } from '../lib/posting';
+import { doneCount, extrasOf, isPosted, mondayOf } from '../lib/posting';
 import { homePath } from '../lib/worlds';
-import { BrandFace, Ring } from './BrandFace';
+import { BrandFace } from './BrandFace';
 import { EditField } from './EditField';
 import { toast } from './ui';
 
-// One brand's post on one day, with its checklist
-export const PostCard = ({ slot, brand, steps, save, reload, startOpen = false, showDay }) => {
-  const { user } = useAuth();
-  const [open, setOpen] = useState(startOpen), [more, setMore] = useState(false);
-  const n = doneCount(slot, steps), full = n === steps.length, late = !full && slot.date < today() && slot.status !== 'skipped';
-  const tick = async (e, s) => {
-    const on = !slot.checks[s.id]?.done, r = e.currentTarget.getBoundingClientRect();
-    if (on && n + 1 === steps.length) { celebrate(r.left + r.width / 2, r.top); toast.success(`${brand.name} is fully posted`); }
-    await save(slot, { checks: { [s.id]: on } });
-  };
+// One brand's post on one day. The big button says it's out; the extras open underneath.
+export const PostCard = ({ slot, brand, steps, save, reload, startOpen = false, showDay, last }) => {
+  const { user } = useAuth(), [open, setOpen] = useState(startOpen), [more, setMore] = useState(false);
+  const extras = extrasOf(steps), n = doneCount(slot, extras), out = isPosted(slot), late = !out && slot.date < today() && slot.status !== 'skipped', ready = !!slot.checks.ready?.done;
+  const live = async (e) => { const r = e.currentTarget.getBoundingClientRect(); if (!out) { celebrate(r.left + r.width / 2, r.top); toast.success(last ? 'Every brand is posted. That’s the whole day done.' : `${brand.name} is posted`); } await save(slot, { checks: { live: !out } }); };
   const keep = async (body) => !!(await save(slot, body));
   const move = async (to) => { try { await api.post(`/posting/${slot.brand_id}/${slot.date}/move`, { to }); toast.success(`Moved to ${prettyDay(to)}`); reload(); } catch (e) { toast.error(e.message); } };
   if (slot.status === 'skipped') return <div className="post is-skipped"><BrandFace brand={brand} size={34}/><div className="post-name"><b>{brand.name}</b><small>No post this day</small></div><button className="btn btn-ghost btn-sm" onClick={() => save(slot, { status: 'planned' })}>Bring back</button></div>;
+  const words = slot.title || String(slot.live[0]?.caption || '').split('\n').find(x => x.trim());
   return (
-    <article className={`post ${full ? 'is-full' : ''} ${late ? 'is-late' : ''}`}>
-      <button className="post-top" onClick={() => setOpen(o => !o)} aria-expanded={open}>
-        {!showDay && <BrandFace brand={brand} size={46}/>}
-        <span className="post-name"><b>{showDay ? prettyDay(slot.date, { weekday: 'long', day: 'numeric', month: 'short' }) : brand.name}{!showDay && brand.is_private && <EyeOff size={15} aria-label="Private" aria-hidden={false} style={{ marginLeft: 6, verticalAlign: '-2px' }}/>}</b><small>{full ? 'All done' : late ? `${steps.length - n} left to finish` : slot.title || (slot.live[0]?.caption) || 'Not started'}</small></span>
-        <Ring value={n} total={steps.length}>{full ? <Check size={17}/> : `${n}/${steps.length}`}</Ring>
-      </button>
+    <article className={`post ${out ? 'is-full' : ''} ${late ? 'is-late' : ''}`} aria-label={brand.name}>
+      <div className="post-line-top"><button className="post-top" onClick={() => setOpen(o => !o)} aria-expanded={open}>
+        {!showDay && <BrandFace brand={brand} size={48}/>}
+        <span className="post-name"><b>{showDay ? prettyDay(slot.date, { weekday: 'long', day: 'numeric', month: 'short' }) : brand.name}{!showDay && brand.is_private && <EyeOff size={15} aria-label="Private" aria-hidden={false} style={{ marginLeft: 6, verticalAlign: '-2px' }}/>}</b>{(words || late || (!out && ready)) && <small>{words || (late ? 'Didn’t go out' : 'Video ready')}</small>}
+          {extras.length > 0 && <em>Extras {n}/{extras.length} <ChevronDown size={14}/></em>}</span></button>
+        <button className="post-live" data-quiet aria-pressed={out} aria-label={out ? `${brand.name} is posted. Press to undo` : `Mark ${brand.name} posted`} onClick={live}><Check size={18} strokeWidth={3.4}/><span>{out ? 'Posted' : 'Mark posted'}</span></button></div>
       {open && <div className="post-body">
-        {!slot.checks.live?.done && slot.date >= today() && <button className="ready-btn" aria-pressed={!!slot.checks.ready?.done} onClick={() => save(slot, { checks: { ready: !slot.checks.ready?.done } })}><i><Check size={15} strokeWidth={3}/></i>{slot.checks.ready?.done ? 'The video is ready' : 'Is the video ready? Tap when it is'}</button>}
-        <ul className="checks">{steps.map(s => { const c = slot.checks[s.id]; return (
-          <li key={s.id}><button aria-pressed={!!c?.done} onClick={e => tick(e, s)}><i><Check size={14}/></i><span>{s.label}</span>{c?.done && c.by && <small>{c.by === 'ORION' ? 'by ORION' : c.by.split(' ')[0]}</small>}</button></li>); })}</ul>
+        {!out && slot.date >= today() && <button className="ready-btn" aria-pressed={ready} onClick={() => save(slot, { checks: { ready: !ready } })}><i><Check size={15} strokeWidth={3}/></i>{ready ? 'The video is ready' : 'Is the video ready? Tap when it is'}</button>}
+        <ul className="checks">{extras.map(s => { const c = slot.checks[s.id]; return (
+          <li key={s.id}><button aria-pressed={!!c?.done} onClick={() => save(slot, { checks: { [s.id]: !c?.done } })}><i><Check size={14}/></i><span>{s.label}</span>{c?.done && c.by && <small>{c.by === 'ORION' ? 'by ORION' : c.by.split(' ')[0]}</small>}</button></li>); })}</ul>
         {slot.live.map(p => <a key={p.url || p.at} className="live-post" href={p.url} target="_blank" rel="noopener noreferrer"><span className="pulse"/><span>{p.type || 'Post'} is live{p.views ? ` · ${p.views.toLocaleString()} views` : ''}</span><ExternalLink size={15}/></a>)}
         <button className="more-toggle" aria-expanded={more} onClick={() => setMore(m => !m)}>Details <ChevronDown size={13}/></button>
         {more && <div className="post-more">

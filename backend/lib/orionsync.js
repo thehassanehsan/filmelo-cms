@@ -30,6 +30,7 @@ const syncBrand = async (db, brand, name, data) => {
     let id = old?.id;
     if (old) await db.query(`UPDATE projects SET title=CASE WHEN COALESCE(orion_title,'')<>$2::text THEN $2::text ELSE title END,orion_title=$2::text,due_date=CASE WHEN orion_title IS NULL OR orion_due IS DISTINCT FROM $3::date THEN $3::date ELSE due_date END,orion_due=$3::date,client_id=$4,status=CASE WHEN COALESCE(orion_last,'')<>$5::text THEN $5::text ELSE status END,orion_last=$5::text,updated_at=CASE WHEN COALESCE(orion_title,'')<>$2::text OR COALESCE(orion_last,'')<>$5::text THEN NOW() ELSE updated_at END WHERE id=$1`, [id, c.name, c.due ? c.due.slice(0, 10) : null, old.moved_to || clientId, state]);
     else id = (await db.query(`INSERT INTO projects (title,client_id,status,due_date,orion_card,orion_last,orion_title,orion_due) VALUES ($1,$2,$3::text,$4::date,$5,$3::text,$1,$4::date) RETURNING id`, [c.name, clientId, state, c.due ? c.due.slice(0, 10) : null, c.url])).rows[0].id;
+    if ('planned' in c) await db.query('UPDATE projects SET orion_planned=$2 WHERE id=$1 AND orion_planned IS DISTINCT FROM $2::int', [id, c.planned]);
     if (items.length) await syncItems(db, id, items);
   }
 };

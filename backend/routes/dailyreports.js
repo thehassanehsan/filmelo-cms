@@ -5,8 +5,8 @@ const { person } = require('../lib/access');
 const { fail, route, blank, changes } = require('../lib/http');
 
 const FIELDS = { report_date: { required: true, label: 'Date' }, tasks_completed: {}, projects_worked: {}, drive_links: {}, notes: {} };
-const fetch = async (user, where = 'TRUE', params = []) => (await pool.query(`SELECT d.*, u.name AS author_name, u.avatar_initials AS author_initials FROM daily_reports d LEFT JOIN users u ON u.id=d.user_id
-  WHERE ${user.role === 'admin' ? person(user) : `d.user_id='${user.id}'`} AND ${where} ORDER BY d.report_date DESC, d.created_at DESC`, params)).rows;
+const fetch = async (user, where = 'TRUE', params = []) => (await pool.query(`SELECT d.*, u.name AS author_name, u.avatar_initials AS author_initials FROM daily_reports d LEFT JOIN users u ON u.id::text=d.user_id::text
+  WHERE ${user.role === 'admin' ? person(user) : `d.user_id::text='${user.id}'`} AND ${where} ORDER BY d.report_date DESC, d.created_at DESC`, params)).rows;
 const one = async (user, id) => (await fetch(user, 'd.id=$1', [id]))[0] || fail(404, 'Report not found');
 
 router.use(auth, staff);

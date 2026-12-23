@@ -7,6 +7,9 @@ export const WEEK = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Fr
 export const mondayOf = (day) => addDays(day, -((toDate(day).getDay() + 6) % 7));
 export const daysText = (d) => d?.length === 7 ? 'Every day' : d?.length ? [...d].sort((a, b) => (a + 6) % 7 - (b + 6) % 7).map(x => WEEK[x].slice(0, 3)).join(' · ') : 'No set days';
 export const doneCount = (slot, steps) => steps.filter(s => slot.checks[s.id]?.done).length;
+// Live means posted. Everything else on the checklist is an extra.
+export const isPosted = (slot) => !!slot.checks.live?.done;
+export const extrasOf = (steps) => steps.filter(s => s.id !== 'live');
 export const nextDay = (days) => { for (let i = 0; i < 7 && days?.length; i++) { const d = addDays(today(), i); if (days.includes(toDate(d).getDay())) return d; } return null; };
 
 // The schedule for some days, with every change saved straight away

@@ -139,12 +139,12 @@ export const DailyReportsPage = () => {
   const [modal, setModal] = useState(null);
   const [del, setDel] = useState(null);
   const [search, setSearch] = useState('');
-  const isAdmin = user?.role === 'admin';
+  const isAdmin = user?.role === 'admin', [failed, setFailed] = useState('');
 
   const load = async () => {
-    setLoading(true);
+    setLoading(true); setFailed('');
     try { setReports(await api.get('/dailyreports')); }
-    catch (err) { toast.error('Failed to load: ' + err.message); }
+    catch (err) { setFailed(err.message); }
     finally { setLoading(false); }
   };
   useEffect(() => { load(); }, []);
@@ -208,6 +208,8 @@ export const DailyReportsPage = () => {
 
       {loading ? (
         <div style={{ display:'flex', justifyContent:'center', padding:'3rem' }}><Spinner/></div>
+      ) : failed ? (
+        <div className="card"><EmptyState title="Reports didn’t open" description={failed} action={<button className="btn btn-primary" onClick={load}>Try again</button>}/></div>
       ) : reports.length === 0 ? (
         <div className="card">
           <EmptyState

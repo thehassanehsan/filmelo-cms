@@ -16,7 +16,7 @@ app.use((req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 
 app.get('/health', (req, res) => res.json({ status: 'ok', time: new Date().toISOString(), build: 'v5-studio', commit: (process.env.RENDER_GIT_COMMIT || process.env.RAILWAY_GIT_COMMIT_SHA || '').slice(0, 7) }));
 
-for (const name of ['auth', 'users', 'clients', 'projects', 'tasks', 'reports', 'messages', 'deliverables', 'dailyreports', 'teamchat', 'drive', 'sales', 'accounting', 'export', 'brands', 'board', 'posting', 'posts', 'push', 'orion', 'work', 'music', 'trail', 'films']) {
+for (const name of ['auth', 'users', 'clients', 'projects', 'tasks', 'reports', 'messages', 'deliverables', 'dailyreports', 'teamchat', 'drive', 'sales', 'accounting', 'export', 'brands', 'board', 'posting', 'posts', 'push', 'orion', 'work', 'music', 'trail', 'films', 'pay']) {
   app.use(`/api/${name}`, require(`./routes/${name}`));
 }
 app.use('/api', require('./routes/misc'));

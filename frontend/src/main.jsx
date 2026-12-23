@@ -13,6 +13,7 @@ import './tour.css'
 import './places.css'
 import './workdone.css'
 import './play.css'
+import './glance.css'
 import App from './App.jsx'
 import { fillWithPhoneFrame, isSqueezed } from './lib/phone'
 

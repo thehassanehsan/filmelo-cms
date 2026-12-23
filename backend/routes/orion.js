@@ -18,7 +18,7 @@ const num = (v) => Number.isFinite(Number(v)) && v !== null && v !== '' ? Number
 const list = (v, n) => Array.isArray(v) ? v.slice(0, n) : [];
 const day = (v) => v && !Number.isNaN(Date.parse(v)) ? new Date(v).toISOString() : null;
 const items = (v) => list(v, 40).filter(i => i?.name).map(i => ({ name: text(i.name, 200), status: text(i.status, 12), posted: i.posted === true }));
-const card = (c) => ({ id: text(c.id, 40), name: text(c.name, 200), url: web(c.url).slice(0, 300), due: day(c.due), done: c.done === true, updated: day(c.updated), comments: num(c.comments) || 0, labels: list(c.labels, 8).map(l => text(l, 40)), colors: list(c.colors, 8).map(l => text(l, 20)), cover: text(c.cover, 20) || null, checklist: c.checklist ? { done: num(c.checklist.done) || 0, total: num(c.checklist.total) || 0 } : null, ...(c.items ? { items: items(c.items) } : {}) });
+const card = (c) => ({ planned: Math.min(60, Math.max(0, Math.round(num(c.planned) || 0))) || null, id: text(c.id, 40), name: text(c.name, 200), url: web(c.url).slice(0, 300), due: day(c.due), done: c.done === true, updated: day(c.updated), comments: num(c.comments) || 0, labels: list(c.labels, 8).map(l => text(l, 40)), colors: list(c.colors, 8).map(l => text(l, 20)), cover: text(c.cover, 20) || null, checklist: c.checklist ? { done: num(c.checklist.done) || 0, total: num(c.checklist.total) || 0 } : null, ...(c.items ? { items: items(c.items) } : {}) });
 // keep only the fields Filmelo shows
 const tidy = (b) => ({
   trello: text(b.trello, 80), ig: text(b.ig, 80).replace(/[^\w.]/g, ''), posting: text(b.posting, 60), deliver: text(b.deliver, 160), note: text(b.note, 400), flag: text(b.flag, 300), site: web(b.site), followers: num(b.followers), picture: web(b.picture),

@@ -6,9 +6,9 @@ const { current, visible, mine, privateFlag, named, canSeeClient, canSeeProject,
 
 const FIELDS = { title: { required: true, label: 'Title' }, type: { empty: 'monthly' }, client_id: { required: true, label: 'Client' }, project_id: {}, content: { json: true, empty: {} }, summary: {}, period_start: {}, period_end: {}, status: { empty: 'draft' }, drive_link: { link: true } };
 const fetch = async (user, where = 'TRUE', params = []) => {
-  const scope = user.role === 'client' ? `c.user_id='${user.id}' AND r.status='published' AND ${visible(user, 'p')}` : `${visible(user, 'p', 'c')} AND (${mine(user, 'r.client_id')} OR r.created_by='${user.id}')`;
+  const scope = user.role === 'client' ? `c.user_id='${user.id}' AND r.status='published' AND ${visible(user, 'p')}` : `${visible(user, 'p', 'c')} AND (${mine(user, 'r.client_id')} OR r.created_by::text='${user.id}')`;
   return (await pool.query(`SELECT r.*, c.company_name AS client_name, p.title AS project_title, ${named(user)} AS created_by_name${privateFlag(user, 'p', 'c')}
-    FROM reports r LEFT JOIN clients c ON c.id=r.client_id LEFT JOIN projects p ON p.id=r.project_id LEFT JOIN users u ON u.id=r.created_by WHERE ${scope} AND ${where} ORDER BY r.created_at DESC`, params)).rows;
+    FROM reports r LEFT JOIN clients c ON c.id::text=r.client_id::text LEFT JOIN projects p ON p.id::text=r.project_id::text LEFT JOIN users u ON u.id::text=r.created_by::text WHERE ${scope} AND ${where} ORDER BY r.created_at DESC`, params)).rows;
 };
 const one = async (user, id) => (await fetch(user, 'r.id=$1', [id]))[0] || fail(404, 'Report not found');
 const body = async (req) => {

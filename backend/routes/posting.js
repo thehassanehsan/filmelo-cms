@@ -49,12 +49,12 @@ router.put('/:brand/:date', route(async (req, res) => {
   if (!isDay(date)) fail(400, 'That date is not valid');
   const { sets, values } = changes(req.body, { status: { required: true }, title: {}, note: {}, post_url: { link: true } });
   const steps = await getSetting('posting_checklist', CHECKLIST), before = await slot(req.user, b.id, date);
-  const patch = Object.fromEntries(Object.entries(req.body.checks || {}).filter(([k]) => k === 'ready' || steps.some(s => s.id === k)) // ready is asked before the day, the steps after it
+  const patch = Object.fromEntries(Object.entries(req.body.checks || {}).filter(([k]) => ['ready', 'live'].includes(k) || steps.some(s => s.id === k)) // ready is asked before the day; live alone means posted, the other steps are extras
     .map(([k, v]) => [k, v ? { done: true, by: req.user.name, at: new Date().toISOString() } : { done: false }]));
   await pool.query('INSERT INTO posting (brand_id,post_date) VALUES ($1,$2) ON CONFLICT DO NOTHING', [b.id, date]);
   // merged inside the database, so two people ticking at once both count
   await pool.query(`UPDATE posting SET ${[...sets, `checks=checks||$${values.length + 1}::jsonb`, 'updated_at=NOW()']} WHERE brand_id=$${values.length + 2} AND post_date=$${values.length + 3}`, [...values, JSON.stringify(patch), b.id, date]);
-  const now = await slot(req.user, b.id, date), full = (s) => !!s && steps.every(x => s.checks[x.id]?.done);
+  const now = await slot(req.user, b.id, date), full = (s) => !!s?.checks.live?.done;
   if (full(now) && !full(before)) await log(req.user, 'posting_done', 'brand', b.id, { title: `${b.name}, ${date}` }, !!b.is_private);
   res.json(now);
 }));

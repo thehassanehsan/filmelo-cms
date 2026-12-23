@@ -19,7 +19,7 @@ const errors = (err, req, res, next) => {
   if (err.type === 'entity.too.large') return res.status(413).json({ error: 'That file is too big' });
   if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'The request could not be read' });
   console.error(`${req.method} ${req.path}:`, err);
-  res.status(500).json({ error: 'Something went wrong. Please try again.' });
+  res.status(500).json({ error: 'Something went wrong. Please try again.', ref: err.code || undefined }); // the code names the kind of fault, never its contents
 };
 
 const blank = (v) => v === undefined || v === null || (typeof v === 'string' && !v.trim());
