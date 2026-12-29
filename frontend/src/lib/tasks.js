@@ -2,17 +2,22 @@ import { api } from '../utils/api';
 
 export const COLS = [
   { key: 'todo',        label: 'To do',       dot: 'dot-todo' },
+  { key: 'shot',        label: 'Shot',        dot: 'dot-todo' },
+  { key: 'uploaded',    label: 'Uploaded',    dot: 'dot-todo' },
   { key: 'in_progress', label: 'Underway', dot: 'dot-in_progress' },
   { key: 'review',      label: 'Review',      dot: 'dot-review' },
   { key: 'done',        label: 'Completed',        dot: 'dot-done' },
   { key: 'posted',      label: 'Posted',      dot: 'dot-done' },
 ];
+// Shot and Uploaded are about the footage, before anyone edits. The server keeps them as "to do" plus a date.
 // Posted is finished, and out. The server keeps it as finished plus a date, so pay and progress never change with it.
-export const stageOf = (t) => t.status === 'done' && t.posted ? 'posted' : t.status;
-export const atStage = (k) => k === 'posted' ? { status: 'done', posted: true } : { status: k, posted: false };
+export const stageOf = (t) => t.status === 'done' && t.posted ? 'posted' : t.status === 'todo' && t.footage ? t.footage : t.status;
+export const atStage = (k) => k === 'posted' ? { status: 'done', posted: true } : k === 'shot' || k === 'uploaded' ? { status: 'todo', posted: false, footage: k } : { status: k, posted: false, footage: null };
+// Only videos are filmed. Designs and other jobs skip those two steps.
+export const colsFor = (t) => t.kind === 'static' || (!t.shoot && !t.client_id && 'client_id' in t) ? COLS.filter(c => !['shot', 'uploaded'].includes(c.key)) : COLS;
 // Nobody has it and it still has to be made
 export const isFree = (t) => !t.assigned_to && ['todo', 'in_progress'].includes(t.status);
-export const CARD_COLS = COLS.slice(0, 4);
+export const CARD_COLS = COLS.filter(c => ['todo', 'in_progress', 'review', 'done'].includes(c.key));
 
 // Calendar days as 'YYYY-MM-DD', so time zones never move a date
 export const dayKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

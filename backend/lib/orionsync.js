@@ -38,7 +38,7 @@ const syncBrand = async (db, brand, name, data) => {
 };
 
 const syncItems = async (db, projectId, items) => {
-  const have = (await db.query(`SELECT t.id,t.orion_item,t.orion_last,t.orion_pos,(t.assigned_to IS NOT NULL OR COALESCE(t.monetary_value,0)>0 OR t.drive_link IS NOT NULL OR t.posted_on IS NOT NULL OR EXISTS (SELECT 1 FROM task_comments c WHERE c.task_id=t.id)) AS used FROM tasks t WHERE t.project_id=$1 AND t.orion_item IS NOT NULL ORDER BY t.orion_pos`, [projectId])).rows;
+  const have = (await db.query(`SELECT t.id,t.orion_item,t.orion_last,t.orion_pos,(t.assigned_to IS NOT NULL OR COALESCE(t.monetary_value,0)>0 OR t.drive_link IS NOT NULL OR t.shoot_id IS NOT NULL OR t.shot_at IS NOT NULL OR t.posted_on IS NOT NULL OR EXISTS (SELECT 1 FROM task_comments c WHERE c.task_id=t.id)) AS used FROM tasks t WHERE t.project_id=$1 AND t.orion_item IS NOT NULL ORDER BY t.orion_pos`, [projectId])).rows;
   const gone = new Set((await db.query('SELECT orion_gone FROM projects WHERE id=$1', [projectId])).rows[0]?.orion_gone || []);
   const free = new Set(have), match = new Map();
   items.forEach((it, i) => { const t = [...free].find(x => x.orion_item === key(it.name)); if (t) { match.set(i, t); free.delete(t); } });

@@ -17,6 +17,7 @@ import { EditField, SaveBar } from '../components/EditField';
 import { CardVideos } from '../components/Videos';
 import { BrandFace } from '../components/BrandFace';
 import { big } from '../components/PostLine';
+import { BrandAds } from '../components/Ads';
 import { Library } from '../components/Library';
 import { ClientTeam, FileLines } from '../components/WorkBits';
 import { PostCard } from '../components/PostCard';
@@ -49,6 +50,7 @@ const useSections = ({ b, setB, plan, save, load }) => {
         <Fold id="statics" label="Static posts" count={month?.statics?.length ? `${month.statics.filter(t => t.status === 'done').length}/${month.statics.length}` : null} hint="Designs and pictures for each project"><BrandWork kind="static" b={b} cards={cards} now={month?.project?.card_id} team={team} admin={admin}/></Fold>
         <Fold id="posting" label="Posts" hint={`Coming, then posted. ${daysText(b.posting_days)}`}><h3 className="posts-h">Coming</h3>{slots.length ? slots.map(s => <PostCard key={s.date} slot={s} brand={b} steps={plan.checklist} save={save} reload={load} showDay startOpen={s.date === today()}/>) : <Nothing>No posts planned for these two weeks.</Nothing>}{admin && <div className="card days-card"><b>Posting days</b><div className="days-pick">{[1, 2, 3, 4, 5, 6, 0].map(d => <button key={d} aria-pressed={b.posting_days.includes(d)} aria-label={WEEK[d]} onClick={() => days(d)}>{WEEK[d].slice(0, 2)}</button>)}</div></div>}{b.linked && !feed && <><h3 className="posts-h">Posted</h3><Library brand={b.id}/></>}</Fold>
         {figures.length > 0 && <Fold id="numbers" label="Numbers" hint="Read from Instagram, so they always match the real account"><div className="figures">{figures.map(([l, v]) => <div key={l}><b>{typeof v === 'string' || typeof v === 'number' ? <Roll value={v}/> : v}</b><span>{l}</span></div>)}</div></Fold>}
+        {admin && b.ads && <Fold id="ads" label="Ads" hint="What is spent this month and what is live"><BrandAds b={b} save={change}/></Fold>}
         {files.length > 0 && <Fold id="files" label="Files" count={files.length} hint="Finished videos and designs" all={['All files', `${home}/deliverables`]}><FileLines list={files} base={home}/></Fold>}
         {admin && b.client_id && <Fold id="workdone" label="Work done" hint="Everything made for them, with the files from Google Drive"><div className="card wd-door"><p>A map of every plan, document, video and design for this client. They see it in their own portal once you show it.</p><Link className="btn btn-primary" to={`/admin/work-done/${b.client_id}`}>Open Work done</Link></div></Fold>}
         {admin && <Fold id="details" label="Details" hint="Change anything, then Save"><Details b={b} change={change} days={days}/></Fold>}

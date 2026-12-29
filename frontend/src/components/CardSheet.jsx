@@ -15,9 +15,10 @@ import { StageBar } from './TaskSheet';
 import { Videos } from './Videos';
 import { ProjectPortal } from './Portal';
 import { When, Who } from './TaskPicks';
+import { MentionBox, Said, useNames } from './Mention';
 import { Avatar, Modal, PrivateTag, Spinner, timeAgo, toast } from './ui';
 
-const cap = (s) => s[0].toUpperCase() + s.slice(1), esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
 
 // Colour for this card, or for the whole month at once
 const Paint = ({ c, onSave, onMonth, onClose }) => {
@@ -50,17 +51,9 @@ const Checks = ({ c, admin, run, setC }) => {
 const EditStep = ({ x, onSave, onDelete, onCancel }) => { const [v, setV] = useState(x.text); return <div className="edit is-dirty wide"><input className="form-input" autoFocus value={v} maxLength={300} aria-label="Step" onChange={e => setV(e.target.value)} onKeyDown={e => e.key === 'Enter' && onSave(v)}/><div className="edit-acts"><button type="button" className="edit-save" onClick={() => onSave(v)} disabled={!v.trim()}><Check size={18} strokeWidth={3}/> Save</button><button type="button" className="edit-cancel" onClick={onCancel}><X size={18}/> Cancel</button><button type="button" className="edit-cancel bad" onClick={onDelete}>Delete step</button></div></div>; };
 
 // Notes, with @ to call someone over
-const Talk = ({ c, team, admin, me, run }) => {
-  const [v, setV] = useState(''), [busy, setBusy] = useState(false), box = useRef(), others = team.filter(p => p.id !== me.id), at = /(^|\s)@([^@\n]{0,30})$/.exec(v), hit = at ? others.filter(p => p.name.toLowerCase().startsWith(at[2].toLowerCase())) : [];
-  const names = useMemo(() => new RegExp(`(${team.map(p => `@${esc(p.name)}`).sort((a, b) => b.length - a.length).join('|') || '$^'})`, 'gi'), [team]);
-  const pick = (p) => { setV(o => `${o.replace(/@([^@\n]{0,30})$/, '')}@${p.name} `); box.current.focus(); };
-  const send = async () => { if (!v.trim()) return; setBusy(true); try { const low = v.toLowerCase(); await run(() => api.post(`/board/cards/${c.id}/notes`, { content: v, mentions: others.filter(p => low.includes(`@${p.name.toLowerCase()}`)).map(p => p.id) }), () => play('stage', 2)); setV(''); } catch (e) { toast.error(e.message); } finally { setBusy(false); } };
-  return <section className="card-part"><h4><MessageSquare size={20}/> Notes</h4>
-    <div className={`talk ${v.trim() ? 'is-dirty' : ''}`}><textarea ref={box} className="form-textarea" rows={v ? 3 : 1} value={v} onChange={e => setV(e.target.value)} placeholder="Write a note. Type @ to mention someone" aria-label="Write a note"/>
-      {hit.length > 0 && <div className="picks at-list" role="group" aria-label="Mention">{hit.map(p => <button type="button" key={p.id} className="pick" onClick={() => pick(p)}><Avatar initials={p.avatar_initials || p.name[0]} size="sm"/> {p.name}</button>)}</div>}
-      {v.trim() && <SaveBar label="Post note" busy={busy} onSave={send} onCancel={() => setV('')}/>}</div>
-    {c.notes_list.map(n => <div key={n.id} className="task-said"><Avatar initials={n.initials || '?'} size="sm"/><div><b>{n.name}</b> <small>{timeAgo(n.created_at)}</small><p className="selectable">{n.content.split(names).map((s, i) => i % 2 ? <mark key={i}>{s}</mark> : s)}</p>{(admin || n.user_id === me.id) && <button type="button" className="step-edit" onClick={() => run(() => api.delete(`/board/cards/${c.id}/notes/${n.id}`)).catch(() => {})}>Delete</button>}</div></div>)}</section>;
-};
+const Talk = ({ c, team, admin, me, run }) => { const names = useNames(team); return <section className="card-part"><h4><MessageSquare size={20}/> Notes</h4>
+    <MentionBox team={team} me={me} label="Write a note" placeholder="Write a note. Type @ to mention someone" button="Post note" send={(content, mentions) => run(() => api.post(`/board/cards/${c.id}/notes`, { content, mentions }), () => play('stage', 2))}/>
+    {c.notes_list.map(n => <div key={n.id} className="task-said"><Avatar initials={n.initials || '?'} size="sm"/><div><b>{n.name}</b> <small>{timeAgo(n.created_at)}</small><p className="selectable"><Said text={n.content} names={names}/></p>{(admin || n.user_id === me.id) && <button type="button" className="step-edit" onClick={() => run(() => api.delete(`/board/cards/${c.id}/notes/${n.id}`)).catch(() => {})}>Delete</button>}</div></div>)}</section>; };
 
 export const CardSheet = ({ id, known, onClose }) => {
   const { user } = useAuth(), admin = user.role === 'admin', got = useGet(['/users']), team = useMemo(() => (got?.[0] || []).filter(u => u.role !== 'client' && u.is_active !== false && !u.pending), [got]);

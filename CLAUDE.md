@@ -26,7 +26,7 @@ Hassan runs the work. He is not a programmer by temperament: he thinks visually.
 
 ## Where things live (one place per thing)
 
-`frontend/src/lib/worlds.js` lists every place and its tabs. Admin: Home, Brands, Tasks, Posts, Files, Team
+`frontend/src/lib/worlds.js` lists every place and its tabs. Admin: Home, Brands, Tasks, Shoots, Posts, Files, Team
 (People, Map, Logins, Activity), Messages, Money, Reports, Settings (You, Character, Music, Opening film, Archive, Export…).
 Client: Home, Work done, Files, Reports, Messages, Projects, Invoices, Settings.
 
@@ -40,7 +40,7 @@ the moving video wall on Home (`components/Wall.jsx`, never shows hidden clients
 Recent pieces:
 - Months (`backend/lib/months.js`): unfinished lines on old monthly Trello cards that nobody was given are `leftover`.
   They don't count as work anywhere and only show inside their own old card. Progress uses this month's card only.
-- Stages: To do, Underway, Review, Completed, Posted. In the database Posted is `status='done'` plus `posted_at`, so pay
+- Posted: in the database it is `status='done'` plus `posted_at`, so pay
   and progress never change with it; the API takes and gives `status: 'posted'` / `posted: true` (`stageOf` in `lib/tasks.js`).
   It turns on by itself when ORION sees the video on Instagram, or by hand.
 - The board (`pages/TrelloPage.jsx`, `routes/board.js`): every editor sees every brand that isn't hidden, and takes free videos
@@ -55,6 +55,13 @@ Recent pieces:
   the project and each video. Nothing shows by itself. The link reaches a client only when the video is completed.
 - Video and post are linked once (`PUT /tasks/:id/post`, `tasks.post_id` + `tasks.posted_on`, `components/PostLink.jsx`), from the task,
   the calendar or Posted, and all three show it. Only a day known: ORION's post joins later when that day has exactly one.
+- Footage stages: To do, Shot, Uploaded, Underway, Review, Completed, Posted. Shot and Uploaded are `status='todo'` plus `shot_at` /
+  `uploaded_at` (`lib/stages.js`, `footage` in the API), so pay, progress and Trello never change with them. Static posts skip them (`colsFor`).
+- Shoots (`routes/shoots.js`, `pages/ShootsPage.jsx`, `components/ShootSheet.jsx`, table `shoots`, `tasks.shoot_id`): a calendar of shooting days.
+  A shoot belongs to a brand; its videos are the same tasks as on the brand's board, never copies. People on it can tick Shot and Uploaded.
+- Mentions in tasks (`components/Mention.jsx`, `task_comments.mentions`): the person gets a notification, and may read and answer that task even
+  when it isn't theirs, never change it or see its pay (`seen` in `routes/tasks.js`).
+- Ads (`components/Ads.jsx`, Money > Ads, and a tile on the brand page): read by ORION, admins only. Numbers from an older month say which month.
 - Posts: ticking live means posted; the rest of the checklist is extras. Each day shows posted/total.
 - Owed (`routes/pay.js`, table `payouts`): approved work less what was marked as paid. It only keeps the record.
 - Work done (`pages/WorkDone.jsx`, `routes/work.js`, `lib/drivefiles.js`): everything made for a client,

@@ -499,6 +499,16 @@ const initDB = async () => {
       // what each client login was given to see
       `CREATE TABLE IF NOT EXISTS project_viewers (project_id UUID NOT NULL REFERENCES projects(id) ON DELETE CASCADE, user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE, created_at TIMESTAMPTZ DEFAULT NOW(), PRIMARY KEY (project_id,user_id))`,
       `CREATE TABLE IF NOT EXISTS task_viewers (task_id UUID NOT NULL REFERENCES tasks(id) ON DELETE CASCADE, user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE, told BOOLEAN NOT NULL DEFAULT false, created_at TIMESTAMPTZ DEFAULT NOW(), PRIMARY KEY (task_id,user_id))`,
+      // shooting days, and when each video was filmed and its footage uploaded
+      `CREATE TABLE IF NOT EXISTS shoots (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), client_id UUID NOT NULL REFERENCES clients(id) ON DELETE CASCADE, title VARCHAR(200) NOT NULL, day DATE NOT NULL, start_time VARCHAR(5), place VARCHAR(200), note TEXT, footage_link VARCHAR(500), people UUID[] NOT NULL DEFAULT '{}', created_by UUID REFERENCES users(id) ON DELETE SET NULL, created_at TIMESTAMPTZ DEFAULT NOW(), updated_at TIMESTAMPTZ DEFAULT NOW())`,
+      `CREATE INDEX IF NOT EXISTS shoots_day ON shoots(day)`,
+      `ALTER TABLE tasks ADD COLUMN IF NOT EXISTS shoot_id UUID REFERENCES shoots(id) ON DELETE SET NULL`,
+      `ALTER TABLE tasks ADD COLUMN IF NOT EXISTS shoot_pos INTEGER NOT NULL DEFAULT 0`,
+      `ALTER TABLE tasks ADD COLUMN IF NOT EXISTS shot_at TIMESTAMPTZ`,
+      `ALTER TABLE tasks ADD COLUMN IF NOT EXISTS uploaded_at TIMESTAMPTZ`,
+      `CREATE INDEX IF NOT EXISTS tasks_shoot ON tasks(shoot_id) WHERE shoot_id IS NOT NULL`,
+      // people called over in a task's comments
+      `ALTER TABLE task_comments ADD COLUMN IF NOT EXISTS mentions UUID[] NOT NULL DEFAULT '{}'`,
       // once: whatever a client could already see stays visible to them
       `INSERT INTO project_viewers (project_id,user_id) SELECT p.id,c.user_id FROM projects p JOIN clients c ON c.id=p.client_id WHERE c.user_id IS NOT NULL AND p.orion_card IS NULL AND NOT EXISTS (SELECT 1 FROM app_settings WHERE key='portal_choice') ON CONFLICT DO NOTHING`,
       `INSERT INTO app_settings (key,value) VALUES ('portal_choice','true'::jsonb) ON CONFLICT DO NOTHING`,

@@ -22,18 +22,18 @@ export const Still = ({ link, kind }) => {
 };
 
 // The finished video of a task: paste its Drive link once and it plays right here
-export const TaskVideo = ({ t, save, setT, kind = 'video' }) => {
+export const TaskVideo = ({ t, save, setT, kind = 'video', fixed }) => {
   const [edit, setEdit] = useState(false), [v, setV] = useState(''), [busy, setBusy] = useState(false), link = t.drive_link, word = kind === 'static' ? 'design' : 'video';
   // Is it shared? Asked once when the link is new or was still private
   const ask = async (say) => { try { const r = await api.post(`/tasks/${t.id}/look`, {}); if (r?.drive_open !== undefined) setT(o => o && o.drive_link === link ? { ...o, drive_open: r.drive_open } : o); if (say && r.drive_open === false) toast.error('Still private. In Drive: Share, then “Anyone with the link”.'); } catch { /* it only helps */ } };
-  useEffect(() => { if (link && !isPractice(link) && t.drive_open !== true) ask(false); }, [link]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (link && !fixed && !isPractice(link) && t.drive_open !== true) ask(false); }, [link]); // eslint-disable-line react-hooks/exhaustive-deps
   const put = async (x) => { setBusy(true); const ok = await save({ drive_link: x || null }); setBusy(false); if (ok) { setEdit(false); setV(''); if (x) toast.success(`The ${word} is on its card`); } };
   const paste = (e) => { const x = e.clipboardData.getData('text'); if (isDriveFile(x)) { e.preventDefault(); setV(x.trim()); put(x.trim()); } };
   return <section className="task-video" aria-label={kind === 'static' ? 'Finished design' : 'Finished video'}>
     <h4>{kind === 'static' ? <Image size={20}/> : <Film size={20}/>} Finished {word}</h4>
     {link && !edit && <><Player link={link} title={t.title}/>
-      {t.drive_open === false && <div className="drive-shut"><p><b>Only people with access can watch this.</b> In Google Drive press Share and choose “Anyone with the link”, so the client can see it too.</p><button type="button" className="btn btn-secondary btn-sm" onClick={() => ask(true)}>Check again</button></div>}
-      <div className="picks wrap"><a className="pick" href={link} target="_blank" rel="noopener noreferrer">Open in Drive <ExternalLink size={16}/></a><button type="button" className="pick" onClick={() => setEdit(true)}>Change the link</button><button type="button" className="pick" disabled={busy} onClick={() => put(null)}>Take it off</button></div></>}
+      {!fixed && t.drive_open === false && <div className="drive-shut"><p><b>Only people with access can watch this.</b> In Google Drive press Share and choose “Anyone with the link”, so the client can see it too.</p><button type="button" className="btn btn-secondary btn-sm" onClick={() => ask(true)}>Check again</button></div>}
+      <div className="picks wrap"><a className="pick" href={link} target="_blank" rel="noopener noreferrer">Open in Drive <ExternalLink size={16}/></a>{!fixed && <><button type="button" className="pick" onClick={() => setEdit(true)}>Change the link</button><button type="button" className="pick" disabled={busy} onClick={() => put(null)}>Take it off</button></>}</div></>}
     {(!link || edit) && <form onSubmit={e => { e.preventDefault(); if (v.trim()) put(v.trim()); }}><p>Upload it to Google Drive, press Share, then Copy link. Paste it here.</p>
       <div className={`link-in ${v.trim() ? 'is-dirty' : ''}`}><input className="form-input" type="url" inputMode="url" value={v} autoFocus={edit} onChange={e => setV(e.target.value)} onPaste={paste} placeholder="Google Drive link" aria-label="Google Drive link"/>{v.trim() ? <button className="btn btn-primary" disabled={busy}>Save</button> : edit && <button type="button" className="btn btn-secondary" onClick={() => setEdit(false)}>Cancel</button>}</div></form>}
   </section>;

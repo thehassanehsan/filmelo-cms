@@ -6,7 +6,7 @@ import { api } from '../utils/api';
 import { useGet } from '../lib/useGet';
 import { play } from '../lib/sound';
 import { WEEK } from '../lib/posting';
-import { tasksChanged, today } from '../lib/tasks';
+import { tasksChanged, toDate, today } from '../lib/tasks';
 import { BrandFace } from './BrandFace';
 import { ForWhom, When, Who } from './TaskPicks';
 import { Modal, Spinner, fmtCurrency, toast } from './ui';
@@ -64,6 +64,28 @@ const NewProject = ({ onClose, start, top }) => {
     <div className="task-end"><button type="button" className="btn btn-secondary btn-lg" onClick={onClose}>Cancel</button><button className="btn btn-primary btn-lg task-save" disabled={!client || !title.trim() || busy}>{busy ? <Spinner/> : 'Add project'}</button></div></form></Modal>;
 };
 
+// A shooting day: which brand, when, and what gets filmed. The videos land on that brand's board for the month.
+const NewShoot = ({ onClose, start, top }) => {
+  const go = useNavigate(), got = useGet(['/brands', '/users', '/projects']), [client, setClient] = useState(start?.client_id || null), [title, setTitle] = useState(''), [day, setDay] = useState(start?.day || null), [time, setTime] = useState(''), [place, setPlace] = useState(''), [who, setWho] = useState([]), [videos, setVideos] = useState(''), [to, setTo] = useState(undefined), [busy, setBusy] = useState(false);
+  if (!got) return <Modal open onClose={onClose} title="New shoot"><div className="center-pad"><Spinner/></div></Modal>;
+  const brands = got[0].filter(b => b.client_id && (b.active || b.client_id === client)), one = brands.find(b => b.client_id === client), team = got[1].filter(u => u.role !== 'client' && u.is_active !== false && !u.pending), n = lines(videos).length;
+  const month = day && toDate(day).toLocaleDateString('en-GB', { month: 'long' }).toLowerCase(), projects = got[2].filter(p => p.client_id === client && (p.status === 'active' || p.title.toLowerCase().includes(month || '-'))).slice(0, 8), home = projects.find(p => month && p.title.toLowerCase().includes(month))?.id || null, chosen = to === undefined ? home : to;
+  const save = async (e) => {
+    e.preventDefault(); if (!client || !day || busy) return; setBusy(true);
+    try { const s = await api.post('/shoots', { client_id: client, title: title.trim() || null, day, start_time: time || null, place: place.trim() || null, people: who, videos: lines(videos), project_id: chosen }); tasksChanged(); play('stage', 2); toast.success(`${s.title} is on the calendar`); onClose(); go(`/admin/shoots?shoot=${s.id}`); }
+    catch (err) { toast.error(err.message); setBusy(false); }
+  };
+  return <Modal open onClose={onClose} title="New shoot" size="modal-task">{top}<form className="task-new" onSubmit={save}>
+    <section><h4>Which brand?</h4><div className="picks wrap" role="group" aria-label="Brand">{brands.map(b => <button type="button" key={b.id} className="pick pick-brand" aria-pressed={client === b.client_id} onClick={() => { setClient(b.client_id); setTo(undefined); }}><BrandFace brand={b} size={32}/>{b.name}</button>)}</div></section>
+    <section><h4>Which day?</h4><When value={day} onChange={d => { setDay(d); setTo(undefined); }}/></section>
+    <section><h4>Videos to shoot{n > 0 && <b className="n">{n}</b>}</h4><textarea className="form-textarea" rows={4} value={videos} onChange={e => setVideos(e.target.value)} placeholder={'One on each line\nMocha cappuccino\nIntroduction video'} aria-label="Videos to shoot, one on each line"/>
+      {one && n > 0 && <><p className="add-hint">Which project are they for?</p><div className="picks wrap" role="group" aria-label="Project">{projects.map(p => <button type="button" key={p.id} className="pick" aria-pressed={chosen === p.id} onClick={() => setTo(p.id)}>{p.title}</button>)}<button type="button" className="pick" aria-pressed={!chosen} onClick={() => setTo(null)}>Choose later</button></div></>}</section>
+    <section><h4>Who shoots?</h4><Who people={team} many value={who} onChange={p => setWho(l => l.includes(p) ? l.filter(x => x !== p) : [...l, p])}/></section>
+    <section className="two-in"><label>Starts at<input className="form-input" type="time" value={time} onChange={e => setTime(e.target.value)}/></label><label>Where<input className="form-input" value={place} maxLength={200} onChange={e => setPlace(e.target.value)} placeholder="At the restaurant"/></label></section>
+    <section><h4>Name</h4><input className="form-input" value={title} maxLength={200} onChange={e => setTitle(e.target.value)} placeholder={one ? `Shooting of ${one.name}` : 'Shooting of…'} aria-label="Name of the shoot"/></section>
+    <div className="task-end"><button type="button" className="btn btn-secondary btn-lg" onClick={onClose}>Cancel</button><button className="btn btn-primary btn-lg task-save" disabled={!client || !day || busy}>{busy ? <Spinner/> : 'Add shoot'}</button></div></form></Modal>;
+};
+
 const PAINTS = ['#C2410C', '#D9A400', '#2F9E5B', '#0D4F55', '#3C7DD9', '#7B6CF6', '#E0457B', '#3A4254'];
 const NewBrand = ({ onClose, top }) => {
   const { user } = useAuth(), go = useNavigate(), [b, setB] = useState({ company_name: '', industry: '', color: PAINTS[0], is_hidden: false }), [days, setDays] = useState([2, 5]), [busy, setBusy] = useState(false), set = (k, v) => setB(o => ({ ...o, [k]: v }));
@@ -86,7 +108,7 @@ const NewBrand = ({ onClose, top }) => {
 
 // One plus for everything that can be made
 export const NewThing = ({ onClose, start }) => {
-  const { kind: first, ...rest } = start && !['video', 'static'].includes(start.kind) ? start : { kind: 'task', ...start }, [kind, setKind] = useState(['project', 'brand'].includes(first) ? first : 'task'), Form = { task: NewTask, project: NewProject, brand: NewBrand }[kind];
-  const top = <div className="pick-one new-what" role="group" aria-label="What do you want to add?">{[['task', 'Task'], ['project', 'Project'], ['brand', 'Brand']].map(([k, l]) => <button type="button" key={k} aria-pressed={kind === k} onClick={() => setKind(k)}>{l}</button>)}</div>;
+  const { kind: first, ...rest } = start && !['video', 'static'].includes(start.kind) ? start : { kind: 'task', ...start }, [kind, setKind] = useState(['project', 'shoot', 'brand'].includes(first) ? first : 'task'), Form = { task: NewTask, project: NewProject, shoot: NewShoot, brand: NewBrand }[kind];
+  const top = <div className="pick-one new-what" role="group" aria-label="What do you want to add?">{[['task', 'Task'], ['project', 'Project'], ['shoot', 'Shoot'], ['brand', 'Brand']].map(([k, l]) => <button type="button" key={k} aria-pressed={kind === k} onClick={() => setKind(k)}>{l}</button>)}</div>;
   return <Form key={kind} onClose={onClose} start={kind === 'task' && ['video', 'static'].includes(start?.kind) ? start : rest} top={top}/>;
 };

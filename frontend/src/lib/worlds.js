@@ -1,4 +1,4 @@
-import { Archive, Building2, Briefcase, CalendarCheck, CalendarRange, CheckSquare, ClipboardList, Crew, DollarSign, Download, EyeOff, FileText, Film, HardDrive, Home, LayoutDashboard, LayoutGrid, MapTrifold, MessageSquare, MindTree, MusicNotes, Orbit, Plugs, Receipt, Settings, Smartphone, Sun, Sword, Trello, TrendingUp, Activity, User, Users, Videos, Waves } from './icons';
+import { Archive, Broadcast, Building2, Briefcase, Camera, CalendarCheck, CalendarRange, CheckSquare, ClipboardList, Crew, DollarSign, Download, EyeOff, FileText, Film, HardDrive, Home, LayoutDashboard, LayoutGrid, MapTrifold, MessageSquare, MindTree, MusicNotes, Orbit, Plugs, Receipt, Settings, Smartphone, Sun, Sword, Trello, TrendingUp, Activity, User, Users, Videos, Waves } from './icons';
 
 // Where things live. Every thing has exactly one place; different ways to look at it are tabs inside that place.
 // Anything that links to a page should send people to its one place, never build a second list of it somewhere else.
@@ -9,6 +9,7 @@ const BOTH = (b, admin) => [
   ...(admin ? [] : [place('board', 'Board', Trello, 'work', [tab('Board', `${b}/trello`, Trello)], { bar: true })]),
   place('brands', 'Brands', Briefcase, 'work', [tab('All', `${b}/work`, LayoutGrid), ...(admin ? [tab('Board', `${b}/trello`, Trello), tab('Map', `${b}/brand-map`, MapTrifold), tab('Contacts', `${b}/clients`, Building2)] : [])], { also: [`${b}/brands`, `${b}/projects`, `${b}/work-done`], bar: !!admin }),
   place('tasks', admin ? 'Tasks' : 'My tasks', CheckSquare, 'work', [tab('List', `${b}/tasks`, CheckSquare), tab('Week', `${b}/planner`, CalendarRange)]),
+  place('shoots', 'Shoots', Camera, 'work', [tab('Shoots', `${b}/shoots`, Camera)]),
   place('posts', 'Posts', Videos, 'work', [tab('Coming', `${b}/posting`, CalendarCheck), tab('Posted', `${b}/posted`, Videos)]),
   place('files', 'Files', Film, 'work', [tab('Videos', `${b}/deliverables`, Film), tab('Drive', `${b}/drive`, HardDrive)]),
 ];
@@ -16,7 +17,7 @@ const CHAT = (b) => place('messages', 'Messages', MessageSquare, 'team', [tab('M
 const ADMIN = (b, isSuper) => [...BOTH(b, true),
   place('team', 'Team', Crew, 'team', [tab('People', `${b}/crew`, Users), tab('Map', `${b}/team-map`, Orbit), tab('Logins', `${b}/team`, User), tab('Activity', `${b}/activity`, Activity)], { also: [`${b}/people`] }),
   CHAT(b),
-  place('money', 'Money', DollarSign, 'admin', [tab('Overview', `${b}/overview`, LayoutDashboard), tab('Invoices', `${b}/invoices`, Receipt), tab('Team pay', `${b}/earnings`, DollarSign), tab('Accounting', `${b}/accounting`, Waves), tab('Sales', `${b}/sales`, TrendingUp)]),
+  place('money', 'Money', DollarSign, 'admin', [tab('Overview', `${b}/overview`, LayoutDashboard), tab('Ads', `${b}/ads`, Broadcast), tab('Invoices', `${b}/invoices`, Receipt), tab('Team pay', `${b}/earnings`, DollarSign), tab('Accounting', `${b}/accounting`, Waves), tab('Sales', `${b}/sales`, TrendingUp)]),
   place('reports', 'Reports', FileText, 'admin', [tab('For clients', `${b}/reports`, FileText), tab('Team’s days', `${b}/dailyreports`, ClipboardList)]),
   place('settings', 'Settings', Settings, 'admin', [tab('You', `${b}/settings`, User), tab('Character', `${b}/character`, Sword), tab('Music', `${b}/music`, MusicNotes), tab('Opening film', `${b}/films`, Film), tab('Archive', `${b}/archive`, Archive), tab('Export', `${b}/export`, Download), ...(isSuper ? [tab('Private', `${b}/private`, EyeOff), tab('ORION', `${b}/orion`, Plugs)] : []), tab('Get the app', '/get-app', Smartphone)]),
 ];

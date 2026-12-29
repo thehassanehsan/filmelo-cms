@@ -4,6 +4,8 @@ import { whileAway } from '../../lib/payday';
 import { useFeed } from '../../lib/look';
 import { FeedHome } from '../feed/FeedHome';
 import { useGet } from '../../lib/useGet';
+import { ShootSoon } from '../../components/ShootSheet';
+import { addDays, today } from '../../lib/tasks';
 import { useTasks } from '../../lib/useTasks';
 import { AlertInvite, CharacterInvite } from '../../components/AlertSwitch';
 import { Buddy, nightTime } from '../../components/Buddy';
@@ -17,7 +19,7 @@ import { greeting } from '../../components/ui';
 export const HubPage = () => useFeed() ? <FeedHome/> : <ClassicHome/>;
 const ClassicHome = () => {
   const { user } = useAuth(), admin = user.role === 'admin', base = admin ? '/admin' : '/professional';
-  const { tasks, loading, setStatus } = useTasks(), month = useGet(['/posting/coming', '/brands/progress', '/brands']);
+  const { tasks, loading, setStatus } = useTasks(), month = useGet(['/posting/coming', '/brands/progress', '/brands']), shoots = useGet([`/shoots?from=${today()}&to=${addDays(today(), 1)}`])?.[0];
   const [cheer, setCheer] = useState(false);
   useEffect(() => { let id; const f = () => { setCheer(true); clearTimeout(id); id = setTimeout(() => setCheer(false), 2400); }; addEventListener('fm:cheer', f); return () => { removeEventListener('fm:cheer', f); clearTimeout(id); }; }, []);
   useEffect(() => { if (!loading) whileAway(tasks, user); }, [loading]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -30,6 +32,7 @@ const ClassicHome = () => {
       <Wall brands={month?.[2] || []} month={month?.[1] || []}><div className="hub-hi"><Buddy mood={mood} size={96}/><div><h1>{greeting(user.name)}</h1><p className="hub-say" key={line}>{line}</p></div></div></Wall>
       <CharacterInvite user={user}/>
       <AlertInvite/>
+      <ShootSoon list={shoots} base={base} now={today()}/>
       {ready && <NeedsYou groups={groups} setStatus={setStatus} admin={admin}/>}
       {ready && <BrandProgress month={month[1]} brands={month[2]} base={base}/>}
     </div>

@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import { AlertCircle, CalendarDays, Check, EyeOff, Film, Flame, Hourglass, ListChecks, MessageSquare, Star } from '../lib/icons';
 import { cardColor, onColor } from '../lib/color';
-import { COLS, isFree, prettyDay, today } from '../lib/tasks';
+import { COLS, isFree, prettyDay, stageOf, today } from '../lib/tasks';
 import { WhoButton } from './Give';
 import { Avatar } from './ui';
 
@@ -11,7 +11,7 @@ export const cardStyle = (c) => { const k = cardColor(c); return k ? { '--k': k,
 // What is still to be made, and who has it. Free ones can be taken right here.
 const Items = ({ c, free, onOpen, onTask }) => {
   const open = (c.items || []).filter(v => v.status !== 'done' && (!free || isFree(v))), stat = open.filter(v => v.kind === 'static'), vids = open.filter(v => v.kind !== 'static');
-  const line = (v) => <li key={v.id} className={`k-${v.status} ${isFree(v) ? 'free' : ''}`}><button className="kc-item" onClick={() => (onTask && onTask(v)) || onOpen?.(c.id)}><i aria-hidden="true"/><span>{v.title}<small>{v.assigned_to || v.status !== 'todo' ? COLS.find(x => x.key === v.status).label : 'Free'}</small></span></button><WhoButton name t={v}/></li>;
+  const line = (v) => <li key={v.id} className={`k-${stageOf(v)} ${isFree(v) ? 'free' : ''}`}><button className="kc-item" onClick={() => (onTask && onTask(v)) || onOpen?.(c.id)}><i aria-hidden="true"/><span>{v.title}<small>{v.assigned_to || v.status !== 'todo' || v.footage ? `${COLS.find(x => x.key === stageOf(v)).label}${isFree(v) && v.footage ? ', free' : ''}` : 'Free'}</small></span></button><WhoButton name t={v}/></li>;
   if (!open.length) return null;
   return <div className="kc-items">{vids.length > 0 && <ul>{vids.map(line)}</ul>}{stat.length > 0 && <><h4>Static posts</h4><ul>{stat.map(line)}</ul></>}</div>;
 };

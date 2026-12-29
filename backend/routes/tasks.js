@@ -1,5 +1,6 @@
 const router = require('express').Router();
 const { leftover } = require('../lib/months');
+const { footage, SETS } = require('../lib/stages');
 const { pool } = require('../db/schema');
 const { auth, requireRole, staff } = require('../middleware/auth');
 const { fail, route, blank, changes } = require('../lib/http');
@@ -15,16 +16,24 @@ const EARNED = `CASE WHEN t.status<>'done' OR COALESCE(t.monetary_value,0)=0 THE
   WHEN t.due_date IS NULL OR (COALESCE(t.completed_at,NOW())::date-t.due_date)<=0 THEN t.monetary_value
   WHEN (COALESCE(t.completed_at,NOW())::date-t.due_date)=1 THEN ROUND(t.monetary_value*0.5,2)
   WHEN (COALESCE(t.completed_at,NOW())::date-t.due_date)=2 THEN ROUND(t.monetary_value*0.25,2) ELSE 0 END`;
-const JOINS = `FROM tasks t LEFT JOIN projects p ON p.id=t.project_id LEFT JOIN clients cl ON cl.id=p.client_id LEFT JOIN users u ON u.id=t.assigned_to LEFT JOIN users cr ON cr.id=t.created_by`;
-const cols = (user) => `t.*, p.title AS project_title, p.client_id, cl.company_name AS client_name, cl.color AS client_color, ${named(user)} AS assignee_name, ${initialled(user)} AS assignee_initials, ${named(user, 'cr')} AS creator_name, (SELECT k.id FROM cards k WHERE k.project_id=t.project_id) AS card_id, ${leftover('t', 'p')} AS leftover, (t.status='done' AND t.posted_at IS NOT NULL) AS posted, (SELECT json_build_object('id',po.id,'day',po.posted_on,'type',po.type,'caption',left(po.caption,160),'url',po.url,'picture',po.picture,'views',po.stats->'views') FROM posts po WHERE po.id=t.post_id) AS post`;
+const JOINS = `FROM tasks t LEFT JOIN projects p ON p.id=t.project_id LEFT JOIN clients cl ON cl.id=p.client_id LEFT JOIN shoots sh ON sh.id=t.shoot_id LEFT JOIN clients sc ON sc.id=sh.client_id LEFT JOIN users u ON u.id=t.assigned_to LEFT JOIN users cr ON cr.id=t.created_by`;
+const cols = (user) => `t.*, p.title AS project_title, p.client_id, COALESCE(cl.company_name,sc.company_name) AS client_name, COALESCE(cl.color,sc.color) AS client_color, ${footage()} AS footage, CASE WHEN sh.id IS NOT NULL THEN json_build_object('id',sh.id,'title',sh.title,'day',sh.day,'client_id',sh.client_id,'footage_link',sh.footage_link) END AS shoot, ${named(user)} AS assignee_name, ${initialled(user)} AS assignee_initials, ${named(user, 'cr')} AS creator_name, (SELECT k.id FROM cards k WHERE k.project_id=t.project_id) AS card_id, ${leftover('t', 'p')} AS leftover, (t.status='done' AND t.posted_at IS NOT NULL) AS posted, (SELECT json_build_object('id',po.id,'day',po.posted_on,'type',po.type,'caption',left(po.caption,160),'url',po.url,'picture',po.picture,'views',po.stats->'views') FROM posts po WHERE po.id=t.post_id) AS post`;
 
-const fetch = async (user, where = 'TRUE', params = []) => {
-  const mine = user.role === 'admin' ? 'TRUE' : `t.assigned_to='${user.id}'`;
-  const r = await pool.query(`SELECT ${cols(user)}, ${EARNED} AS earned${privateFlag(user, 'p', 'cl')} ${JOINS} WHERE ${visible(user, 'p', 'cl')} AND ${mine} AND ${where}
+const fetch = async (user, where = 'TRUE', params = [], any = false) => {
+  const mine = user.role === 'admin' || any ? 'TRUE' : `t.assigned_to='${user.id}'`;
+  const r = await pool.query(`SELECT ${cols(user)}, ${EARNED} AS earned${privateFlag(user, 'p', 'cl', 'sc')} ${JOINS} WHERE ${visible(user, 'p', 'cl', 'sc')} AND ${mine} AND ${where}
     ORDER BY CASE t.priority WHEN 'urgent' THEN 1 WHEN 'high' THEN 2 WHEN 'medium' THEN 3 ELSE 4 END, t.due_date ASC NULLS LAST, t.orion_pos ASC NULLS FIRST, t.created_at DESC`, params);
   return r.rows;
 };
 const one = async (user, id) => (await fetch(user, 't.id=$1', [id]))[0] || fail(404, 'Task not found');
+// Somebody mentioned in a task's comments may read it and answer, even when it isn't theirs. Nothing else, and never the pay.
+const seen = async (user, id) => {
+  if (user.role === 'admin') return { ...(await one(user, id)), mine: true };
+  const t = (await fetch(user, 't.id=$1', [id], true))[0];
+  if (t?.assigned_to === user.id) return { ...t, mine: true };
+  if (!t || !(await pool.query('SELECT 1 FROM task_comments WHERE task_id=$1 AND $2=ANY(mentions) LIMIT 1', [t.id, user.id])).rowCount) fail(404, 'Task not found');
+  const { monetary_value, earned, ...open } = t; return { ...open, mine: false };
+};
 
 router.use(auth, staff);
 
@@ -32,7 +41,7 @@ router.use(auth, staff);
 router.get('/earnings/:userId', route(async (req, res) => {
   if (req.user.role !== 'admin' && req.params.userId !== req.user.id) fail(403, 'You can only see your own earnings');
   if (!(await pool.query(`SELECT 1 FROM users u WHERE u.id=$1 AND ${person(req.user)}`, [req.params.userId])).rowCount) fail(404, 'Not found');
-  const r = await pool.query(`SELECT ${cols(req.user)}, (NOT (${visible(req.user, 'p', 'cl')})) AS masked,
+  const r = await pool.query(`SELECT ${cols(req.user)}, (NOT (${visible(req.user, 'p', 'cl', 'sc')})) AS masked,
     CASE WHEN t.status='done' AND t.due_date IS NOT NULL THEN GREATEST(0,(COALESCE(t.completed_at,NOW())::date-t.due_date)) ELSE 0 END AS days_late, ${EARNED} AS earned
     ${JOINS} WHERE t.assigned_to=$1 ORDER BY t.updated_at DESC`, [req.params.userId]);
   res.json(r.rows.map(({ masked, ...t }) => masked ? { id: t.id, title: 'Private work', status: t.status, due_date: t.due_date, completed_at: t.completed_at, monetary_value: t.monetary_value, earned: t.earned, days_late: t.days_late } : t));
@@ -50,7 +59,7 @@ router.get('/made', requireRole('admin'), route(async (req, res) => {
     WHERE b.id=$1 AND ${visible(req.user, 'p', 'cl', 'b')} AND p.archived_at IS NULL AND NOT (t.status='done' AND t.posted_at IS NOT NULL AND t.posted_on IS NOT NULL) ORDER BY t.status='done' DESC,p.created_at DESC,t.orion_pos NULLS LAST,t.created_at LIMIT 150`, [req.query.brand])).rows);
 }));
 router.get('/:id', route(async (req, res) => {
-  const t = await one(req.user, req.params.id);
+  const t = await seen(req.user, req.params.id);
   const c = await pool.query(`SELECT tc.*, COALESCE(${named(req.user)},'Former member') AS user_name, ${initialled(req.user)} AS avatar_initials FROM task_comments tc LEFT JOIN users u ON u.id=tc.user_id WHERE tc.task_id=$1 ORDER BY tc.created_at`, [t.id]);
   const viewers = req.user.role === 'admin' ? (await pool.query(`SELECT u.id,u.name FROM task_viewers v JOIN project_viewers pv ON pv.user_id=v.user_id AND pv.project_id=$2 JOIN users u ON u.id=v.user_id WHERE v.task_id=$1 AND ${person(req.user)} AND ${req.user.sees_private ? 'TRUE' : 'NOT EXISTS (SELECT 1 FROM clients h WHERE h.user_id=u.id AND h.is_hidden)'} ORDER BY u.name`, [t.id, t.project_id])).rows : undefined;
   res.json({ ...t, comments: c.rows, viewers });
@@ -74,21 +83,32 @@ const moved = async (req, t, from) => {
     await notify(t.assigned_to, t.status === 'done' ? (Number(t.earned) ? `Approved, +${Number(t.earned).toLocaleString('en-US')}` : 'Approved') : 'Changes needed', t.title, 'task', `tasks?task=${t.id}`);
 };
 
+// The footage is in, so whoever edits can begin. One message for several videos.
+const footageIn = async (req, ids) => {
+  const by = new Map(); for (const t of ids.length ? await fetch(req.user, 't.id=ANY($1)', [ids], true) : []) if (t.assigned_to && t.assigned_to !== req.user.id && await seenBy(req, t)) by.set(t.assigned_to, [...(by.get(t.assigned_to) || []), t]);
+  for (const [id, l] of by) await notify(id, l.length === 1 ? 'Footage is uploaded, you can start' : `Footage for ${l.length} videos is uploaded`, `${l[0].client_name ? `${l[0].client_name}: ` : ''}${l.slice(0, 4).map(t => t.title).join(', ')}${l.length > 4 ? ' and more' : ''}`, 'task', l.length === 1 ? `tasks?task=${l[0].id}` : 'tasks');
+};
+
 // Someone with a flat rate brings it to every task they are given. An amount typed for that task always wins.
 const rateOf = async (id) => id ? Number((await pool.query('SELECT flat_rate FROM users WHERE id=$1', [id])).rows[0]?.flat_rate) || 0 : 0;
 const OUT = 'posted_at=COALESCE(posted_at,NOW())';
 // Posted is finished plus one more fact: when it went out
-const staged = (body) => { if (!('status' in body)) return null; const out = body.status === 'posted'; if (out) body.status = 'done'; return out ? OUT : 'posted_at=NULL,post_id=NULL,posted_on=NULL'; };
+const staged = (body) => {
+  if (!('status' in body)) return null; const to = body.status || 'todo';
+  if (to === 'posted') { body.status = 'done'; return [OUT]; }
+  if (['shot', 'uploaded'].includes(to)) body.status = 'todo';
+  return ['posted_at=NULL', 'post_id=NULL', 'posted_on=NULL', ...(SETS[to] || [])];
+};
 // The finished video lives on Google Drive. Only a link to one file there is taken.
 const linked = (body) => { if (!('drive_link' in body)) return false; const s = blank(body.drive_link) ? null : String(body.drive_link).trim(); if (s) { let u; try { u = new URL(s); } catch { fail(400, 'Paste a Google Drive link'); } if (!['https:', 'http:'].includes(u.protocol) || !/^(drive|docs)\.google\.com$/.test(u.hostname)) fail(400, 'Paste a Google Drive link'); if (/\/folders\//.test(u.pathname)) fail(400, 'That’s a folder. Open the video in Drive and copy its own link.'); if (!drive.idFrom(s)) fail(400, 'That link doesn’t point to a file. In Drive, press Share, then Copy link.'); } body.drive_link = s; return true; };
 const kinds = (body) => { if ('kind' in body && !['video', 'static', null, ''].includes(body.kind)) fail(400, 'Choose video or static post'); };
 const create = async (req, given) => {
-  const body = { ...given }; kinds(body); linked(body); const out = staged(body) === OUT;
+  const body = { ...given }; kinds(body); linked(body); const step = body.status, sets0 = staged(body), out = sets0?.[0] === OUT;
   if (blank(body.title)) fail(400, 'Title required');
   if (blank(body.monetary_value)) body.monetary_value = await rateOf(body.assigned_to);
   if (!(await canSeeProject(req.user, body.project_id || null))) fail(400, 'That project no longer exists');
   const { sets, values } = changes(body, FIELDS), cols = sets.map(s => s.split('=')[0]);
-  cols.push('created_by', 'completed_at', 'posted_at'); values.push(req.user.id, body.status === 'done' ? new Date() : null, out ? new Date() : null);
+  cols.push('created_by', 'completed_at', 'posted_at', 'shot_at', 'uploaded_at'); values.push(req.user.id, body.status === 'done' ? new Date() : null, out ? new Date() : null, ['shot', 'uploaded'].includes(step) ? new Date() : null, step === 'uploaded' ? new Date() : null);
   const id = (await pool.query(`INSERT INTO tasks (${cols}) VALUES (${values.map((_, i) => `$${i + 1}`)}) RETURNING id`, values)).rows[0].id;
   const t = await one(req.user, id);
   await log(req.user, 'create_task', 'task', id, { title: t.title }, !!t.is_private);
@@ -141,7 +161,7 @@ router.put('/:id', route(async (req, res) => {
     if (now) req.body.monetary_value = now; else if (was && was === Number(old.monetary_value)) req.body.monetary_value = 0; // the last person's rate leaves with them
   }
   kinds(req.body); const video = linked(req.body) && req.body.drive_link !== old.drive_link, out = staged(req.body);
-  const { sets, values } = changes(req.body, req.user.role === 'admin' ? FIELDS : OWN); if (out) sets.push(out); if (video) sets.push('drive_open=NULL');
+  const { sets, values } = changes(req.body, req.user.role === 'admin' ? FIELDS : OWN); if (out) sets.push(...out); if (video) sets.push('drive_open=NULL');
   if (req.user.role === 'admin' && 'project_id' in req.body && !(await canSeeProject(req.user, req.body.project_id || null))) fail(400, 'That project no longer exists');
   if (req.body.status === 'done' && old.status !== 'done' && !old.completed_at) sets.push('completed_at=NOW()');
   if (sets.length) await pool.query(`UPDATE tasks SET ${sets},updated_at=NOW() WHERE id=$${values.length + 1}`, [...values, old.id]);
@@ -151,6 +171,7 @@ router.put('/:id', route(async (req, res) => {
   const t = await one(req.user, old.id);
   if (t.status === 'done' && old.status !== 'done') await log(req.user, 'finish_task', 'task', t.id, { title: t.title }, !!t.is_private);
   if (t.assigned_to !== old.assigned_to) await tell(req, t); else await moved(req, t, old.status);
+  if (t.footage === 'uploaded' && old.footage !== 'uploaded') await footageIn(req, [t.id]);
   res.json(t);
 }));
 // Looks again whether everyone can open the video on Drive
@@ -192,13 +213,20 @@ router.delete('/:id', requireRole('admin'), route(async (req, res) => {
 }));
 router.post('/:id/comments', route(async (req, res) => {
   if (blank(req.body.content)) fail(400, 'Write something first');
-  const t = await one(req.user, req.params.id);
-  const r = await pool.query(`WITH n AS (INSERT INTO task_comments (task_id,user_id,content) VALUES ($1,$2,$3) RETURNING *) SELECT n.*, u.name AS user_name, u.avatar_initials FROM n JOIN users u ON u.id=n.user_id`, [t.id, req.user.id, req.body.content.trim()]);
-  const to = req.user.id === t.assigned_to ? t.created_by : t.assigned_to; // the other side of the task
-  if (to && to !== req.user.id && await seenBy(req, t)) await notify(to, `${req.user.is_hidden ? 'Someone' : req.user.name} commented`, `${t.title}: ${req.body.content.trim().slice(0, 120)}`, 'task', `tasks?task=${t.id}`);
+  const t = await seen(req.user, req.params.id), text = req.body.content.trim().slice(0, 5000), open = await seenBy(req, t);
+  const asked = [...new Set(Array.isArray(req.body.mentions) ? req.body.mentions : [])].filter(x => /^[0-9a-f-]{36}$/i.test(x)).slice(0, 20);
+  // work others aren't allowed to know of can only call over the super admin
+  const called = (await pool.query(`SELECT u.id,u.name FROM users u WHERE u.id=ANY($1) AND u.role<>'client' AND u.is_active AND ${person(req.user)}${open ? '' : ' AND u.is_super'}`, [asked])).rows.filter(u => text.toLowerCase().includes(`@${u.name.toLowerCase()}`)).map(u => u.id);
+  const before = (await pool.query('SELECT DISTINCT user_id AS id FROM task_comments WHERE task_id=$1 AND user_id IS NOT NULL', [t.id])).rows.map(x => x.id);
+  const r = await pool.query(`WITH n AS (INSERT INTO task_comments (task_id,user_id,content,mentions) VALUES ($1,$2,$3,$4) RETURNING *) SELECT n.*, u.name AS user_name, u.avatar_initials FROM n JOIN users u ON u.id=n.user_id`, [t.id, req.user.id, text, called]);
+  const who = req.user.is_hidden ? 'Someone' : req.user.name, page = `tasks?task=${t.id}`, body = `${t.title}: ${text.slice(0, 120)}`;
+  for (const id of called) if (id !== req.user.id) await notify(id, `${who} mentioned you`, body, 'task', page);
+  // everyone already part of the talk: who has it, who gave it, and who wrote before
+  if (open) for (const id of new Set([t.assigned_to, req.user.id === t.assigned_to ? t.created_by : null, ...before])) if (id && id !== req.user.id && !called.includes(id)) await notify(id, `${who} commented`, body, 'task', page);
   res.status(201).json(r.rows[0]);
 }));
 module.exports = router;
 module.exports.EARNED = EARNED;
 module.exports.create = create;
+module.exports.footageIn = footageIn;
 module.exports.EARNED = EARNED;

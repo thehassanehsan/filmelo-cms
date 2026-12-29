@@ -39,9 +39,9 @@ const adminMake = (b, f) => [
   s('clap', b, '.task-save', 'Save it', 'Press it and the task goes to that person.', { ...tap, panel: 'create' }),
   s('tick', `${b}/tasks`, f ? ['.ig-tasks'] : ['.who-board', '.board-page'], 'Here it is', f ? 'Tasks shows all work. Tap a person’s circle to see only theirs. The tabs are the stages.' : 'Tasks shows who is on what. The By stage tab shows the same work stage by stage.', { world: { task: 'todo', id: 'p-new', maya: true } }),
   s('tick', `${b}/tasks`, OPEN, 'Open it', 'Press the task.', tap),
-  s('tick', `${b}/tasks`, '.stagebar', 'The stages', 'To do, Underway, Review, Completed, Posted. Press any of them to move the video there.', { task: 'p-new' }),
+  s('tick', `${b}/tasks`, '.stagebar', 'The stages', 'From To do, through Shot and Uploaded for the filming, to Posted. Press any of them to move the video there.', { task: 'p-new' }),
   s('tick', `${b}/tasks`, '.task-rows', 'Change anything', 'Press a row to change the person, the day, the brand or the pay. It saves by itself.', { task: 'p-new' }),
-  s('ping', `${b}/tasks`, '.task-talk', 'Talk about it here', 'Write a comment and the editor gets it. Better than a chat, because it stays with the video.', { task: 'p-new' }),
+  s('ping', `${b}/tasks`, '.task-talk', 'Talk about it here', 'Write a comment and the editor gets it. Type @ and a name to call anyone else over. They get a notification.', { task: 'p-new' }),
   s('tick', `${b}/tasks`, '.task-more', 'More', 'Details, notes, its card on the board, a focus timer, and delete.', { task: 'p-new' }),
 ];
 
@@ -56,6 +56,10 @@ const adminFinish = (b, f) => [
   s('lens', `${b}/tasks`, '[data-row="Client"]', 'Show it to the client', 'You choose which client sees it. Press this row, then the client. To choose for a whole project at once, open its card.', { task: 'p-task', world: { task: 'done', maya: true, link: true } }),
   s('clap', `${b}/tasks`, '[data-row="Posted"]', 'Which post was it?', 'Once it’s out, link the video to its Instagram post here. It gets ticked on its card, on the calendar and under Posted.', { task: 'p-task' }),
   s('lens', `${b}/deliverables`, '.deliverable-card', 'It’s in Files too', 'Every completed video with a link lands in Files by itself.', { world: { task: 'done', maya: true, link: true, file: true } }),
+  s('lens', `${b}/shoots`, ['.cal', '.shoots'], 'Shooting days', 'A calendar of every shoot. Press a day, then Add a shoot.'),
+  s('lens', `${b}/shoots`, '.shoot-card', 'A shoot', 'It holds the videos for that day. Press it. This one is practice.', tap),
+  s('clap', `${b}/shoots`, '.tick-shot', 'Mark it shot', 'Press Shot once it’s filmed, and Uploaded once the footage is in. The same video moves on the brand’s board too.', tap),
+  s('lens', `${b}/shoots`, ['.sv-on', '.shoot-videos'], 'One video, two places', 'This line shows which project the video is on. Press it to choose another.'),
   s('ping', `${b}/posting`, ['.post-week .post', '.posting'], 'Get it posted', 'Posts shows who goes out each day. Press Mark posted once a post is live, and say which video it was.'),
   s('ping', `${b}/posting`, ['.post-week .post .post-top'], 'See the extras', 'Press the brand.', tap),
   s('ping', `${b}/posting`, ['.post-week .checks'], 'The extras', 'Thumbnail, story, collaboration. They’re reminders. The post counts without them.'),
@@ -119,9 +123,9 @@ const teamTask = (b, f) => [
   s('tick', `${b}/tasks`, '.task-text', 'What to make', 'Details and links from your admin are here. Read them before you start.', { task: 'p-task' }),
   s('clap', `${b}/tasks`, '.task-next .btn-primary', 'Start working', 'Press Start, so everyone knows you’re on it.', { ...tap, task: 'p-task', world: { task: 'todo' } }),
   s('tick', `${b}/tasks`, '.stagebar', 'Now it’s Underway', 'You can also press a stage yourself, to move forward or back.', { task: 'p-task', world: { task: 'in_progress' } }),
-  s('ping', `${b}/tasks`, '.task-talk .form-input', 'Got a question?', 'Write it here, and your admin gets a notification.', { act: 'type', value: 'Which logo should I use?', task: 'p-task' }),
+  s('ping', `${b}/tasks`, '.task-talk .form-textarea', 'Got a question?', 'Write it here, and your admin gets a notification.', { act: 'type', value: 'Which logo should I use?', task: 'p-task' }),
   s('ping', `${b}/tasks`, '.task-talk .edit-save', 'Send it', 'Press Send.', { ...tap, task: 'p-task' }),
-  s('ping', `${b}/tasks`, ['.task-said', '.task-talk'], 'It stays with the video', 'Answers show here too, so you never have to look for them in a chat.', { task: 'p-task' }),
+  s('ping', `${b}/tasks`, ['.task-said', '.task-talk'], 'It stays with the video', 'Answers show here too. Type @ and a name to call someone over.', { task: 'p-task' }),
   s('clap', `${b}/tasks`, '.task-more', 'More', 'A focus timer, its card on the board, and a way to put it back.', { task: 'p-task' }),
 ];
 
@@ -138,6 +142,9 @@ const teamHand = (b) => [
 ];
 
 const teamViews = (b, f) => [
+  s('lens', `${b}/shoots`, ['.cal', '.shoots'], 'Shooting days', 'Every shoot is on this calendar. If you’re on one, you also get a notification.'),
+  s('lens', `${b}/shoots`, '.shoot-card', 'What to film', 'Press the shoot. This one is practice.', tap),
+  s('clap', `${b}/shoots`, '.tick-shot', 'Shot, then Uploaded', 'Press Shot once it’s filmed, and Uploaded once the footage is in. Then the editor can start.', tap),
   s('lens', `${b}/work`, f ? '.ig-brands a' : '.bcard-top', 'One brand', 'Press the brand to open its page. This one is practice.', { ...tap, world: { task: 'in_progress', file: true } }),
   s('lens', `${b}/brands/p-brand`, f ? '.ig-tabs.icons' : ['.kinds', '.brand-page'], 'A brand’s page', f ? 'Videos being made, and posts that are coming or already out.' : 'Press a tile to see its videos, posts and files.'),
   ...tabsOf(b, f, false),

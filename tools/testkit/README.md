@@ -26,6 +26,7 @@ The local server uses its own setup code (`local-test-setup`), never the real on
   messages), `e2e10.py` (every tutorial), `e2e11.py` (Work done, music, battle, character), `e2e12.py`
   (master volume), `e2e13.py` (activity), `e2e14.py` (opening film and switches).
 - `e2e17.py` (Drive links, client choices, linking posts), `ink/axe_video.py` (run after `e2e17.py --api`).
+- `e2e18.py` (shoots, Shot and Uploaded, mentions, ads), `ink/axe_shoots.py` (run after `e2e18.py --api`).
 - `ink/axe.py`, `ink/axe_new.py`: accessibility and contrast. `ink/f5.py`, `ink/f6.py`: screenshots.
 
 `ink/wdload.py` and `e2e11.py` load a private Work done list from `/home/claude/private/work-list.json`.

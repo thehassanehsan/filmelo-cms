@@ -22,7 +22,7 @@ import { Avatar, Spinner } from '../../components/ui';
 
 const ENDED = ['done', 'posted'];
 const order = (k) => ENDED.includes(k) ? (a, b) => String(b.completed_at || '').localeCompare(String(a.completed_at || '')) : (a, b) => (dueDay(a) || '9').localeCompare(dueDay(b) || '9') || byPriority(a, b);
-const EMPTY = { todo: 'Nothing waiting.', in_progress: 'Nobody is on anything right now.', review: 'Nothing to look at.', done: 'Finished work lands here.', posted: 'Videos that are out land here.' };
+const EMPTY = { todo: 'Nothing waiting.', shot: 'Filmed videos wait here for their footage.', uploaded: 'Ready to edit, once footage is in.', in_progress: 'Nobody is on anything right now.', review: 'Nothing to look at.', done: 'Finished work lands here.', posted: 'Videos that are out land here.' };
 
 // On a phone: one stage at a time, and one button that moves a task along
 const Row = ({ t, admin, onOpen, onMove, stage, brand = true }) => { const next = nextStep(t, admin); return (
@@ -36,7 +36,7 @@ const People = ({ tasks, team, finding }) => {
   const n = (l, k) => l.filter(t => t.status === k).length, rows = team.map(p => ({ p, list: open.filter(t => t.assigned_to === p.id).sort(order('todo')) })), busy = rows.filter(r => r.list.length).sort((a, b) => n(b.list, 'in_progress') - n(a.list, 'in_progress') || b.list.length - a.list.length), free = rows.filter(r => !r.list.length);
   return <div className="who-board rows">
     {busy.map(({ p, list }) => <section key={p.id} className="who-col" aria-label={p.name}><header><Avatar initials={p.avatar_initials || p.name[0]} size="lg"/><span><b>{p.name}</b></span><button onClick={() => add(p.id)} aria-label={`New task for ${p.name}`}><Plus size={18} strokeWidth={3}/> Task</button></header>
-      <div className="who-lanes">{LANES.map(c => { const l = list.filter(t => t.status === c.key); return <div key={c.key} className={`lane lane-${c.key} ${l.length ? '' : 'nil'}`}><h3>{c.label}<b>{l.length}</b></h3>{l.length ? <Few n={3}>{l.map(t => <TaskLine key={t.id} t={t} who={false} stage={false}/>)}</Few> : <p>Nothing</p>}</div>; })}</div></section>)}
+      <div className="who-lanes">{LANES.map(c => { const l = list.filter(t => t.status === c.key); return <div key={c.key} className={`lane lane-${c.key} ${l.length ? '' : 'nil'}`}><h3>{c.label}<b>{l.length}</b></h3>{l.length ? <Few n={3}>{l.map(t => <TaskLine key={t.id} t={t} who={false} stage={!!t.footage}/>)}</Few> : <p>Nothing</p>}</div>; })}</div></section>)}
     {!busy.length && finding && <p className="quiet">No task has those words.</p>}
     {free.length > 0 && !finding && <section className="who-free" aria-label="Free right now"><h3>Free right now</h3><div>{free.map(({ p }) => <button key={p.id} onClick={() => add(p.id)} aria-label={`New task for ${p.name}`}><Avatar initials={p.avatar_initials || p.name[0]} size="md"/> {p.name.split(' ')[0]} <Plus size={16} strokeWidth={3}/></button>)}</div></section>}</div>;
 };
@@ -47,7 +47,7 @@ const Stages = ({ list, admin, setStatus, finding }) => {
   const inStage = (k) => list.filter(t => stageOf(t) === k).sort(order(k)), stage = at || ['review', 'in_progress', 'todo'].find(k => (k !== 'review' || admin) && inStage(k).length) || 'todo', move = (t, to, e) => setStatus(t, to, pointOf(e));
   if (narrow) return <><div className="stages big" role="group" aria-label="Stage">{COLS.map(c => <button key={c.key} aria-pressed={stage === c.key} onClick={() => setAt(c.key)}>{c.label}<b>{inStage(c.key).length}</b></button>)}</div>
     {inStage(stage).length ? <Few key={stage + finding} n={12}>{inStage(stage).map(t => <Row key={t.id} t={t} admin={admin} onOpen={setTaskId} onMove={move}/>)}</Few> : <div className="task-none"><Buddy mood={ENDED.includes(stage) ? 'sleep' : 'happy'} size={110}/><p>{finding ? 'No task has those words.' : EMPTY[stage]}</p></div>}</>;
-  return <DragBoard onDrop={(t, s, rect) => setStatus(t, s, rect && { x: rect.left + rect.width / 2, y: rect.top + 30 })}><div className="lists five">{COLS.map(c => { const cards = inStage(c.key), long = ENDED.includes(c.key), more = all === c.key; return (
+  return <DragBoard onDrop={(t, s, rect) => setStatus(t, s, rect && { x: rect.left + rect.width / 2, y: rect.top + 30 })}><div className="lists seven">{COLS.map(c => { const cards = inStage(c.key), long = ENDED.includes(c.key), more = all === c.key; return (
     <DropZone key={c.key} id={c.key} className={`list st-${c.key}`} role="region" aria-label={c.label}><div className="list-head"><h3>{c.label}</h3><span>{cards.length}</span></div>
       <div className="list-cards">{cards.slice(0, long && !more ? 5 : 200).map(t => <TaskCard key={t.id} task={t} onOpen={x => setTaskId(x.id)}/>)}{long && cards.length > 5 && <button className="few-more" onClick={() => setAll(more ? null : c.key)}>{more ? 'Show fewer' : `Show all ${cards.length}`}</button>}{!cards.length && <div className="list-empty">{EMPTY[c.key]}</div>}</div></DropZone>); })}</div></DragBoard>;
 };

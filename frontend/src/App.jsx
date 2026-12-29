@@ -28,6 +28,8 @@ const loadArchivePage = () => import('./pages/admin/ArchivePage');
 const ArchivePage = page(loadArchivePage, 'ArchivePage');
 const loadBrandPage = () => import('./pages/BrandPage');
 const BrandPage = page(loadBrandPage, 'BrandPage');
+const ShootsPage = page(() => import('./pages/ShootsPage'), 'ShootsPage');
+const AdsPage = page(() => import('./pages/admin/AdsPage'), 'AdsPage');
 const loadPostingPage = () => import('./pages/PostingPage');
 const PostingPage = page(loadPostingPage, 'PostingPage');
 const loadOrionPage = () => import('./pages/admin/OrionPage');
@@ -150,6 +152,8 @@ export default function App() {
           <Route path="/admin/posted" element={<PR roles={['admin']}><PostedPage/></PR>}/>
           <Route path="/admin/videos" element={<Navigate to="/admin/posted" replace/>}/>
           <Route path="/admin/archive"          element={<PR roles={['admin']}><ArchivePage/></PR>}/>
+          <Route path="/admin/shoots"           element={<PR roles={['admin']}><ShootsPage/></PR>}/>
+          <Route path="/admin/ads"              element={<PR roles={['admin']}><AdsPage/></PR>}/>
           <Route path="/admin/posting"          element={<PR roles={['admin']}><PostingPage/></PR>}/>
           <Route path="/admin/brands"           element={<PR roles={['admin']}><BrandsMoved/></PR>}/>
           <Route path="/admin/brands/:id"       element={<PR roles={['admin']}><BrandPage/></PR>}/>
@@ -183,6 +187,7 @@ export default function App() {
           <Route path="/professional/trello"         element={<PR roles={['professional']}><TrelloPage/></PR>}/>
           <Route path="/professional/posted" element={<PR roles={['professional']}><PostedPage/></PR>}/>
           <Route path="/professional/videos" element={<Navigate to="/professional/posted" replace/>}/>
+          <Route path="/professional/shoots"         element={<PR roles={['professional']}><ShootsPage/></PR>}/>
           <Route path="/professional/posting"        element={<PR roles={['professional']}><PostingPage/></PR>}/>
           <Route path="/professional/brands"         element={<PR roles={['professional']}><BrandsMoved/></PR>}/>
           <Route path="/professional/brands/:id"     element={<PR roles={['professional']}><BrandPage/></PR>}/>

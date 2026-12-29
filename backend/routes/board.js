@@ -4,6 +4,7 @@ const { pool } = require('../db/schema');
 const { auth, requireRole, staff } = require('../middleware/auth');
 const { fail, route, blank, clean } = require('../lib/http');
 const { leftover } = require('../lib/months');
+const { footage } = require('../lib/stages');
 const { current, visible, person, named, initialled, log, notify } = require('../lib/access');
 const { getSetting } = require('../lib/settings');
 const { rows } = require('../lib/brands');
@@ -24,7 +25,7 @@ const COLS = (user) => `k.id,k.brand_id,k.list_name,k.project_id,k.orion_url AS 
   COALESCE((k.said->>'comments')::int,0)+(SELECT COUNT(*) FROM card_notes n WHERE n.card_id=k.id)::int AS comments,
   (SELECT COUNT(*) FROM tasks t WHERE t.project_id=k.project_id AND t.kind<>'static')::int AS videos,(SELECT COUNT(*) FROM tasks t WHERE t.project_id=k.project_id AND t.kind<>'static' AND t.status='done')::int AS videos_done,
   (SELECT COUNT(*) FROM tasks t WHERE t.project_id=k.project_id AND t.kind='static')::int AS statics,(SELECT COUNT(*) FROM tasks t WHERE t.project_id=k.project_id AND t.kind='static' AND t.status='done')::int AS statics_done,
-  (SELECT json_agg(json_build_object('id',t.id,'title',t.title,'status',t.status,'posted',t.status='done' AND t.posted_at IS NOT NULL,'kind',t.kind,'assigned_to',t.assigned_to,'assignee_name',${named(user)},'assignee_initials',${initialled(user)}) ORDER BY t.kind DESC,t.orion_pos NULLS LAST,t.created_at) FROM tasks t LEFT JOIN users u ON u.id=t.assigned_to WHERE t.project_id=k.project_id AND p.status<>'completed' AND NOT ${leftover('t', 'p')}) AS items,
+  (SELECT json_agg(json_build_object('id',t.id,'title',t.title,'status',t.status,'posted',t.status='done' AND t.posted_at IS NOT NULL,'kind',t.kind,'footage',${footage()},'assigned_to',t.assigned_to,'assignee_name',${named(user)},'assignee_initials',${initialled(user)}) ORDER BY t.kind DESC,t.orion_pos NULLS LAST,t.created_at) FROM tasks t LEFT JOIN users u ON u.id=t.assigned_to WHERE t.project_id=k.project_id AND p.status<>'completed' AND NOT ${leftover('t', 'p')}) AS items,
   (SELECT COUNT(*) FROM tasks t WHERE t.project_id=k.project_id AND t.status<>'done' AND t.assigned_to IS NULL)::int AS nobody,ARRAY(SELECT DISTINCT t.assigned_to FROM tasks t JOIN users u ON u.id=t.assigned_to WHERE t.project_id=k.project_id AND ${person(user)}) AS makers,
   (SELECT COUNT(*) FROM card_checks x WHERE x.card_id=k.id)::int AS checks,(SELECT COUNT(*) FROM card_checks x WHERE x.card_id=k.id AND x.done)::int AS checks_done${user.sees_private ? `,(COALESCE(b.is_hidden,false) OR COALESCE(c.is_hidden,false) OR COALESCE(p.is_hidden,false)) AS is_private` : ''}`;
 const find = async (user, where, params = []) => (await pool.query(`SELECT ${COLS(user)} ${FROM} WHERE ${may(user)} AND ${where} ORDER BY k.pos,k.created_at DESC`, params)).rows;
@@ -93,7 +94,7 @@ router.post('/cards', admin, route(async (req, res) => {
 const full = async (user, id) => {
   const c = await one(user, id);
   const [videos, checks, notes] = await Promise.all([
-    c.project_id ? pool.query(`SELECT t.id,t.title,t.status,t.due_date,t.priority,t.assigned_to,${user.role === 'admin' ? 't.monetary_value,' : ''}t.kind,(t.status='done' AND t.posted_at IS NOT NULL) AS posted,t.drive_link,t.posted_on,${named(user)} AS assignee_name,${initialled(user)} AS assignee_initials FROM tasks t LEFT JOIN users u ON u.id=t.assigned_to WHERE t.project_id=$1 ORDER BY t.orion_pos NULLS LAST,t.created_at`, [c.project_id]).then(r => r.rows) : [],
+    c.project_id ? pool.query(`SELECT t.id,t.title,t.status,t.due_date,t.priority,t.assigned_to,${user.role === 'admin' ? 't.monetary_value,' : ''}t.kind,(t.status='done' AND t.posted_at IS NOT NULL) AS posted,t.drive_link,t.posted_on,${footage()} AS footage,(SELECT s.day FROM shoots s WHERE s.id=t.shoot_id) AS shoot_day,${named(user)} AS assignee_name,${initialled(user)} AS assignee_initials FROM tasks t LEFT JOIN users u ON u.id=t.assigned_to WHERE t.project_id=$1 ORDER BY t.orion_pos NULLS LAST,t.created_at`, [c.project_id]).then(r => r.rows) : [],
     pool.query(`SELECT x.id,x.list,x.text,x.done,${named(user)} AS by FROM card_checks x LEFT JOIN users u ON u.id=x.done_by WHERE x.card_id=$1 ORDER BY x.created_at`, [c.id]).then(r => r.rows),
     pool.query(`SELECT n.id,n.content,n.created_at,n.user_id,COALESCE(${named(user)},'Former member') AS name,${initialled(user)} AS initials FROM card_notes n LEFT JOIN users u ON u.id=n.user_id WHERE n.card_id=$1 ORDER BY n.created_at DESC`, [c.id]).then(r => r.rows)]);
   return { ...c, video_list: videos, check_list: checks, notes_list: notes };

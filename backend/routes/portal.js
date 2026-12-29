@@ -5,6 +5,7 @@ const { auth, requireRole } = require('../middleware/auth');
 const { fail, route } = require('../lib/http');
 const { visible, person, canSeeProject, log } = require('../lib/access');
 const portal = require('../lib/portal');
+const { footage } = require('../lib/stages');
 
 router.use(auth, requireRole('admin'));
 const uuid = (v) => /^[0-9a-f-]{36}$/i.test(v || '');
@@ -19,7 +20,7 @@ const give = async (user, id) => {
   const p = await project(user, id), l = await logins(user, p.own), ids = l.map(x => x.id);
   const [v, t] = await Promise.all([
     pool.query('SELECT user_id FROM project_viewers WHERE project_id=$1 AND user_id=ANY($2)', [p.id, ids]).then(r => r.rows.map(x => x.user_id)),
-    pool.query(`SELECT t.id,t.title,t.kind,t.status,(t.status='done' AND t.posted_at IS NOT NULL) AS posted,t.drive_link IS NOT NULL AS has_video,ARRAY(SELECT v.user_id FROM task_viewers v WHERE v.task_id=t.id AND v.user_id=ANY($2)) AS viewers FROM tasks t WHERE t.project_id=$1 ORDER BY t.kind DESC,t.orion_pos NULLS LAST,t.created_at`, [p.id, ids]).then(r => r.rows)]);
+    pool.query(`SELECT t.id,t.title,t.kind,t.status,(t.status='done' AND t.posted_at IS NOT NULL) AS posted,${footage()} AS footage,t.drive_link IS NOT NULL AS has_video,ARRAY(SELECT v.user_id FROM task_viewers v WHERE v.task_id=t.id AND v.user_id=ANY($2)) AS viewers FROM tasks t WHERE t.project_id=$1 ORDER BY t.kind DESC,t.orion_pos NULLS LAST,t.created_at`, [p.id, ids]).then(r => r.rows)]);
   return { project: { id: p.id, title: p.title, brand: p.brand }, logins: l, viewers: v, videos: t };
 };
 router.get('/:project', route(async (req, res) => res.json(await give(req.user, req.params.project))));

@@ -5,7 +5,8 @@ import { useAuth } from '../../context/AuthContext';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { whileAway } from '../../lib/payday';
 import { play } from '../../lib/sound';
-import { tasksChanged } from '../../lib/tasks';
+import { addDays, tasksChanged, today } from '../../lib/tasks';
+import { ShootSoon } from '../../components/ShootSheet';
 import { useGet } from '../../lib/useGet';
 import { useTasks } from '../../lib/useTasks';
 import { AlertInvite, CharacterInvite } from '../../components/AlertSwitch';
@@ -28,7 +29,7 @@ export const storyBrands = (brands, month, coming, tasks) => brands.filter(b => 
 // Home as a feed: brands on top, then what needs you, one thing at a time
 export const FeedHome = () => {
   const { user } = useAuth(), { setPanel } = useWorkspace(), admin = user.role === 'admin', base = admin ? '/admin' : '/professional';
-  const { tasks, loading, setStatus } = useTasks(), got = useGet(['/posting/coming', '/brands/progress', '/brands']), [story, setStory] = useState(null), [n, setN] = useState(N), [gone, setGone] = useState([]);
+  const { tasks, loading, setStatus } = useTasks(), got = useGet(['/posting/coming', '/brands/progress', '/brands']), shoots = useGet([`/shoots?from=${today()}&to=${addDays(today(), 1)}`])?.[0], [story, setStory] = useState(null), [n, setN] = useState(N), [gone, setGone] = useState([]);
   useEffect(() => { if (!loading) whileAway(tasks, user); }, [loading]); // eslint-disable-line react-hooks/exhaustive-deps
   const shut = useCallback(() => setStory(null), []);
   if (loading || !got) return <div className="center-pad"><Spinner size="spinner-lg"/></div>;
@@ -42,7 +43,7 @@ export const FeedHome = () => {
   return <div className="ig-home"><Wall brands={brands} month={month}><h1>{greeting(user.name)}</h1></Wall><div className="ig-col">
     <StoryRow brands={list} onNew={admin ? () => setPanel('create') : null} onOpen={(order, start) => setStory({ order, start })}/>
     <header className="ig-now-head"><h2 className="ig-now">Tasks</h2><p>{must ? 'What to do next, one at a time. Start at the top.' : 'Nothing needs you right now.'}</p></header>
-    <CharacterInvite user={user}/><AlertInvite/>
+    <CharacterInvite user={user}/><AlertInvite/><ShootSoon list={shoots} base={base} now={today()}/>
     <div className="ig-feed"><AnimatePresence initial={false}>{feed.slice(0, n).map(f => <motion.div key={f.x.key} layout="position" exit={{ opacity: 0, scale: .9 }} transition={{ duration: .22 }}><NeedCard {...f} admin={admin} base={base} setStatus={setStatus} ready={ready}/></motion.div>)}</AnimatePresence>
       {feed.length > n ? <button className="ig-btn wide" onClick={() => setN(n + N)}>Show {Math.min(N, feed.length - n)} more</button> : <div className="ig-end"><Buddy mood="cheer" size={92}/><h2>You’re all caught up</h2><p>{feed.length ? 'That’s everything that needs you.' : 'Nothing needs you right now.'}</p></div>}</div></div>
     <aside className="ig-aside"><BrandProgress month={month} brands={brands} base={base}/></aside>
