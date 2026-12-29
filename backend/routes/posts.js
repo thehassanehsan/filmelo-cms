@@ -4,6 +4,7 @@ const { pool } = require('../db/schema');
 const { auth, staff } = require('../middleware/auth');
 const { fail, route, blank } = require('../lib/http');
 const { rows } = require('../lib/brands');
+const { NAMES, monthOf } = require('../lib/months');
 const { visible } = require('../lib/access');
 
 router.use(auth, staff);
@@ -23,6 +24,39 @@ router.get('/', route(async (req, res) => {
   const ticked = brand || words || !at ? [] : (await pool.query(`SELECT 'tick-'||s.id AS id,s.brand_id,to_char(s.post_date,'YYYY-MM-DD') AS day,'Post' AS type,COALESCE(v.title,s.title) AS alias,'' AS caption,s.post_url AS url,v.id AS task_id FROM posting s LEFT JOIN LATERAL (SELECT t.id,t.title FROM tasks t JOIN projects q ON q.id=t.project_id JOIN brands b ON b.client_id=q.client_id WHERE b.id=s.brand_id AND t.posted_on=s.post_date AND t.status='done' AND t.posted_at IS NOT NULL AND ${visible(req.user, 'q')} ORDER BY t.created_at LIMIT 1) v ON true WHERE s.brand_id=ANY($1) AND s.checks->'live'->>'done'='true' AND s.post_date>=$2::date AND s.post_date<$2::date+INTERVAL '1 month'
     AND NOT EXISTS (SELECT 1 FROM posts p WHERE p.brand_id=s.brand_id AND p.posted_on=s.post_date)`, [ids, `${at}-01`])).rows;
   res.json({ ticked, months, month: words ? null : at || null, posts, brands: seen.map(b => ({ id: b.id, name: b.name, industry: b.industry, color: b.color, picture: b.orion?.picture || null, ig: b.orion?.ig || null, posts: counts.find(c => c.brand_id === b.id)?.n || 0 })) });
+}));
+// Pictures and carousels a brand has posted, so an admin can say which ones Filmelo made. Those become finished static posts on that month's project.
+const STATIC = `p.type !~* '(reel|video|story|stories)'`;
+const brandFor = async (req, id) => { if (req.user.role !== 'admin') fail(403, 'Only an admin can do that'); return (await rows(req.user)).find(b => b.id === id) || fail(404, 'Brand not found'); };
+const statics = async (id) => (await pool.query(`SELECT ${COLS},COALESCE(k.from_post,false) AS from_post ${FROM} WHERE p.brand_id=$1 AND ${STATIC} ORDER BY p.posted_at DESC LIMIT 1000`, [id])).rows;
+router.get('/statics', route(async (req, res) => res.json(await statics((await brandFor(req, req.query.brand)).id))));
+// The project of the month it was posted in. A month without one gets it, so the work has somewhere to live.
+const projectFor = async (req, b, day) => {
+  const m = Number(day.slice(5, 7)) - 1, list = (await pool.query(`SELECT p.id,p.title FROM projects p WHERE p.client_id=$1 AND p.archived_at IS NULL AND ${visible(req.user, 'p')} AND ABS(COALESCE(p.due_date,p.start_date,p.created_at::date)-$2::date)<=150 ORDER BY ABS(COALESCE(p.due_date,p.start_date,p.created_at::date)-$2::date),p.created_at DESC`, [b.client_id, day])).rows, hit = list.find(p => monthOf(p.title) === m);
+  if (hit) return hit.id;
+  const end = new Date(Date.UTC(Number(day.slice(0, 4)), m + 1, 0)).toISOString().slice(0, 10), now = new Date(Date.now() + 5 * 36e5).toISOString().slice(0, 7);
+  const id = (await pool.query(`INSERT INTO projects (title,client_id,status,start_date,due_date,created_by) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`, [`Project ${NAMES[m][0].toUpperCase()}${NAMES[m].slice(1)}`, b.client_id, day.slice(0, 7) < now ? 'completed' : 'active', `${day.slice(0, 7)}-01`, end, req.user.id])).rows[0].id;
+  await require('../lib/cards').addMissing(); return id;
+};
+const nameOf = (p) => p.alias || String(p.caption || '').split('\n').map(x => x.trim()).find(x => /[\p{L}\p{N}]/u.test(x))?.slice(0, 90) || `Static post, ${new Date(p.day).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })}`;
+router.post('/statics', route(async (req, res) => {
+  const b = await brandFor(req, req.body.brand), ids = (Array.isArray(req.body.ids) ? req.body.ids : []).filter(x => /^[0-9a-f-]{36}$/i.test(x)).slice(0, 300), on = req.body.on === true;
+  if (!ids.length) fail(400, 'Choose a post first'); if (!b.client_id) fail(400, 'Add this brand as a client first');
+  const list = (await statics(b.id)).filter(p => ids.includes(p.id) && !!p.task_id !== on);
+  for (const p of list) {
+    if (on) {
+      const project = await projectFor(req, b, p.day), title = nameOf(p), at = (await pool.query('SELECT posted_at FROM posts WHERE id=$1', [p.id])).rows[0].posted_at;
+      await pool.query('UPDATE tasks SET post_id=NULL WHERE post_id=$1', [p.id]); // an old link whose task was opened again
+      // one already on the list under that name is the same design
+      const twin = (await pool.query(`SELECT id FROM tasks WHERE project_id=$1 AND kind='static' AND posted_on IS NULL AND lower(trim(title))=lower($2) LIMIT 1`, [project, title])).rows[0];
+      if (twin) await pool.query(`UPDATE tasks SET post_id=$2,posted_on=$3,posted_at=$4,completed_at=COALESCE(CASE WHEN status='done' THEN completed_at END,$4),status='done',updated_at=NOW() WHERE id=$1`, [twin.id, p.id, p.day, at]);
+      else await pool.query(`INSERT INTO tasks (title,project_id,kind,status,completed_at,posted_at,posted_on,post_id,from_post,created_by) VALUES ($1,$2,'static','done',$3,$3,$4,$5,true,$6) ON CONFLICT DO NOTHING`, [title, project, at, p.day, p.id, req.user.id]);
+    } else { // not ours after all: one that only came from its post goes again; real work just loses the link
+      const gone = await pool.query(`DELETE FROM tasks t WHERE t.id=$1 AND t.from_post AND t.assigned_to IS NULL AND t.drive_link IS NULL AND COALESCE(t.monetary_value,0)=0 AND NOT EXISTS (SELECT 1 FROM task_comments c WHERE c.task_id=t.id) AND NOT EXISTS (SELECT 1 FROM task_viewers v WHERE v.task_id=t.id)`, [p.task_id]);
+      if (!gone.rowCount) await pool.query('UPDATE tasks SET post_id=NULL,posted_on=NULL,posted_at=NULL,updated_at=NOW() WHERE id=$1', [p.task_id]);
+    }
+  }
+  res.json(await statics(b.id));
 }));
 // Posts of one brand that no video is linked to yet, newest first
 router.get('/free', route(async (req, res) => {

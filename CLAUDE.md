@@ -61,6 +61,8 @@ Recent pieces:
   A shoot belongs to a brand; its videos are the same tasks as on the brand's board, never copies. People on it can tick Shot and Uploaded.
 - Mentions in tasks (`components/Mention.jsx`, `task_comments.mentions`): the person gets a notification, and may read and answer that task even
   when it isn't theirs, never change it or see its pay (`seen` in `routes/tasks.js`).
+- Designs already on Instagram (`components/PostedStatics.jsx`, `/posts/statics`): in Static posts an admin taps the ones Filmelo made. Each becomes a
+  posted static post on the project of its month (made if missing), without a person or pay (`tasks.from_post`). Tapping again takes it off.
 - Ads (`components/Ads.jsx`, Money > Ads, and a tile on the brand page): read by ORION, admins only. Numbers from an older month say which month.
 - Posts: ticking live means posted; the rest of the checklist is extras. Each day shows posted/total.
 - Owed (`routes/pay.js`, table `payouts`): approved work less what was marked as paid. It only keeps the record.

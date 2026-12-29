@@ -11,6 +11,7 @@ import { useGet } from '../../lib/useGet';
 import { useTasks } from '../../lib/useTasks';
 import { homePath } from '../../lib/worlds';
 import { BrandFace } from '../../components/BrandFace';
+import { PostedStatics } from '../../components/PostedStatics';
 import { ProjectPortal } from '../../components/Portal';
 import { Panel } from '../../components/Fold';
 import { HideButton } from '../../components/HideButton';
@@ -38,7 +39,7 @@ export const BrandProfile = ({ x, list, sheet }) => {
     {more.length > 0 && <nav className="stories highlights" aria-label="More about this brand">{more.map(({ props: p }) => { const { icon: I } = KINDS[p.id] || KINDS.more; return <button key={p.id} onClick={() => setPart(p.id)}><span className="story-ring hl" style={kindStyle(p.id)}><i><I size={28}/></i></span><small>{p.label}</small></button>; })}</nav>}
     <div className="ig-tabs icons" role="group" aria-label="Show">{tabs.map(([k, l, I]) => <button key={k} aria-pressed={tab === k} onClick={() => setParams({ tab: k }, { replace: true, preventScrollReset: true })}><I size={21}/> {l}</button>)}</div>
     {tab !== 'posts' && <>{cards.length > 1 && <div className="ig-chips">{cards.slice(0, 8).map(c => <button key={c.id} aria-pressed={c.id === card.id} onClick={() => setPick(c.id)}>{c.title}</button>)}</div>}
-      {vids.length || admin ? <div className="ig-grid">{vids.map(t => { const mine = admin || t.assigned_to === user.id; return <button key={t.id} disabled={!mine} onClick={() => setTaskId(t.id)} aria-label={`${t.title}, ${COLS.find(c => c.key === stageOf(t)).label}`}><Poster small brand={b} title={t.title} seed={t.id}/><i className={`vid-stage s-${stageOf(t)}`}>{COLS.find(c => c.key === stageOf(t)).label}</i><em>{t.assignee_name ? t.assignee_name.split(' ')[0] : 'Nobody yet'}</em></button>; })}{admin && <button className="ig-add" onClick={add}><Plus size={34}/><span>{stat ? 'Add a static post' : 'Add a video'}</span></button>}</div> : <p className="ig-none">Nothing here for you yet.</p>}</>}
+      {vids.length || admin ? <div className="ig-grid">{vids.map(t => { const mine = admin || t.assigned_to === user.id; return <button key={t.id} disabled={!mine} onClick={() => setTaskId(t.id)} aria-label={`${t.title}, ${COLS.find(c => c.key === stageOf(t)).label}`}><Poster small brand={b} title={t.title} seed={t.id}/><i className={`vid-stage s-${stageOf(t)}`}>{COLS.find(c => c.key === stageOf(t)).label}</i><em>{t.assignee_name ? t.assignee_name.split(' ')[0] : 'Nobody yet'}</em></button>; })}{admin && <button className="ig-add" onClick={add}><Plus size={34}/><span>{stat ? 'Add a static post' : 'Add a video'}</span></button>}</div> : <p className="ig-none">Nothing here for you yet.</p>}{stat && admin && <PostedStatics b={b}/>}</>}
     {tab === 'posts' && posting && <><div className="ig-posting">{posting.props.children}</div>{b.linked && <><h3 className="posts-h">Posted</h3><PostedGrid b={b}/></>}</>}
     {shown && <Modal open onClose={() => setPart(null)} title={b.name} size="modal-peek"><Panel part={shown}/></Modal>}
     {sees && card?.project_id && <Modal open onClose={() => setSees(false)} title={`What the client sees: ${card.title}`} size="modal-task"><div className="modal-body"><ProjectPortal id={card.project_id}/></div></Modal>}

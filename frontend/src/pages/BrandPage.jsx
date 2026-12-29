@@ -17,6 +17,7 @@ import { EditField, SaveBar } from '../components/EditField';
 import { CardVideos } from '../components/Videos';
 import { BrandFace } from '../components/BrandFace';
 import { big } from '../components/PostLine';
+import { PostedStatics } from '../components/PostedStatics';
 import { BrandAds } from '../components/Ads';
 import { Library } from '../components/Library';
 import { ClientTeam, FileLines } from '../components/WorkBits';
@@ -61,9 +62,9 @@ const useSections = ({ b, setB, plan, save, load }) => {
 const BrandWork = ({ b, cards, now, team, admin, kind }) => {
   const { setPanel } = useWorkspace(), [sees, setSees] = useState(false), stat = kind === 'static', own = cards.filter(c => c.project_id || /^project\b/i.test(c.title)), [pick, setPick] = useState(null), id = [pick, now].find(x => own.some(c => c.id === x)) || own.find(c => c.stage !== 'done')?.id || own[0]?.id;
   const add = admin && b.client_id && <button className="btn btn-secondary new-project" onClick={() => setPanel({ create: { kind: 'project', client_id: b.client_id } })}><Plus size={18} strokeWidth={3}/> New project</button>;
-  if (!id) return <><Nothing>No project yet for this brand.</Nothing>{add}</>;
+  if (!id) return <><Nothing>No project yet for this brand.</Nothing>{add}{stat && admin && <PostedStatics b={b}/>}</>;
   const portal = admin && <button className="btn btn-secondary new-project" onClick={() => setSees(true)}><Eye size={18}/> What the client sees</button>, at = own.find(c => c.id === id);
-  return <>{sees && at?.project_id && <Modal open onClose={() => setSees(false)} title={`What the client sees: ${at.title}`} size="modal-task"><div className="modal-body"><ProjectPortal id={at.project_id}/></div></Modal>}<div className="which-row"><div className="which" role="group" aria-label="Which project">{own.slice(0, 8).map(c => <button key={c.id} style={cardStyle(c)} aria-pressed={c.id === id} onClick={() => setPick(c.id)}>{c.title}<b>{stat ? `${c.statics_done || 0}/${c.statics || 0}` : `${c.videos_done}/${c.videos}`}</b></button>)}</div>{portal}{add}</div><CardVideos key={id} id={id} team={team} kind={kind}/></>;
+  return <>{sees && at?.project_id && <Modal open onClose={() => setSees(false)} title={`What the client sees: ${at.title}`} size="modal-task"><div className="modal-body"><ProjectPortal id={at.project_id}/></div></Modal>}<div className="which-row"><div className="which" role="group" aria-label="Which project">{own.slice(0, 8).map(c => <button key={c.id} style={cardStyle(c)} aria-pressed={c.id === id} onClick={() => setPick(c.id)}>{c.title}<b>{stat ? `${c.statics_done || 0}/${c.statics || 0}` : `${c.videos_done}/${c.videos}`}</b></button>)}</div>{portal}{add}</div><CardVideos key={id} id={id} team={team} kind={kind}/>{stat && admin && <PostedStatics b={b}/>}</>;
 };
 
 // Everything we know about the brand, all of it changeable

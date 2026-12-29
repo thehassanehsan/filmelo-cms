@@ -507,6 +507,8 @@ const initDB = async () => {
       `ALTER TABLE tasks ADD COLUMN IF NOT EXISTS shot_at TIMESTAMPTZ`,
       `ALTER TABLE tasks ADD COLUMN IF NOT EXISTS uploaded_at TIMESTAMPTZ`,
       `CREATE INDEX IF NOT EXISTS tasks_shoot ON tasks(shoot_id) WHERE shoot_id IS NOT NULL`,
+      // a finished design made from its Instagram post, by saying "we made this"
+      `ALTER TABLE tasks ADD COLUMN IF NOT EXISTS from_post BOOLEAN NOT NULL DEFAULT false`,
       // people called over in a task's comments
       `ALTER TABLE task_comments ADD COLUMN IF NOT EXISTS mentions UUID[] NOT NULL DEFAULT '{}'`,
       // once: whatever a client could already see stays visible to them
