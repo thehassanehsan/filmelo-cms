@@ -509,6 +509,8 @@ const initDB = async () => {
       `CREATE INDEX IF NOT EXISTS tasks_shoot ON tasks(shoot_id) WHERE shoot_id IS NOT NULL`,
       // a finished design made from its Instagram post, by saying "we made this"
       `ALTER TABLE tasks ADD COLUMN IF NOT EXISTS from_post BOOLEAN NOT NULL DEFAULT false`,
+      // what each brand's ads cost, month by month; kept here for good
+      `CREATE TABLE IF NOT EXISTS ad_months (brand_id UUID NOT NULL REFERENCES brands(id) ON DELETE CASCADE, month CHAR(7) NOT NULL, spent NUMERIC(12,2) NOT NULL DEFAULT 0, budget NUMERIC(12,2), updated_at TIMESTAMPTZ DEFAULT NOW(), PRIMARY KEY (brand_id,month))`,
       // people called over in a task's comments
       `ALTER TABLE task_comments ADD COLUMN IF NOT EXISTS mentions UUID[] NOT NULL DEFAULT '{}'`,
       // once: whatever a client could already see stays visible to them

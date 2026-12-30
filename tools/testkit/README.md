@@ -28,6 +28,7 @@ The local server uses its own setup code (`local-test-setup`), never the real on
 - `e2e17.py` (Drive links, client choices, linking posts), `ink/axe_video.py` (run after `e2e17.py --api`).
 - `e2e18.py` (shoots, Shot and Uploaded, mentions, ads), `ink/axe_shoots.py` (run after `e2e18.py --api`).
 - `e2e19.py` (static posts chosen from Instagram).
+- `e2e20.py` (ad months, time slots, renaming).
 - `ink/axe.py`, `ink/axe_new.py`: accessibility and contrast. `ink/f5.py`, `ink/f6.py`: screenshots.
 
 `ink/wdload.py` and `e2e11.py` load a private Work done list from `/home/claude/private/work-list.json`.

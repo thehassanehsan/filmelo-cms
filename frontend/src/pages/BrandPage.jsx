@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { Art } from '../components/Art';
 import { artFor } from '../lib/art';
+import { Rename, renameCard } from '../components/Rename';
 import { ProjectPortal } from '../components/Portal';
 import { ExternalLink, Eye, Instagram, Plus } from '../lib/icons';
 import { addDays, tasksChanged, today } from '../lib/tasks';
@@ -64,7 +65,7 @@ const BrandWork = ({ b, cards, now, team, admin, kind }) => {
   const add = admin && b.client_id && <button className="btn btn-secondary new-project" onClick={() => setPanel({ create: { kind: 'project', client_id: b.client_id } })}><Plus size={18} strokeWidth={3}/> New project</button>;
   if (!id) return <><Nothing>No project yet for this brand.</Nothing>{add}{stat && admin && <PostedStatics b={b}/>}</>;
   const portal = admin && <button className="btn btn-secondary new-project" onClick={() => setSees(true)}><Eye size={18}/> What the client sees</button>, at = own.find(c => c.id === id);
-  return <>{sees && at?.project_id && <Modal open onClose={() => setSees(false)} title={`What the client sees: ${at.title}`} size="modal-task"><div className="modal-body"><ProjectPortal id={at.project_id}/></div></Modal>}<div className="which-row"><div className="which" role="group" aria-label="Which project">{own.slice(0, 8).map(c => <button key={c.id} style={cardStyle(c)} aria-pressed={c.id === id} onClick={() => setPick(c.id)}>{c.title}<b>{stat ? `${c.statics_done || 0}/${c.statics || 0}` : `${c.videos_done}/${c.videos}`}</b></button>)}</div>{portal}{add}</div><CardVideos key={id} id={id} team={team} kind={kind}/>{stat && admin && <PostedStatics b={b}/>}</>;
+  return <>{sees && at?.project_id && <Modal open onClose={() => setSees(false)} title={`What the client sees: ${at.title}`} size="modal-task"><div className="modal-body"><ProjectPortal id={at.project_id}/></div></Modal>}<div className="which-row"><div className="which" role="group" aria-label="Which project">{own.slice(0, 8).map(c => <button key={c.id} style={cardStyle(c)} aria-pressed={c.id === id} onClick={() => setPick(c.id)}>{c.title}<b>{stat ? `${c.statics_done || 0}/${c.statics || 0}` : `${c.videos_done}/${c.videos}`}</b></button>)}{admin && at && <Rename text name={at.title} what="project" onSave={renameCard(at.id)}/>}</div>{portal}{add}</div><CardVideos key={id} id={id} team={team} kind={kind}/>{stat && admin && <PostedStatics b={b}/>}</>;
 };
 
 // Everything we know about the brand, all of it changeable
@@ -99,7 +100,7 @@ export const BrandPage = () => {
     <div className="brand-page" style={{ '--c': b.color || undefined }}>
       <section className="brand-hero">
         <Art id={artFor(b)} size={300} className="brand-art"/>
-        <div className="brand-id">{b.picture && <BrandFace brand={b} size={72}/>}<div><h1>{b.name}</h1><p>{b.ig ? <a href={`https://www.instagram.com/${b.ig}/`} target="_blank" rel="noopener noreferrer"><Instagram size={17}/> @{b.ig}</a> : b.industry}{b.deliver && <span>{b.deliver}</span>}</p></div></div>
+        <div className="brand-id">{b.picture && <BrandFace brand={b} size={72}/>}<div><h1>{b.name}{user.role === 'admin' && <Rename name={b.name} what="brand" onSave={async name => { const r = await api.put(`/brands/${b.id}`, { name }); setB(o => ({ ...o, ...r, projects: o.projects })); tasksChanged(); }}/>}</h1><p>{b.ig ? <a href={`https://www.instagram.com/${b.ig}/`} target="_blank" rel="noopener noreferrer"><Instagram size={17}/> @{b.ig}</a> : b.industry}{b.deliver && <span>{b.deliver}</span>}</p></div></div>
         <div className="brand-chips"><PrivateTag on={b.is_private}/><span className="chip-soft">Posts {daysText(b.posting_days)}</span>{b.website && <a className="chip-soft" href={b.website} target="_blank" rel="noopener noreferrer">Website <ExternalLink size={13}/></a>}
           {'is_hidden' in b && <HideButton kind={b.client_id ? 'client' : 'brand'} id={b.client_id || b.id} item={{ is_hidden: b.is_private, id: b.id }} name={b.name} onChange={h => setB(o => ({ ...o, is_private: h, is_hidden: h }))}/>}</div>
       </section>

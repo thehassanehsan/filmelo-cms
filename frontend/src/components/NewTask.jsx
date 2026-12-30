@@ -6,6 +6,8 @@ import { api } from '../utils/api';
 import { useGet } from '../lib/useGet';
 import { play } from '../lib/sound';
 import { WEEK } from '../lib/posting';
+import { clock } from '../lib/shoots';
+import { TimePick } from './TimePick';
 import { tasksChanged, toDate, today } from '../lib/tasks';
 import { BrandFace } from './BrandFace';
 import { ForWhom, When, Who } from './TaskPicks';
@@ -81,7 +83,8 @@ const NewShoot = ({ onClose, start, top }) => {
     <section><h4>Videos to shoot{n > 0 && <b className="n">{n}</b>}</h4><textarea className="form-textarea" rows={4} value={videos} onChange={e => setVideos(e.target.value)} placeholder={'One on each line\nMocha cappuccino\nIntroduction video'} aria-label="Videos to shoot, one on each line"/>
       {one && n > 0 && <><p className="add-hint">Which project are they for?</p><div className="picks wrap" role="group" aria-label="Project">{projects.map(p => <button type="button" key={p.id} className="pick" aria-pressed={chosen === p.id} onClick={() => setTo(p.id)}>{p.title}</button>)}<button type="button" className="pick" aria-pressed={!chosen} onClick={() => setTo(null)}>Choose later</button></div></>}</section>
     <section><h4>Who shoots?</h4><Who people={team} many value={who} onChange={p => setWho(l => l.includes(p) ? l.filter(x => x !== p) : [...l, p])}/></section>
-    <section className="two-in"><label>Starts at<input className="form-input" type="time" value={time} onChange={e => setTime(e.target.value)}/></label><label>Where<input className="form-input" value={place} maxLength={200} onChange={e => setPlace(e.target.value)} placeholder="At the restaurant"/></label></section>
+    <section><h4>What time?{time && <b className="n">{clock(time)}</b>}</h4><TimePick value={time} onChange={setTime}/></section>
+    <section className="two-in one"><label>Where<input className="form-input" value={place} maxLength={200} onChange={e => setPlace(e.target.value)} placeholder="At the restaurant"/></label></section>
     <section><h4>Name</h4><input className="form-input" value={title} maxLength={200} onChange={e => setTitle(e.target.value)} placeholder={one ? `Shooting of ${one.name}` : 'Shooting of…'} aria-label="Name of the shoot"/></section>
     <div className="task-end"><button type="button" className="btn btn-secondary btn-lg" onClick={onClose}>Cancel</button><button className="btn btn-primary btn-lg task-save" disabled={!client || !day || busy}>{busy ? <Spinner/> : 'Add shoot'}</button></div></form></Modal>;
 };

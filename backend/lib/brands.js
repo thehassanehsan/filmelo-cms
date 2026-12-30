@@ -7,7 +7,7 @@ const { current, mine, visible, privateFlag } = require('./access');
 const addMissing = () => pool.query(require('./brandsql'));
 
 const rows = async (user, where = 'TRUE', params = []) => {
-  return (await pool.query(`SELECT b.id,b.client_id,b.orion_key,b.posting_days,b.orion,b.own,b.orion_at,b.is_active,b.is_hidden,b.created_at::date AS since,
+  return (await pool.query(`SELECT b.id,b.client_id,b.orion_key,b.posting_days,b.orion,b.own,b.orion_at,b.is_active,b.is_hidden,b.created_at::date AS since,${user.role === 'admin' ? `(SELECT json_agg(json_build_object('month',a.month,'spent',a.spent::float,'budget',a.budget::float) ORDER BY a.month DESC) FROM ad_months a WHERE a.brand_id=b.id) AS ad_months,` : ''}
       COALESCE(c.company_name,b.name) AS name, c.industry, c.color, c.status AS client_status${privateFlag(user, 'b', 'c')}
     FROM brands b LEFT JOIN clients c ON c.id=b.client_id
     WHERE (b.client_id IS NOT NULL OR b.orion_key IS NOT NULL) AND ${visible(user, 'b', 'c')} AND ${current(user, 'c')} AND ${mine(user, 'b.client_id')} AND ${where} ORDER BY lower(COALESCE(c.company_name,b.name))`, params)).rows;
@@ -24,7 +24,7 @@ const shape = (user, b, full = false) => {
     posting_days: b.posting_days, active: b.is_active && b.client_status !== 'inactive', linked: !!b.orion_key, orion_at: b.orion_at,
     ig: o.ig || null, followers: o.followers || null, picture: o.picture || null, deliver: o.deliver || null, project: o.project || null, posted: o.posted || null,
     last_post: o.posts?.[0]?.at || null,
-    ...(admin ? { ads: o.ads || null, note: own.note || null } : {}),
+    ...(admin ? { ads: o.ads ? { ...o.ads, months: b.ad_months || [] } : null, note: own.note || null } : {}),
     ...(user.sees_private ? { note: own.note || o.note || null, flag: o.flag || null, is_hidden: b.is_hidden, is_private: b.is_private } : {}),
     ...(full ? { cards: o.cards || [], posts: o.posts || [] } : {}),
   };

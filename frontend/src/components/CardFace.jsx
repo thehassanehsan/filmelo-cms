@@ -3,6 +3,7 @@ import { AlertCircle, CalendarDays, Check, EyeOff, Film, Flame, Hourglass, ListC
 import { cardColor, onColor } from '../lib/color';
 import { COLS, isFree, prettyDay, stageOf, today } from '../lib/tasks';
 import { WhoButton } from './Give';
+import { Rename } from './Rename';
 import { Avatar } from './ui';
 
 export const FLAGS = { urgent: ['Urgent', Flame, '#FF3B2F'], waiting: ['Waiting for client', Hourglass, '#FFC400'], stuck: ['Stuck', AlertCircle, '#FF7A1A'], star: ['Important', Star, '#FFF15C'] };
@@ -17,14 +18,14 @@ const Items = ({ c, free, onOpen, onTask }) => {
 };
 
 // One card on the board, painted in its own colour
-export const BoardCard = memo(({ c, people, onOpen, onDone, lifted, free, onTask }) => {
+export const BoardCard = memo(({ c, people, onOpen, onDone, lifted, free, onTask, onRename }) => {
   const due = c.due_date, late = due && due < today() && c.stage !== 'done', flag = FLAGS[c.flag], Flag = flag?.[1], color = cardColor(c), done = c.stage === 'done', who = [...new Set([...c.people, ...(c.makers || [])])].map(id => people.get(id)).filter(Boolean), p = c.videos ? c.videos_done / c.videos : 0;
   return (
     <article className={`kc ${color ? 'paint' : ''} ${done ? 'is-done' : ''} ${lifted ? 'lifted' : ''}`} style={cardStyle(c)}>
       {flag && <span className="kc-flag" style={{ '--f': flag[2] }}><Flag size={15}/> {flag[0]}</span>}
       {c.labels.length > 0 && <span className="kc-tags">{c.labels.map(l => <i key={l.n} style={{ '--t': l.c, color: onColor(l.c) }}>{l.n}</i>)}</span>}
       <span className="kc-top">{onDone && <button className="kc-tick" data-quiet aria-pressed={done} aria-label={done ? `Open ${c.title} again` : `Mark ${c.title} completed`} onPointerDown={e => e.stopPropagation()} onMouseDown={e => e.stopPropagation()} onTouchStart={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); onDone(c, e); }}><Check size={14} strokeWidth={3.5}/></button>}
-        <button className="kc-title" onClick={() => onOpen?.(c.id)}>{c.title}{c.is_private && <EyeOff size={15} aria-label="Private" aria-hidden={false}/>}</button></span>
+        <button className="kc-title" onClick={() => onOpen?.(c.id)}>{c.title}{c.is_private && <EyeOff size={15} aria-label="Private" aria-hidden={false}/>}</button>{onRename && <Rename name={c.title} what="card" onSave={t => onRename(c, t)}/>}</span>
       {c.videos > 0 && <span className="kc-bar" role="img" aria-label={`${c.videos_done} of ${c.videos} videos finished`}><i style={{ transform: `scaleX(${p})` }}/><em><Film size={15}/> {c.videos_done} of {c.videos}</em></span>}
       {(due || c.checks > 0 || c.comments > 0 || (who.length > 0 && !c.items?.length)) && <span className="kc-meta">
         {due && <span className={late ? 'late' : ''}><CalendarDays size={15}/> {prettyDay(due, { day: 'numeric', month: 'short' })}</span>}

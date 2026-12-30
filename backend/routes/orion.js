@@ -19,6 +19,13 @@ const list = (v, n) => Array.isArray(v) ? v.slice(0, n) : [];
 const day = (v) => v && !Number.isNaN(Date.parse(v)) ? new Date(v).toISOString() : null;
 const items = (v) => list(v, 40).filter(i => i?.name).map(i => ({ name: text(i.name, 200), status: text(i.status, 12), posted: i.posted === true }));
 const card = (c) => ({ planned: Math.min(60, Math.max(0, Math.round(num(c.planned) || 0))) || null, id: text(c.id, 40), name: text(c.name, 200), url: web(c.url).slice(0, 300), due: day(c.due), done: c.done === true, updated: day(c.updated), comments: num(c.comments) || 0, labels: list(c.labels, 8).map(l => text(l, 40)), colors: list(c.colors, 8).map(l => text(l, 20)), cover: text(c.cover, 20) || null, checklist: c.checklist ? { done: num(c.checklist.done) || 0, total: num(c.checklist.total) || 0 } : null, ...(c.items ? { items: items(c.items) } : {}) });
+const MONTH = /^20\d\d-(0[1-9]|1[0-2])$/;
+// Finished months come from Ads Manager itself; the running month is written down as it goes, with the budget it had
+const adMonths = async (db, id, ads, history) => {
+  for (const h of list(history, 40)) if (MONTH.test(h?.month || '') && h.month !== ads?.month && num(h.spent) > 0) await db.query('INSERT INTO ad_months (brand_id,month,spent) VALUES ($1,$2,$3) ON CONFLICT (brand_id,month) DO UPDATE SET spent=$3,updated_at=NOW() WHERE ad_months.spent<>$3', [id, h.month, h.spent]);
+  const m = ads?.month || (ads?.verifiedAt ? new Date(Date.parse(ads.verifiedAt) + 5 * 36e5).toISOString().slice(0, 7) : null);
+  if (m && ads.spentMonth > 0) await db.query(`INSERT INTO ad_months (brand_id,month,spent,budget) SELECT $1,$2,$3,COALESCE((own->>'budget')::numeric,$4) FROM brands WHERE id=$1 ON CONFLICT (brand_id,month) DO UPDATE SET spent=$3,budget=COALESCE(EXCLUDED.budget,ad_months.budget),updated_at=NOW()`, [id, m, ads.spentMonth, ads.budget > 0 ? ads.budget : null]);
+};
 // keep only the fields Filmelo shows
 const tidy = (b) => ({
   trello: text(b.trello, 80), ig: text(b.ig, 80).replace(/[^\w.]/g, ''), posting: text(b.posting, 60), deliver: text(b.deliver, 160), note: text(b.note, 400), flag: text(b.flag, 300), site: web(b.site), followers: num(b.followers), picture: web(b.picture),
@@ -26,7 +33,7 @@ const tidy = (b) => ({
   cards: list(b.cards, 40).map(card),
   posted: b.posted ? { total: num(b.posted.total) || 0, reels: num(b.posted.reels) || 0, images: num(b.posted.images) || 0, carousels: num(b.posted.carousels) || 0, views: num(b.posted.views) || 0, follows: num(b.posted.follows) || 0, at: day(b.posted.at) } : null,
   posts: list(b.posts, 40).map(p => ({ id: text(p.id, 120), at: day(p.at), type: text(p.type, 20), caption: text(p.caption, 240), url: web(p.url), picture: web(p.picture), views: num(p.views) || 0, likes: num(p.likes) || 0 })).filter(p => p.at),
-  ads: b.ads ? { budget: num(b.ads.budget), spentMonth: num(b.ads.spentMonth) || 0, spentYesterday: num(b.ads.spentYesterday) || 0, active: list(b.ads.active, 20).map(a => text(a, 160)), verifiedAt: day(b.ads.verifiedAt) } : null,
+  ads: b.ads ? { budget: num(b.ads.budget), spentMonth: num(b.ads.spentMonth) || 0, spentYesterday: num(b.ads.spentYesterday) || 0, active: list(b.ads.active, 20).map(a => text(a, 160)), verifiedAt: day(b.ads.verifiedAt), month: MONTH.test(b.ads.month || '') ? b.ads.month : null } : null,
 });
 
 const linked = async (req) => {
@@ -56,6 +63,7 @@ router.post('/feed', route(async (req, res) => {
         // posting days changed here stay, unless they are changed in ORION afterwards
         const moved = days.length && old.orion?.posting !== data.posting;
         await db.query(`UPDATE brands SET orion=$1,orion_at=NOW(),name=CASE WHEN client_id IS NULL THEN $2 ELSE name END${moved ? ',posting_days=$4' : ''} WHERE id=$3`, [JSON.stringify(data), name, old.id, ...(moved ? [days] : [])]);
+        await adMonths(db, old.id, data.ads, b.ads?.history);
         await syncBrand(db, (await db.query('SELECT id,client_id,is_hidden FROM brands WHERE id=$1', [old.id])).rows[0], name, data);
         continue;
       }

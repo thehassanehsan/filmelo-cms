@@ -5,7 +5,7 @@ const { pool } = require('../db/schema');
 const { auth, requireRole, staff } = require('../middleware/auth');
 const { fail, route, blank, changes } = require('../lib/http');
 const { visible, privateFlag, person, named, initialled, log, notify } = require('../lib/access');
-const { monthOf } = require('../lib/months');
+const { monthFor } = require('../lib/months');
 const { footage, SETS } = require('../lib/stages');
 const tasks = require('./tasks');
 
@@ -44,8 +44,8 @@ router.get('/', route(async (req, res) => {
 router.get('/:id', route(async (req, res) => res.json(await one(req.user, req.params.id))));
 
 // The project a new video lands on: this brand's project for the month of the shoot
-const projects = async (user, client) => (await pool.query(`SELECT p.id,p.title,p.status FROM projects p JOIN clients c ON c.id=p.client_id WHERE p.client_id=$1 AND p.archived_at IS NULL AND ${visible(user, 'p', 'c')} ORDER BY p.status='completed',COALESCE(p.due_date,p.created_at::date) DESC,p.created_at DESC LIMIT 14`, [client])).rows;
-const home = async (user, s) => { const l = await projects(user, s.client_id); return l.find(p => monthOf(p.title) === Number(s.day.slice(5, 7)) - 1)?.id || null; };
+const projects = async (user, client) => (await pool.query(`SELECT p.id,p.title,p.orion_title,p.status FROM projects p JOIN clients c ON c.id=p.client_id WHERE p.client_id=$1 AND p.archived_at IS NULL AND ${visible(user, 'p', 'c')} ORDER BY p.status='completed',COALESCE(p.due_date,p.created_at::date) DESC,p.created_at DESC LIMIT 14`, [client])).rows;
+const home = async (user, s) => { const l = await projects(user, s.client_id); return l.find(p => monthFor(p) === Number(s.day.slice(5, 7)) - 1)?.id || null; };
 const add = async (req, s, { titles = [], ids = [], project, assigned_to }) => {
   const names = titles.map(x => String(x || '').trim().slice(0, 255)).filter(Boolean).slice(0, 60);
   const to = project === undefined ? await home(req.user, s) : project || null, own = await projects(req.user, s.client_id);
@@ -93,7 +93,7 @@ router.delete('/:id', admin, route(async (req, res) => { // its videos stay on t
 router.get('/:id/choices', admin, route(async (req, res) => {
   const s = await one(req.user, req.params.id), p = await projects(req.user, s.client_id);
   const v = (await pool.query(`SELECT t.id,t.title,t.project_id,o.day AS shoot_day FROM tasks t LEFT JOIN shoots o ON o.id=t.shoot_id WHERE t.project_id=ANY($1) AND t.kind<>'static' AND t.status='todo' AND t.shot_at IS NULL AND t.shoot_id IS DISTINCT FROM $2 ORDER BY t.orion_pos NULLS LAST,t.created_at`, [p.map(x => x.id), s.id])).rows;
-  res.json({ home: await home(req.user, s), projects: p.map(x => ({ ...x, videos: v.filter(t => t.project_id === x.id).map(({ project_id, ...t }) => t) })) });
+  res.json({ home: await home(req.user, s), projects: p.map(({ orion_title, ...x }) => ({ ...x, videos: v.filter(t => t.project_id === x.id).map(({ project_id, ...t }) => t) })) });
 }));
 router.post('/:id/videos', admin, route(async (req, res) => {
   const s = await one(req.user, req.params.id), b = req.body, titles = Array.isArray(b.titles) ? b.titles : [], ids = Array.isArray(b.ids) ? b.ids : [];

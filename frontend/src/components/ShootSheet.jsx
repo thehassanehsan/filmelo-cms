@@ -16,6 +16,7 @@ import { EditField } from './EditField';
 import { Stage } from './Fold';
 import { Row } from './TaskSheet';
 import { When, Who } from './TaskPicks';
+import { TimePick } from './TimePick';
 import { Avatar, Confirm, Modal, PrivateTag, Spinner, plural, toast } from './ui';
 
 // Videos already on the brand's boards that still need filming, to tick onto this shoot
@@ -55,9 +56,9 @@ export const ShootSheet = ({ id, onClose }) => {
     {admin && <EditField big area rows={1} label="Name of the shoot" required maxLength={200} value={s.title} onSave={v => save({ title: v })}/>}
     <div className="shoot-head"><BrandFace brand={s.brand} size={56}/><span><b>{s.brand.name}<PrivateTag on={s.is_private}/></b><small>{shootWords(s)}</small></span></div>
     <div className="task-rows"><Row label="When" value={prettyDay(s.day, { weekday: 'long', day: 'numeric', month: 'long' })} open={open === 'when'} onOpen={flip('when')}><When confirm value={s.day} onChange={v => v && save({ day: v }, true)}/></Row>
-      <Row label="Time" value={clock(s.start_time) || 'Not set'} open={open === 'time'} onOpen={flip('time')}><EditField label="Starts at" type="time" value={s.start_time || ''} onSave={v => save({ start_time: v }, true)}/></Row>
+      <Row label="Time" value={clock(s.start_time) || 'Not set'} open={open === 'time'} onOpen={flip('time')}><TimePick confirm value={s.start_time} onChange={v => save({ start_time: v }, true)}/></Row>
       <Row label="Where" value={s.place || 'Not set'} open={open === 'where'} onOpen={flip('where')}><EditField label="Place" value={s.place || ''} maxLength={200} placeholder="At the restaurant" onSave={v => save({ place: v }, true)}/></Row>
-      <Row label="Who" value={s.crew.length ? <span className="shoot-crew">{s.crew.map(u => <Avatar key={u.id} initials={u.avatar_initials || u.name[0]} size="sm"/>)} {s.crew.map(u => u.name.split(' ')[0]).join(', ')}</span> : 'Nobody yet'} open={open === 'who'} onOpen={flip('who')}><p className="add-hint">They get a notification, and can tick what is shot and uploaded.</p><Who people={team} many value={people} onChange={p => save({ people: people.includes(p) ? people.filter(x => x !== p) : [...people, p] })}/></Row></div>
+      <Row label="Who" value={s.crew.length ? <span className="shoot-crew">{s.crew.slice(0, 4).map(u => <Avatar key={u.id} initials={u.avatar_initials || u.name[0]} size="sm"/>)}<em>{s.crew.map(u => u.name.split(' ')[0]).join(', ')}</em></span> : 'Nobody yet'} open={open === 'who'} onOpen={flip('who')}><p className="add-hint">They get a notification, and can tick what is shot and uploaded.</p><Who people={team} many value={people} onChange={p => save({ people: people.includes(p) ? people.filter(x => x !== p) : [...people, p] })}/></Row></div>
     <section className="shoot-videos"><h4><Camera size={21}/> Videos to shoot{n.all > 0 && <span>{n.all}</span>}</h4>
       {can && left.length > 1 && <button type="button" className="btn btn-primary btn-lg" onClick={e => stage('shot', left.map(v => v.id), e)}><Check size={18} strokeWidth={3}/> Everything is shot</button>}
       {can && !left.length && toUp.length > 1 && <button type="button" className="btn btn-primary btn-lg" onClick={e => stage('uploaded', null, e)}><Upload size={18}/> All footage is uploaded</button>}

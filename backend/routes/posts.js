@@ -4,7 +4,7 @@ const { pool } = require('../db/schema');
 const { auth, staff } = require('../middleware/auth');
 const { fail, route, blank } = require('../lib/http');
 const { rows } = require('../lib/brands');
-const { NAMES, monthOf } = require('../lib/months');
+const { NAMES, monthFor } = require('../lib/months');
 const { visible } = require('../lib/access');
 
 router.use(auth, staff);
@@ -32,7 +32,7 @@ const statics = async (id) => (await pool.query(`SELECT ${COLS},COALESCE(k.from_
 router.get('/statics', route(async (req, res) => res.json(await statics((await brandFor(req, req.query.brand)).id))));
 // The project of the month it was posted in. A month without one gets it, so the work has somewhere to live.
 const projectFor = async (req, b, day) => {
-  const m = Number(day.slice(5, 7)) - 1, list = (await pool.query(`SELECT p.id,p.title FROM projects p WHERE p.client_id=$1 AND p.archived_at IS NULL AND ${visible(req.user, 'p')} AND ABS(COALESCE(p.due_date,p.start_date,p.created_at::date)-$2::date)<=150 ORDER BY ABS(COALESCE(p.due_date,p.start_date,p.created_at::date)-$2::date),p.created_at DESC`, [b.client_id, day])).rows, hit = list.find(p => monthOf(p.title) === m);
+  const m = Number(day.slice(5, 7)) - 1, list = (await pool.query(`SELECT p.id,p.title,p.orion_title FROM projects p WHERE p.client_id=$1 AND p.archived_at IS NULL AND ${visible(req.user, 'p')} AND ABS(COALESCE(p.due_date,p.start_date,p.created_at::date)-$2::date)<=150 ORDER BY ABS(COALESCE(p.due_date,p.start_date,p.created_at::date)-$2::date),p.created_at DESC`, [b.client_id, day])).rows, hit = list.find(p => monthFor(p) === m);
   if (hit) return hit.id;
   const end = new Date(Date.UTC(Number(day.slice(0, 4)), m + 1, 0)).toISOString().slice(0, 10), now = new Date(Date.now() + 5 * 36e5).toISOString().slice(0, 7);
   const id = (await pool.query(`INSERT INTO projects (title,client_id,status,start_date,due_date,created_by) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`, [`Project ${NAMES[m][0].toUpperCase()}${NAMES[m].slice(1)}`, b.client_id, day.slice(0, 7) < now ? 'completed' : 'active', `${day.slice(0, 7)}-01`, end, req.user.id])).rows[0].id;

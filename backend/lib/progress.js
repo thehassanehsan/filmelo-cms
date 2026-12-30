@@ -4,7 +4,7 @@ const { current, hiddenNames, visible } = require('./access');
 const { rows } = require('./brands');
 
 const { footage } = require('./stages');
-const { NAMES, monthOf } = require('./months');
+const { NAMES, monthFor } = require('./months');
 const lahore = () => new Date(Date.now() + 5 * 36e5).toISOString().slice(0, 10); // the team's day
 
 // Only this month's project counts. A brand whose Trello list has no card for this month says so, instead of showing last month's as if it were this one.
@@ -12,12 +12,12 @@ const progress = async (user, brands) => {
   const list = (brands || await rows(user)).filter(b => b.client_id), day = lahore(), month = Number(day.slice(5, 7)) - 1, first = `${day.slice(0, 7)}-01`, far = new Date(Date.parse(`${day}T00:00:00Z`) - 45 * 864e5).toISOString().slice(0, 10);
   if (!list.length) return [];
   const [projects, posts, slots] = await Promise.all([
-    pool.query(`SELECT p.id,p.client_id,p.title,p.status,p.due_date,p.created_at,p.orion_planned,(SELECT k.id FROM cards k WHERE k.project_id=p.id) AS card_id FROM projects p JOIN clients c ON c.id=p.client_id WHERE p.client_id=ANY($1) AND ${visible(user, 'p', 'c')} AND ${current(user, 'p')}`, [list.map(b => b.client_id)]).then(r => r.rows),
+    pool.query(`SELECT p.id,p.client_id,p.title,p.orion_title,p.status,p.due_date,p.created_at,p.orion_planned,(SELECT k.id FROM cards k WHERE k.project_id=p.id) AS card_id FROM projects p JOIN clients c ON c.id=p.client_id WHERE p.client_id=ANY($1) AND ${visible(user, 'p', 'c')} AND ${current(user, 'p')}`, [list.map(b => b.client_id)]).then(r => r.rows),
     pool.query(`SELECT brand_id,COUNT(*) FILTER (WHERE posted_on>=$1)::int AS n,COUNT(*) FILTER (WHERE posted_on>=$1 AND (type ILIKE 'reel%' OR type ILIKE 'video%'))::int AS videos,MAX(posted_on)::text AS last FROM posts WHERE brand_id=ANY($2) GROUP BY brand_id`, [first, list.map(b => b.id)]).then(r => r.rows),
     pool.query(`SELECT s.brand_id,COUNT(*)::int AS n,COUNT(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM posts p WHERE p.brand_id=s.brand_id AND p.posted_on=s.post_date))::int AS extra FROM posting s WHERE s.post_date>=$1 AND s.checks->'live'->>'done'='true' AND s.brand_id=ANY($2) GROUP BY s.brand_id`, [first, list.map(b => b.id)]).then(r => r.rows),
   ]);
   const chosen = new Map(list.map(b => {
-    const own = projects.filter(p => p.client_id === b.client_id), named = own.filter(p => monthOf(p.title) === month && !(p.due_date && String(p.due_date) < far)), plain = own.filter(p => monthOf(p.title) < 0 && p.status === 'active');
+    const own = projects.filter(p => p.client_id === b.client_id), named = own.filter(p => monthFor(p) === month && !(p.due_date && String(p.due_date) < far)), plain = own.filter(p => monthFor(p) < 0 && p.status === 'active');
     return [b.id, { p: (named.length ? named : plain).sort((x, y) => String(y.due_date || '').localeCompare(String(x.due_date || '')) || y.created_at - x.created_at)[0], named: !!named.length }];
   }));
   const ids = [...chosen.values()].map(c => c.p?.id).filter(Boolean);

@@ -64,6 +64,10 @@ Recent pieces:
 - Designs already on Instagram (`components/PostedStatics.jsx`, `/posts/statics`): in Static posts an admin taps the ones Filmelo made. Each becomes a
   posted static post on the project of its month (made if missing), without a person or pay (`tasks.from_post`). Tapping again takes it off.
 - Ads (`components/Ads.jsx`, Money > Ads, and a tile on the brand page): read by ORION, admins only. Numbers from an older month say which month.
+  Every month is kept in `ad_months`: ORION sends the finished months from Ads Manager, and the running one is written down as it goes.
+- Renaming (`components/Rename.jsx`): a pencil next to brand, card and project names; big name fields in sheets show one too. A name changed here
+  survives Trello syncs, and a renamed monthly card still counts for its month through `orion_title` (`monthFor`).
+- Times are picked from tappable slots (`components/TimePick.jsx`). Don't use `<input type="time">`: it fails on iPhones.
 - Posts: ticking live means posted; the rest of the checklist is extras. Each day shows posted/total.
 - Owed (`routes/pay.js`, table `payouts`): approved work less what was marked as paid. It only keeps the record.
 - Work done (`pages/WorkDone.jsx`, `routes/work.js`, `lib/drivefiles.js`): everything made for a client,

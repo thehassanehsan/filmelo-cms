@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, X } from '../lib/icons';
+import { Check, Pencil, X } from '../lib/icons';
 import { Spinner, toast } from './ui';
 
 // Anything typed into something that already exists: change it, then Save or Cancel. Nothing is saved behind your back.
@@ -10,7 +10,7 @@ export const EditField = ({ label, value, onSave, area, big, required, className
   const save = async () => { if (bad || busy) return; setBusy(true); try { const next = typeof v === 'string' ? v.trim() : v; if (await onSave(next) === false) setV(value ?? ''); else setV(next); } catch (e) { toast.error(e.message); } finally { setBusy(false); } };
   const keys = (e) => { if (e.key === 'Escape' && dirty) { e.stopPropagation(); e.nativeEvent.stopImmediatePropagation(); setV(value ?? ''); } if (e.key === 'Enter' && (!area || e.metaKey || e.ctrlKey) && dirty) { e.preventDefault(); save(); } };
   return <div className={`edit ${big ? 'big' : ''} ${dirty ? 'is-dirty' : ''} ${className}`}>
-    <label>{!big && label}<Tag className={area ? 'form-textarea' : 'form-input'} value={v} onChange={e => setV(e.target.value)} onKeyDown={keys} aria-label={big ? label : undefined} enterKeyHint={area ? undefined : 'done'} {...input}/></label>
+    <label>{!big && label}<Tag className={area ? 'form-textarea' : 'form-input'} value={v} onChange={e => setV(e.target.value)} onKeyDown={keys} aria-label={big ? label : undefined} enterKeyHint={area ? undefined : 'done'} {...input}/>{big && !dirty && <Pencil className="edit-pen" size={20}/>}</label>
     {children}
     {dirty && <SaveBar busy={busy} bad={bad} onSave={save} onCancel={() => setV(value ?? '')}/>}</div>;
 };

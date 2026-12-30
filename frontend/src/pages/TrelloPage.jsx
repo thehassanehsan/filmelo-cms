@@ -13,22 +13,24 @@ import { isFree, tasksChanged } from '../lib/tasks';
 import { homePath } from '../lib/worlds';
 import { ActiveSwitch, ChooseActive, useActive } from '../components/ActiveOnly';
 import { BrandFace } from '../components/BrandFace';
+import { Rename, renameCard } from '../components/Rename';
 import { BoardCard } from '../components/CardFace';
 import { CardSheet } from '../components/CardSheet';
 import { Modal, Spinner, timeAgo, toast } from '../components/ui';
 
 const rest = (c) => c.stage !== 'done' && c.items?.length ? 0 : 1; // work still to do comes first
+const renamed = (c, title) => renameCard(c.id)(title);
 const freeIn = (c) => c.stage === 'done' ? 0 : (c.items || []).filter(isFree).length;
-const Slot = memo(({ c, people, onOpen, onDone, can, line, free, onTask }) => {
+const Slot = memo(({ c, people, onOpen, onDone, can, line, free, onTask, onRename }) => {
   const drag = useDraggable({ id: c.id, data: { c }, disabled: !can }), drop = useDroppable({ id: `c:${c.id}`, data: { card: c.id }, disabled: !can });
-  return <div ref={(n) => { drag.setNodeRef(n); drop.setNodeRef(n); }} {...(can ? drag.listeners : {})} className={`kc-slot ${drag.isDragging ? 'dragging' : ''} ${line ? `line-${line}` : ''} ${can ? 'can' : ''}`}><BoardCard c={c} people={people} onOpen={onOpen} onDone={onDone} free={free} onTask={onTask}/></div>;
+  return <div ref={(n) => { drag.setNodeRef(n); drop.setNodeRef(n); }} {...(can ? drag.listeners : {})} className={`kc-slot ${drag.isDragging ? 'dragging' : ''} ${line ? `line-${line}` : ''} ${can ? 'can' : ''}`}><BoardCard c={c} people={people} onOpen={onOpen} onDone={onDone} free={free} onTask={onTask} onRename={onRename}/></div>;
 });
 
 const List = memo(({ l, people, home, admin, drop, onOpen, onDone, onNew, i, free, onTask }) => {
   const { setNodeRef } = useDroppable({ id: `l:${l.key}`, data: { list: l.key }, disabled: !admin }), here = drop?.list === l.key, left = l.cards.reduce((n, c) => n + freeIn(c), 0);
   return <section id={`list-${l.key}`} className={`kl ${here ? 'over' : ''} ${l.brand && !l.brand.active ? 'rest' : ''}`} aria-label={l.name} style={{ '--b': l.brand?.color || 'var(--text4)', '--i': Math.min(i, 8) }}>
-    <header>{l.brand && <BrandFace brand={l.brand} size={42}/>}<div>{l.brand?.open ? <Link to={`${home}/brands/${l.brand.id}`}>{l.name}</Link> : <b>{l.name}</b>}<small>{l.brand && !l.brand.active ? 'Resting' : left ? `${left} free to take` : l.cards.some(c => c.items?.length) ? 'Everything has a person' : 'Nothing open'}</small></div></header>
-    <div className="kl-cards" ref={setNodeRef}>{l.cards.map((c, n) => <Slot key={c.id} c={c} people={people} onOpen={onOpen} onDone={admin ? onDone : null} free={free} onTask={onTask} can={admin} line={here ? drop.after === c.id ? 'after' : !drop.after && n === 0 ? 'before' : null : null}/>)}{!l.cards.length && <p className={`kl-none ${here ? 'on' : ''}`}>{here ? 'Drop it here' : 'No cards yet.'}</p>}</div>
+    <header>{l.brand && <BrandFace brand={l.brand} size={42}/>}<div>{l.brand?.open ? <Link to={`${home}/brands/${l.brand.id}`}>{l.name}</Link> : <b>{l.name}</b>}<small>{l.brand && !l.brand.active ? 'Resting' : left ? `${left} free to take` : l.cards.some(c => c.items?.length) ? 'Everything has a person' : 'Nothing open'}</small></div>{admin && l.brand && <Rename name={l.name} what="brand" onSave={async name => { await api.put(`/brands/${l.brand.id}`, { name }); tasksChanged(); }}/>}</header>
+    <div className="kl-cards" ref={setNodeRef}>{l.cards.map((c, n) => <Slot key={c.id} c={c} people={people} onOpen={onOpen} onDone={admin ? onDone : null} free={free} onTask={onTask} onRename={admin ? renamed : null} can={admin} line={here ? drop.after === c.id ? 'after' : !drop.after && n === 0 ? 'before' : null : null}/>)}{!l.cards.length && <p className={`kl-none ${here ? 'on' : ''}`}>{here ? 'Drop it here' : 'No cards yet.'}</p>}</div>
     {admin && (l.brand ? <button className="add-card-btn" onClick={() => onNew(l.brand)}><Plus size={18} strokeWidth={3}/> New project</button> : null)}</section>;
 });
 
